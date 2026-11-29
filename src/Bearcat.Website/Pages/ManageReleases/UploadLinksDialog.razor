@@ -30,10 +30,12 @@
 
                 @if (errorLinkCount > 0 || onlyWithErrors)
                 {
-                    <BbButton Variant="@(onlyWithErrors ? ButtonVariant.Destructive : ButtonVariant.Outline)"
+                    <BbButton Variant="@(onlyWithErrors ? ButtonVariant.Secondary : ButtonVariant.Outline)"
                               Size="ButtonSize.Small"
+                              aria-pressed="@(onlyWithErrors ? "true" : "false")"
                               OnClick="ToggleOnlyWithErrorsAsync">
-                        <LucideIcon Name="triangle-alert" class="h-4 w-4" />
+                        <LucideIcon Name="@(onlyWithErrors ? "check" : "triangle-alert")"
+                                    class="@(onlyWithErrors ? "h-4 w-4" : "h-4 w-4 text-destructive")" />
                         @L["OnlyErrorsCount", errorLinkCount]
                     </BbButton>
                 }
@@ -147,7 +149,7 @@
                     <BbDataTableColumn TData="ReleaseUploadLinkReadModel" TValue="string"
                                        Header="@L["File"]"
                                        Property="@(link => link.FileName)"
-                                       Width="220px">
+                                       Width="300px">
                         <CellTemplate Context="link">
                             <p class="bearcat-file-link-name" title="@link.FileName">
                                 @GetFileName(link.FileName)

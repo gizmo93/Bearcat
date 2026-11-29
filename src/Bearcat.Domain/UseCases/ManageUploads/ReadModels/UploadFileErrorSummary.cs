@@ -7,59 +7,54 @@ public record UploadFileErrorSummary(
 {
     public static readonly UploadFileErrorSummary Empty = new(0, []);
 
-    public static UploadFileErrorSummary FromFileErrors(
-        IReadOnlyList<IReadOnlyList<string>> fileErrorLists
+    public static Dictionary<int, UploadFileErrorSummary> BuildByUploadId(
+        IReadOnlyList<UploadedFileErrorGroup> fileErrorGroups
     )
     {
-        var failedFileCount = 0;
-        var countsByMessage = new Dictionary<
-            string,
-            (int FileCount, int LastAttemptCount, int Order)
-        >(StringComparer.Ordinal);
-        var nextOrder = 0;
+        return fileErrorGroups
+            .GroupBy(group => group.UploadId)
+            .ToDictionary(
+                uploadGroups => uploadGroups.Key,
+                uploadGroups => Build(uploadGroups.ToList())
+            );
+    }
 
-        foreach (var rawMessages in fileErrorLists)
-        {
-            var messages = rawMessages
-                .Select(message => message.Trim())
-                .Where(message => !string.IsNullOrWhiteSpace(message))
-                .ToList();
-
-            if (messages.Count == 0)
+    private static UploadFileErrorSummary Build(IReadOnlyList<UploadedFileErrorGroup> uploadGroups)
+    {
+        var errorMessages = uploadGroups
+            .SelectMany(group =>
+                group
+                    .ErrorMessages.Distinct()
+                    .Select(message => new
+                    {
+                        Message = message,
+                        group.FileCount,
+                        LastAttemptFileCount = message == group.ErrorMessages.Last()
+                            ? group.FileCount
+                            : 0,
+                    })
+            )
+            .GroupBy(messageRow => messageRow.Message)
+            .Select(messageRows => new
             {
-                continue;
-            }
-
-            failedFileCount++;
-            var lastMessage = messages.Last();
-
-            foreach (var message in messages.Distinct(StringComparer.Ordinal))
-            {
-                if (!countsByMessage.TryGetValue(message, out var entry))
-                {
-                    entry = (0, 0, nextOrder++);
-                }
-
-                countsByMessage[message] = (
-                    entry.FileCount + 1,
-                    entry.LastAttemptCount + (message == lastMessage ? 1 : 0),
-                    entry.Order
-                );
-            }
-        }
-
-        if (failedFileCount == 0)
-        {
-            return Empty;
-        }
-
-        var errorMessages = countsByMessage
-            .OrderByDescending(pair => pair.Value.FileCount)
-            .ThenByDescending(pair => pair.Value.LastAttemptCount)
-            .ThenBy(pair => pair.Value.Order)
-            .Select(pair => new ErrorMessageCount(pair.Key, pair.Value.FileCount))
+                Message = messageRows.Key,
+                FileCount = messageRows.Sum(messageRow => messageRow.FileCount),
+                LastAttemptFileCount = messageRows.Sum(messageRow =>
+                    messageRow.LastAttemptFileCount
+                ),
+            })
+            .OrderByDescending(messageCount => messageCount.FileCount)
+            .ThenByDescending(messageCount => messageCount.LastAttemptFileCount)
+            .ThenBy(messageCount => messageCount.Message, StringComparer.Ordinal)
+            .Select(messageCount => new ErrorMessageCount(
+                messageCount.Message,
+                messageCount.FileCount
+            ))
             .ToList();
 
-        return new UploadFileErrorSummary(failedFileCount, errorMessages);
+        return new UploadFileErrorSummary(
+            uploadGroups.Sum(group => group.FileCount),
+            errorMessages
+        );
     }
 }

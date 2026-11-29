@@ -6,80 +6,79 @@
 <div class="bearcat-upload-error-summary @Class">
     <LucideIcon Name="triangle-alert" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
 
-    <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+    <div class="flex min-w-0 flex-1 items-baseline gap-x-2">
         @if (IsPrimaryMessageFromFileErrors)
         {
             <span class="shrink-0 font-medium text-destructive">@FailedFileCountLabel:</span>
         }
-        <span class="min-w-0 flex-1 truncate text-destructive" title="@PrimaryMessage">
+        <span class="min-w-0 truncate text-foreground" title="@PrimaryMessage">
             @PrimaryMessage
         </span>
-    </div>
-
-    <div class="flex shrink-0 items-center gap-2">
         @if (ShowDetailsPopover)
         {
-            <BbPopover>
-                <BbPopoverTrigger>
-                    <BbButton Variant="ButtonVariant.Link"
-                              Size="ButtonSize.Small"
-                              Class="h-auto p-0 text-xs font-semibold text-destructive">
-                        @PopoverButtonLabel
-                    </BbButton>
-                </BbPopoverTrigger>
-                <BbPopoverContent Align="PopoverAlign.End" Class="w-[min(30rem,85vw)] p-3 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-semibold text-destructive">@L["Errors"]</span>
-                        <CopyButton Value="@CopyText"
-                                    Label="@L["CopyErrors"]"
-                                    Variant="ButtonVariant.Ghost"
-                                    Class="h-6 w-6" />
-                    </div>
-                    <BbSeparator Class="my-2" />
-                    <BbScrollArea MaxHeight="16rem">
-                        <div class="space-y-3">
-                            @if (UploadGroups.Count > 0)
-                            {
-                                <ErrorAttemptList Groups="UploadGroups" ShowAttemptLabels="@(UploadGroups.Count > 1)" />
-                            }
-
-                            @if (FileErrorMessages.Count > 0)
-                            {
-                                <div class="space-y-1.5">
-                                    @if (UploadGroups.Count > 0)
-                                    {
-                                        <p class="font-medium text-muted-foreground">@FailedFileCountLabel</p>
-                                    }
-                                    <ul class="bearcat-error-attempt-list">
-                                        @foreach (var fileError in FileErrorMessages)
-                                        {
-                                            <li class="bearcat-error-attempt-item">
-                                                <span class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">@fileError.Message</span>
-                                                @if (FailedFileCount > 1)
-                                                {
-                                                    <BbBadge Variant="BadgeVariant.SoftDestructive" Class="shrink-0 px-1.5 py-0 text-[11px]">
-                                                        @FormatAffectedFileCount(fileError.FileCount)
-                                                    </BbBadge>
-                                                }
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
-                            }
+            <span class="shrink-0">
+                <BbPopover>
+                    <BbPopoverTrigger>
+                        <BbButton Variant="ButtonVariant.Link"
+                                  Size="ButtonSize.Small"
+                                  Class="h-auto p-0 text-xs font-medium text-muted-foreground hover:text-foreground">
+                            @PopoverButtonLabel
+                        </BbButton>
+                    </BbPopoverTrigger>
+                    <BbPopoverContent Align="PopoverAlign.Start" Class="w-[min(30rem,85vw)] p-3 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-destructive">@L["Errors"]</span>
+                            <CopyButton Value="@CopyText"
+                                        Label="@L["CopyErrors"]"
+                                        Variant="ButtonVariant.Ghost"
+                                        Class="h-6 w-6" />
                         </div>
-                    </BbScrollArea>
-                </BbPopoverContent>
-            </BbPopover>
-        }
+                        <BbSeparator Class="my-2" />
+                        <BbScrollArea MaxHeight="16rem">
+                            <div class="space-y-3">
+                                @if (UploadGroups.Count > 0)
+                                {
+                                    <ErrorAttemptList Groups="UploadGroups" ShowAttemptLabels="@(UploadGroups.Count > 1)" />
+                                }
 
-        @if (OnShowLinks.HasDelegate && FailedFileCount > 0)
-        {
-            <BbButton Variant="ButtonVariant.Link"
-                      Size="ButtonSize.Small"
-                      Class="h-auto p-0 text-xs font-semibold text-destructive"
-                      OnClick="OnShowLinks">
-                @L["ShowFailedLinks"]
-            </BbButton>
+                                @if (FileErrorMessages.Count > 0)
+                                {
+                                    <div class="space-y-1.5">
+                                        @if (UploadGroups.Count > 0)
+                                        {
+                                            <p class="font-medium text-muted-foreground">@FailedFileCountLabel</p>
+                                        }
+                                        <ul class="bearcat-error-attempt-list">
+                                            @foreach (var fileError in FileErrorMessages)
+                                            {
+                                                <li class="bearcat-error-attempt-item">
+                                                    <span class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">@fileError.Message</span>
+                                                    @if (FailedFileCount > 1)
+                                                    {
+                                                        <BbBadge Variant="BadgeVariant.SoftDestructive" Class="shrink-0 px-1.5 py-0 text-[11px]">
+                                                            @FormatAffectedFileCount(fileError.FileCount)
+                                                        </BbBadge>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                        </BbScrollArea>
+                    </BbPopoverContent>
+                </BbPopover>
+            </span>
         }
     </div>
+
+    @if (OnShowLinks.HasDelegate && FailedFileCount > 0)
+    {
+        <BbButton Variant="ButtonVariant.Link"
+                  Size="ButtonSize.Small"
+                  Class="h-auto shrink-0 p-0 text-xs font-semibold text-destructive"
+                  OnClick="OnShowLinks">
+            @L["ShowFailedLinks"]
+        </BbButton>
+    }
 </div>

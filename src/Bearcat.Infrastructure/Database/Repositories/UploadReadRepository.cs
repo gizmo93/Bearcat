@@ -78,7 +78,12 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             .Select(ToRow)
             .ToListAsync(cancellationToken: cancellationToken);
 
-        var uploads = uploadRows.Select(ToReadModel).ToList();
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
+            uploadRows.Select(row => row.UploadId).ToList(),
+            cancellationToken
+        );
+
+        var uploads = uploadRows.Select(row => ToReadModel(row, fileErrorsByUploadId)).ToList();
 
         return new PagedResult<UploadReadModel>(uploads, totalCount, pageIndex, pageSize);
     }
@@ -93,7 +98,14 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             .Select(ToRow)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return uploadRow is null ? null : ToReadModel(uploadRow);
+        if (uploadRow is null)
+        {
+            return null;
+        }
+
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync([uploadId], cancellationToken);
+
+        return ToReadModel(uploadRow, fileErrorsByUploadId);
     }
 
     public async Task<IReadOnlyList<RunningUploadReadModel>> GetRunningUploadsAsync(
@@ -200,6 +212,20 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         );
     }
 
+    private async Task<Dictionary<int, UploadFileErrorSummary>> GetFileErrorSummariesAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var fileErrorGroups = await dbRead
+            .UploadedFiles.Where(f => uploadIds.Contains(f.UploadId) && f.ErrorMessages.Count > 0)
+            .GroupBy(f => new { f.UploadId, f.ErrorMessages })
+            .Select(g => new UploadedFileErrorGroup(g.Key.UploadId, g.Key.ErrorMessages, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return UploadFileErrorSummary.BuildByUploadId(fileErrorGroups);
+    }
+
     private sealed record UploadRow(
         int UploadId,
         int ReleaseId,
@@ -218,8 +244,7 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         DateTime? FullyOfflineSince,
         int LinkCount,
         List<string> ErrorMessages,
-        int? ArchiveId,
-        List<List<string>> FailedFileErrorMessages
+        int? ArchiveId
     );
 
     private static readonly Expression<Func<Upload, UploadRow>> ToRow = u => new UploadRow(
@@ -240,12 +265,15 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         u.FullyOfflineSince,
         u.UploadedFiles.Count,
         u.ErrorMessages,
-        u.ArchiveId,
-        u.UploadedFiles.Where(f => f.ErrorMessages.Count > 0).Select(f => f.ErrorMessages).ToList()
+        u.ArchiveId
     );
 
-    private static UploadReadModel ToReadModel(UploadRow row) =>
-        new(
+    private static UploadReadModel ToReadModel(
+        UploadRow row,
+        Dictionary<int, UploadFileErrorSummary> fileErrorsByUploadId
+    )
+    {
+        return new UploadReadModel(
             row.UploadId,
             row.ReleaseId,
             row.ReleaseName,
@@ -264,6 +292,7 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             row.LinkCount,
             row.ErrorMessages,
             row.ArchiveId,
-            UploadFileErrorSummary.FromFileErrors(row.FailedFileErrorMessages)
+            fileErrorsByUploadId.GetValueOrDefault(row.UploadId, UploadFileErrorSummary.Empty)
         );
+    }
 }

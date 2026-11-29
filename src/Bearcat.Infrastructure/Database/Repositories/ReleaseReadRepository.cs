@@ -341,10 +341,6 @@ public class ReleaseReadRepository(
                         u.NotFullyOnlineSince,
                         LinkCount = u.UploadedFiles.Count,
                         ErrorMessages = u.ErrorMessages,
-                        FailedFileErrorMessages = u
-                            .UploadedFiles.Where(f => f.ErrorMessages.Count > 0)
-                            .Select(f => f.ErrorMessages)
-                            .ToList(),
                         ArchivePassword = u.Archive == null
                             ? null
                             : u.Archive.ArchiveConfig.ArchivePassword,
@@ -435,6 +431,11 @@ public class ReleaseReadRepository(
 
         var latestUploadByConfigId = latestUploads.ToDictionary(u => u.UploadConfigId);
 
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
+            latestUploads.Select(u => u.UploadId).ToList(),
+            cancellationToken
+        );
+
         return uploadConfigs
             .Select(config =>
             {
@@ -448,7 +449,10 @@ public class ReleaseReadRepository(
 
                 var fileErrors = upload is null
                     ? UploadFileErrorSummary.Empty
-                    : UploadFileErrorSummary.FromFileErrors(upload.FailedFileErrorMessages);
+                    : fileErrorsByUploadId.GetValueOrDefault(
+                        upload.UploadId,
+                        UploadFileErrorSummary.Empty
+                    );
 
                 return new ReleaseOverviewUploadReadModel(
                     config.UploadConfigId,
@@ -1780,12 +1784,13 @@ public class ReleaseReadRepository(
                                 == LinkCrypterContainerState.UpdateFailed
                         )
                     ),
-                FailedFileErrorMessages = u
-                    .UploadedFiles.Where(f => f.ErrorMessages.Count > 0)
-                    .Select(f => f.ErrorMessages)
-                    .ToList(),
             })
             .ToListAsync(cancellationToken: cancellationToken);
+
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
+            uploadRows.Select(u => u.Id).ToList(),
+            cancellationToken
+        );
 
         var uploads = uploadRows
             .Select(u => new ReleaseUploadReadModel(
@@ -1806,11 +1811,25 @@ public class ReleaseReadRepository(
                 u.HosterHasUnreadableSecrets,
                 u.ErrorMessages,
                 u.FailedContainerCount,
-                UploadFileErrorSummary.FromFileErrors(u.FailedFileErrorMessages)
+                fileErrorsByUploadId.GetValueOrDefault(u.Id, UploadFileErrorSummary.Empty)
             ))
             .ToList();
 
         return new PagedResult<ReleaseUploadReadModel>(uploads, totalCount, pageIndex, pageSize);
+    }
+
+    private async Task<Dictionary<int, UploadFileErrorSummary>> GetFileErrorSummariesAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var fileErrorGroups = await dbRead
+            .UploadedFiles.Where(f => uploadIds.Contains(f.UploadId) && f.ErrorMessages.Count > 0)
+            .GroupBy(f => new { f.UploadId, f.ErrorMessages })
+            .Select(g => new UploadedFileErrorGroup(g.Key.UploadId, g.Key.ErrorMessages, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return UploadFileErrorSummary.BuildByUploadId(fileErrorGroups);
     }
 
     public async Task<bool> UploadExistsAsync(

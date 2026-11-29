@@ -3508,7 +3508,7 @@ button .bearcat-nav-group-label:hover {
 
 @media (min-width: 641px) {
     .bearcat-upload-links-table :where(table) {
-        min-width: 820px;
+        min-width: 900px;
     }
 }
 
@@ -4972,18 +4972,26 @@ body:has([aria-modal="true"]) [role="menu"] {
 
 .bearcat-upload-error-summary {
     display: flex;
+    width: fit-content;
     min-width: 0;
+    max-width: 100%;
     align-items: flex-start;
-    gap: 0.5rem;
-    border: 1px solid color-mix(in oklch, var(--destructive) 25%, transparent);
+    gap: 0.5rem 0.75rem;
+    border: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
     border-radius: 0.5rem;
-    background: color-mix(in oklch, var(--destructive) 6%, transparent);
+    background: color-mix(in oklch, var(--destructive) 4%, transparent);
     padding: 0.375rem 0.625rem;
     font-size: 0.75rem;
     line-height: 1.125rem;
 }
 
+.bearcat-inline-error-messages {
+    width: fit-content;
+    max-width: 100%;
+}
+
 .bearcat-config-item-error {
+    width: auto;
     border: 0;
     border-top: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
     border-radius: 0;
@@ -4991,6 +4999,7 @@ body:has([aria-modal="true"]) [role="menu"] {
 }
 
 .bearcat-overview-hoster-error {
+    width: auto;
     border: 0;
     border-top: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
     border-radius: 0;
