@@ -194,8 +194,7 @@ public class LinkCrypterImportPreviewService(
                 }
             }
 
-            var languageName =
-                parsedReleaseName.Language
+            var languageName = parsedReleaseName.Language
                 ?? (
                     archiveBaseNames.Count > 0
                         ? ReleaseNameParser.Parse(archiveBaseNames.First()).Language
@@ -248,9 +247,9 @@ public class LinkCrypterImportPreviewService(
     )
     {
         return await releaseWriteRepository.GetTemplateForReleaseCreationOrDefaultAsync(
-                releaseTemplateId,
-                cancellationToken
-            )
+            releaseTemplateId,
+            cancellationToken
+        )
             ?? throw new InvalidOperationException(
                 $"Release template {releaseTemplateId} of link crypter import {linkCrypterImport.Id} was not found."
             );

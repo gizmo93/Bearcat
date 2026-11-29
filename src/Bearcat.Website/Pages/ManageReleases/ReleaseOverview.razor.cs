@@ -413,8 +413,7 @@ public partial class ReleaseOverview(
             return L["ScreenshotGrid"];
         }
 
-        var timestamp =
-            screenshot.Timestamp?.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
+        var timestamp = screenshot.Timestamp?.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
             ?? string.Empty;
 
         return $"{L["ScreenshotNumber", screenshot.Index]} · {timestamp}";

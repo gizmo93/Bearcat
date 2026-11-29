@@ -239,8 +239,7 @@ public sealed partial class XenForoForumClient : IDisposable
 
     private string? ReadLoginErrorMessage(HttpResponseMessage loginResponse, IDocument document)
     {
-        var errorBlock =
-            document.QuerySelector(".blockMessage--error")
+        var errorBlock = document.QuerySelector(".blockMessage--error")
             ?? (loginResponse.IsSuccessStatusCode ? null : document.QuerySelector(".blockMessage"));
 
         if (errorBlock is null)
@@ -467,8 +466,7 @@ public sealed partial class XenForoForumClient : IDisposable
         var formUrl = new Uri(CreateUriWithTrailingSlash(forumUrl), "post-thread");
         var document = await GetDocumentAsync(formUrl.ToString(), cancellationToken);
 
-        var select =
-            document.QuerySelector("select[name='prefix_id[]']")
+        var select = document.QuerySelector("select[name='prefix_id[]']")
             ?? document.QuerySelector("select[name='prefix_id']");
 
         if (select is null)
@@ -613,8 +611,7 @@ public sealed partial class XenForoForumClient : IDisposable
     {
         var document = await GetDocumentAsync(editPath, cancellationToken);
 
-        var form =
-            FindForm(document, editPath)
+        var form = FindForm(document, editPath)
             ?? throw new InvalidOperationException(
                 $"Could not locate the '{editPath}' form to remove its attachments."
             );
@@ -628,8 +625,7 @@ public sealed partial class XenForoForumClient : IDisposable
             return;
         }
 
-        var manageHref =
-            form.QuerySelector(".js-attachmentUpload")?.GetAttribute("href")
+        var manageHref = form.QuerySelector(".js-attachmentUpload")?.GetAttribute("href")
             ?? throw new InvalidOperationException(
                 $"Could not locate the attachment manage URL in the '{editPath}' form."
             );
@@ -693,16 +689,14 @@ public sealed partial class XenForoForumClient : IDisposable
             return knownPostId;
         }
 
-        var username =
-            await GetLoggedInUsernameAsync(cancellationToken)
+        var username = await GetLoggedInUsernameAsync(cancellationToken)
             ?? throw new InvalidOperationException(
                 "Could not determine the logged in XenForo user."
             );
 
         var document = await GetDocumentAsync(postedUrl, cancellationToken);
 
-        var postUrl =
-            GetPostUrl(FindFirstPostOfUser(document, username))
+        var postUrl = GetPostUrl(FindFirstPostOfUser(document, username))
             ?? throw new InvalidOperationException(
                 $"Could not locate a post of '{username}' at {postedUrl}."
             );
@@ -834,13 +828,12 @@ public sealed partial class XenForoForumClient : IDisposable
             )
             .ToList();
 
-        var matched =
-            rows.FirstOrDefault(row =>
-                LowercaseAndReplaceNonAlphanumericWithSpaces(
-                        row.QuerySelector(".structItem-title")?.TextContent ?? string.Empty
-                    )
-                    .Contains(normalizedTitle, StringComparison.Ordinal)
-            ) ?? rows.FirstOrDefault();
+        var matched = rows.FirstOrDefault(row =>
+            LowercaseAndReplaceNonAlphanumericWithSpaces(
+                    row.QuerySelector(".structItem-title")?.TextContent ?? string.Empty
+                )
+                .Contains(normalizedTitle, StringComparison.Ordinal)
+        ) ?? rows.FirstOrDefault();
 
         return matched
             ?.QuerySelectorAll(".structItem-title a")
@@ -855,8 +848,7 @@ public sealed partial class XenForoForumClient : IDisposable
             return null;
         }
 
-        var href =
-            post.QuerySelector(".message-attribution-main a")?.GetAttribute("href")
+        var href = post.QuerySelector(".message-attribution-main a")?.GetAttribute("href")
             ?? post.QuerySelectorAll("a")
                 .Select(anchor => anchor.GetAttribute("href"))
                 .FirstOrDefault(value =>
@@ -1025,8 +1017,7 @@ public sealed partial class XenForoForumClient : IDisposable
     {
         var document = await GetDocumentAsync(pageUrl.ToString(), cancellationToken);
 
-        var form =
-            FindForm(document, textInFormActionUrl)
+        var form = FindForm(document, textInFormActionUrl)
             ?? throw new InvalidOperationException(
                 $"Could not locate the '{textInFormActionUrl}' form at {pageUrl}."
             );
@@ -1379,8 +1370,7 @@ public sealed partial class XenForoForumClient : IDisposable
 
     private static string GetCsrfToken(IDocument document)
     {
-        var token =
-            document.QuerySelector("html")?.GetAttribute("data-csrf")
+        var token = document.QuerySelector("html")?.GetAttribute("data-csrf")
             ?? document.QuerySelector("input[name='_xfToken']")?.GetAttribute("value");
 
         return string.IsNullOrWhiteSpace(token)

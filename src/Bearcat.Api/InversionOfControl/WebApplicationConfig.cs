@@ -10,14 +10,12 @@ public static class WebApplicationConfig
         public void MapApi()
         {
             app.MapOpenApi();
-            app.MapScalarApiReference(
-                "/api/docs",
-                options =>
-                    options.AddDocument(
-                        "v1",
-                        title: "Bearcat API",
-                        routePattern: "/openapi/{documentName}.json"
-                    )
+            app.MapScalarApiReference("/api/docs", options =>
+                options.AddDocument(
+                    "v1",
+                    title: "Bearcat API",
+                    routePattern: "/openapi/{documentName}.json"
+                )
             );
         }
     }

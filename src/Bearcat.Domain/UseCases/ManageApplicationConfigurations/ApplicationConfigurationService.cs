@@ -33,8 +33,7 @@ public class ApplicationConfigurationService(
         Dictionary<(string, string), ApplicationConfigurationOverride> overridesByKey
     )
     {
-        var defaults =
-            Activator.CreateInstance(definition.ConfigurationType)
+        var defaults = Activator.CreateInstance(definition.ConfigurationType)
             ?? throw new InvalidOperationException(
                 $"Could not create default configuration {definition.ConfigurationType.Name}."
             );
@@ -97,8 +96,7 @@ public class ApplicationConfigurationService(
     )
     {
         var definition = registry.GetDefinition(configurationKey);
-        var property =
-            definition.Properties.FirstOrDefault(p => p.Name == propertyName)
+        var property = definition.Properties.FirstOrDefault(p => p.Name == propertyName)
             ?? throw new InvalidOperationException(
                 $"Configuration property {configurationKey}.{propertyName} is not registered."
             );

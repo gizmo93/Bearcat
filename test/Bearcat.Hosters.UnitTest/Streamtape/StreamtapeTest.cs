@@ -132,14 +132,13 @@ public class StreamtapeTest
     public async Task CheckFilesExistAsync_FileInfoEntries_MapsOnlyStatus200ToOnline()
     {
         // Arrange
-        httpMessageHandler.RespondWith(_ =>
+        httpMessageHandler.RespondWith(_ => """
+            {"status":200,"msg":"OK","result":{
+              "onlineid":{"id":"onlineid","status":200,"name":"clip.mp4","size":71186,"converted":true},
+              "unknownid":{"id":"unknownid","status":404,"name":false,"size":0,"converted":false},
+              "deletedid":{"id":"deletedid","status":500,"name":"clip.mp4","size":71186,"converted":true}
+            }}
             """
-                {"status":200,"msg":"OK","result":{
-                  "onlineid":{"id":"onlineid","status":200,"name":"clip.mp4","size":71186,"converted":true},
-                  "unknownid":{"id":"unknownid","status":404,"name":false,"size":0,"converted":false},
-                  "deletedid":{"id":"deletedid","status":500,"name":"clip.mp4","size":71186,"converted":true}
-                }}
-                """
         );
 
         // Act

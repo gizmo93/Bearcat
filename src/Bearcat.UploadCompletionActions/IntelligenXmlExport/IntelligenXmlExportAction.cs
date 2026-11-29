@@ -38,9 +38,9 @@ public sealed class IntelligenXmlExportAction : IUploadCompletionAction
     public IUploadCompletionActionConfig DeserializeConfig(string serializedConfig)
     {
         return JsonSerializer.Deserialize<IntelligenXmlExportConfig>(
-                serializedConfig,
-                SerializerOptions
-            ) ?? throw new JsonException("IntelligeN XML export configuration is empty");
+            serializedConfig,
+            SerializerOptions
+        ) ?? throw new JsonException("IntelligeN XML export configuration is empty");
     }
 
     public async Task<string> ExecuteAsync(

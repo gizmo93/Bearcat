@@ -89,11 +89,10 @@ public class UploadCompletionActionRunner(
     {
         var registration = await repository.GetRegistrationAsync(registrationId, cancellationToken);
 
-        var completelyUploadedRelease =
-            await repository.GetCompletelyUploadedReleaseAsync(releaseId, cancellationToken)
-            ?? throw new InvalidOperationException(
-                $"Release {releaseId} is not completely uploaded"
-            );
+        var completelyUploadedRelease = await repository.GetCompletelyUploadedReleaseAsync(
+            releaseId,
+            cancellationToken
+        ) ?? throw new InvalidOperationException($"Release {releaseId} is not completely uploaded");
 
         var action = uploadCompletionActionFactory.GetByClassName(registration.ActionClassName);
 
@@ -147,12 +146,11 @@ public class UploadCompletionActionRunner(
     {
         var input = await inputBuilder.BuildAsync(dueRelease, cancellationToken);
 
-        var execution =
-            await repository.GetReleaseExecutionAsync(
-                releaseId: dueRelease.ReleaseId,
-                uploadCompletionActionRegistrationId: registration.Id,
-                cancellationToken: cancellationToken
-            )
+        var execution = await repository.GetReleaseExecutionAsync(
+            releaseId: dueRelease.ReleaseId,
+            uploadCompletionActionRegistrationId: registration.Id,
+            cancellationToken: cancellationToken
+        )
             ?? new UploadCompletionActionExecution
             {
                 ReleaseId = dueRelease.ReleaseId,
@@ -183,12 +181,11 @@ public class UploadCompletionActionRunner(
     {
         var input = await inputBuilder.BuildAsync(dueReleaseCollection, cancellationToken);
 
-        var execution =
-            await repository.GetReleaseCollectionExecutionAsync(
-                releaseCollectionId: dueReleaseCollection.ReleaseCollectionId,
-                uploadCompletionActionRegistrationId: registration.Id,
-                cancellationToken: cancellationToken
-            )
+        var execution = await repository.GetReleaseCollectionExecutionAsync(
+            releaseCollectionId: dueReleaseCollection.ReleaseCollectionId,
+            uploadCompletionActionRegistrationId: registration.Id,
+            cancellationToken: cancellationToken
+        )
             ?? new UploadCompletionActionExecution
             {
                 ReleaseCollectionId = dueReleaseCollection.ReleaseCollectionId,

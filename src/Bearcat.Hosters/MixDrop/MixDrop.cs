@@ -181,8 +181,8 @@ public class MixDrop(ApiClient apiClient, ILogger<MixDrop> logger)
     {
         var config = new MixDropConfig
         {
-            EmailAddress =
-                hosterConfig.GetValueOrDefault(nameof(MixDropConfig.EmailAddress)) ?? string.Empty,
+            EmailAddress = hosterConfig.GetValueOrDefault(nameof(MixDropConfig.EmailAddress))
+                ?? string.Empty,
             ApiKey = hosterConfig.GetValueOrDefault(nameof(MixDropConfig.ApiKey)) ?? string.Empty,
         };
 

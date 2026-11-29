@@ -127,8 +127,8 @@ public partial class PostToForumDialog(IScopedOperationRunner operationRunner) :
 
         registrations = await OrderByPostingHistoryAsync(activeRegistrations);
 
-        selectedRegistrationId =
-            registrations.FirstOrDefault()?.DistributionSiteRegistrationId ?? 0;
+        selectedRegistrationId = registrations.FirstOrDefault()?.DistributionSiteRegistrationId
+            ?? 0;
     }
 
     private async Task<

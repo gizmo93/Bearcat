@@ -44,8 +44,8 @@ public static class ForumPostTemplateVariableCatalog
     {
         if (!string.IsNullOrWhiteSpace(attribute.LoopVariable))
         {
-            var elementType =
-                attribute.ElementType ?? GetEnumerableElementType(property.PropertyType);
+            var elementType = attribute.ElementType
+                ?? GetEnumerableElementType(property.PropertyType);
             var children =
                 elementType is null || IsSimple(elementType)
                     ? []

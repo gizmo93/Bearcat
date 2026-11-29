@@ -895,8 +895,7 @@ public class ReleaseReadRepository(
                     })
                     .ToList();
 
-                var hosterClassName =
-                    upload?.HosterRegistrationHosterClassName
+                var hosterClassName = upload?.HosterRegistrationHosterClassName
                     ?? config.HosterRegistrationHosterClassName
                     ?? config.HosterAccountPoolHosterClassName!;
 

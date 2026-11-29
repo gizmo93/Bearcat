@@ -33,15 +33,13 @@ public static class ServiceProviderConfig
 
         services.AddSingleton<XrelRateLimitState>();
         services
-            .AddHttpClient(
-                XrelNfoDatabase.CoverHttpClientName,
-                client => client.Timeout = TimeSpan.FromSeconds(10)
+            .AddHttpClient(XrelNfoDatabase.CoverHttpClientName, client =>
+                client.Timeout = TimeSpan.FromSeconds(10)
             )
             .UseProxyForCategory(ProxyCategory.NfoDatabases);
         services
-            .AddHttpClient(
-                XrelClient.NfoPageHttpClientName,
-                client => client.Timeout = TimeSpan.FromSeconds(30)
+            .AddHttpClient(XrelClient.NfoPageHttpClientName, client =>
+                client.Timeout = TimeSpan.FromSeconds(30)
             )
             .UseProxyForCategory(ProxyCategory.NfoDatabases);
         services.AddScoped<XrelClient>();

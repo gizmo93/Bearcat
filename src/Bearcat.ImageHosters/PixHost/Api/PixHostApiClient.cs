@@ -63,8 +63,7 @@ public class PixHostApiClient(IPixHostApi api, HttpClient httpClient) : IPixHost
                 var buffer = await response.Content.ReadAsByteArrayAsync(cancellationToken);
                 var fileName = GetFileNameFromUrl(image.Source);
 
-                var mediaType =
-                    response.Content.Headers.ContentType?.MediaType
+                var mediaType = response.Content.Headers.ContentType?.MediaType
                     ?? GetMediaTypeFromFileName(fileName);
 
                 return (Stream: new MemoryStream(buffer), FileName: fileName, MediaType: mediaType);

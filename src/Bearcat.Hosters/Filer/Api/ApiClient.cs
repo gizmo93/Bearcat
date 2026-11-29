@@ -576,11 +576,11 @@ public partial class ApiClient(
         }
 
         return response
-                .Content.Folders?.FirstOrDefault(folder =>
-                    string.Equals(folder.Name, folderName, StringComparison.Ordinal)
-                    && !string.IsNullOrWhiteSpace(folder.Hash)
-                )
-                ?.Hash
+            .Content.Folders?.FirstOrDefault(folder =>
+                string.Equals(folder.Name, folderName, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(folder.Hash)
+            )
+            ?.Hash
             ?? throw new HttpRequestException(
                 $"Filer reported folder {folderName} as existing but the folder search did not find it"
             );

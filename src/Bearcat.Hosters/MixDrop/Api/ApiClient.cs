@@ -73,8 +73,7 @@ public class ApiClient(
             );
         }
 
-        var response =
-            JsonSerializer.Deserialize<MixDropResponse>(content, JsonSerializerOptions)
+        var response = JsonSerializer.Deserialize<MixDropResponse>(content, JsonSerializerOptions)
             ?? throw new HttpRequestException("MixDrop upload response was empty");
 
         return ReadResult<UploadedFileResult>(response, "upload");
@@ -125,8 +124,7 @@ public class ApiClient(
         CancellationToken cancellationToken
     )
     {
-        var fileReference =
-            externalId
+        var fileReference = externalId
             ?? ExtractFileReference(fileUrl)
             ?? throw new HttpRequestException(
                 $"Could not extract the MixDrop file reference from URL {fileUrl}"

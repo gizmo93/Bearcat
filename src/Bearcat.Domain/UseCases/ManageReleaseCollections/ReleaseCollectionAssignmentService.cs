@@ -33,8 +33,10 @@ public class ReleaseCollectionAssignmentService(
 
         if (!releaseCollectionsByKey.TryGetValue(detectionResult.Key, out var releaseCollection))
         {
-            releaseCollection =
-                await writeRepository.GetByKeyAsync(detectionResult.Key, cancellationToken)
+            releaseCollection = await writeRepository.GetByKeyAsync(
+                detectionResult.Key,
+                cancellationToken
+            )
                 ?? await GetByNameOrCreateAsync(
                     release: release,
                     releaseTemplate: releaseTemplate,
@@ -120,8 +122,9 @@ public class ReleaseCollectionAssignmentService(
         CancellationToken cancellationToken
     )
     {
-        var existingReleaseCollection =
-            GetReleaseCollectionOfCurrentBatchByName(detectionResult.Name)
+        var existingReleaseCollection = GetReleaseCollectionOfCurrentBatchByName(
+            detectionResult.Name
+        )
             ?? await writeRepository.GetByNameAsync(
                 name: detectionResult.Name,
                 excludedReleaseCollectionId: null,

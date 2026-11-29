@@ -74,8 +74,7 @@ public class ApplicationConfigurationProvider(
     {
         var propertyName = GetPropertyName(propertySelector);
         var definition = registry.GetDefinition<TConfiguration>();
-        var property =
-            definition.Properties.FirstOrDefault(p => p.Name == propertyName)
+        var property = definition.Properties.FirstOrDefault(p => p.Name == propertyName)
             ?? throw new InvalidOperationException(
                 $"Property {propertyName} is not a supported configuration property."
             );

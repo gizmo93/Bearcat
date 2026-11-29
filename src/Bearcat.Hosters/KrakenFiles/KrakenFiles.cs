@@ -178,8 +178,8 @@ public class KrakenFiles(IKrakenFilesApiClient apiClient, ILogger<KrakenFiles> l
     {
         var config = new KrakenFilesConfig
         {
-            ApiKey =
-                hosterConfig.GetValueOrDefault(nameof(KrakenFilesConfig.ApiKey)) ?? string.Empty,
+            ApiKey = hosterConfig.GetValueOrDefault(nameof(KrakenFilesConfig.ApiKey))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

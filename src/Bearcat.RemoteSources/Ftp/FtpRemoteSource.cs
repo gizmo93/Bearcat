@@ -61,9 +61,9 @@ public sealed class FtpRemoteSource : IRemoteSource
     public IRemoteSourceConfig DeserializeConfig(string serializedConfig)
     {
         return JsonSerializer.Deserialize<FtpRemoteSourceConfig>(
-                serializedConfig,
-                SerializerOptions
-            ) ?? throw new JsonException("FTP remote source configuration is empty");
+            serializedConfig,
+            SerializerOptions
+        ) ?? throw new JsonException("FTP remote source configuration is empty");
     }
 
     public async Task<IRemoteSourceSession> OpenSessionAsync(

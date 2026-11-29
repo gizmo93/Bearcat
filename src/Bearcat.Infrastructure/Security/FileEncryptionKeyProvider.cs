@@ -82,8 +82,7 @@ public sealed class FileEncryptionKeyProvider(
 
     private static string ResolveKeyPath(IConfiguration configuration)
     {
-        var configuredKeyPath =
-            Environment.GetEnvironmentVariable("BEARCAT_MASTER_KEY_FILE")
+        var configuredKeyPath = Environment.GetEnvironmentVariable("BEARCAT_MASTER_KEY_FILE")
             ?? configuration["Security:MasterKeyPath"];
 
         if (!string.IsNullOrWhiteSpace(configuredKeyPath))

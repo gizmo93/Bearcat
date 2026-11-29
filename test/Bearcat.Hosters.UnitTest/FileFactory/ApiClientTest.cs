@@ -134,13 +134,11 @@ public class ApiClientTest
     public async Task UploadFileAsync_LoginReturnsBadRequest_ThrowsHosterCredentialsRejected()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            "/api/auth",
-            _ =>
-                CreateJsonResponse(
-                    HttpStatusCode.BadRequest,
-                    """{"error":"[Request ID: 5f1c2a] Server Error"}"""
-                )
+        httpMessageHandler.Respond("/api/auth", _ =>
+            CreateJsonResponse(
+                HttpStatusCode.BadRequest,
+                """{"error":"[Request ID: 5f1c2a] Server Error"}"""
+            )
         );
 
         // Act
@@ -237,13 +235,11 @@ public class ApiClientTest
     {
         // Arrange
         SetupLogin(FirstToken);
-        httpMessageHandler.Respond(
-            "/api/tools/link-checker",
-            _ =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"results":[{"fileDetails":{"dateAdded":"11/16/2026","downloadUrl":"https://www.filefactory.com/file/{{OnlineViewhash}}/","name":"bearcat-test.txt","size":"49 B","viewhash":"{{OnlineViewhash}}"},"importEligible":"owned","originalUrl":"https://www.filefactory.com/file/{{OnlineViewhash}}","status":"valid"},{"errorMessage":"File not found or has been deleted.","originalUrl":"https://www.filefactory.com/file/{{DeletedViewhash}}","status":"invalid"}]}"""
-                )
+        httpMessageHandler.Respond("/api/tools/link-checker", _ =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"results":[{"fileDetails":{"dateAdded":"11/16/2026","downloadUrl":"https://www.filefactory.com/file/{{OnlineViewhash}}/","name":"bearcat-test.txt","size":"49 B","viewhash":"{{OnlineViewhash}}"},"importEligible":"owned","originalUrl":"https://www.filefactory.com/file/{{OnlineViewhash}}","status":"valid"},{"errorMessage":"File not found or has been deleted.","originalUrl":"https://www.filefactory.com/file/{{DeletedViewhash}}","status":"invalid"}]}"""
+            )
         );
 
         // Act
@@ -282,9 +278,8 @@ public class ApiClientTest
             $"https://www.filefactory.com/file/{DeletedViewhash}",
             StringComparison.Ordinal
         );
-        httpMessageHandler.Respond(
-            "/api/tools/link-checker",
-            _ => CreateJsonResponse(HttpStatusCode.OK, $$"""{"results":{{results}}}""")
+        httpMessageHandler.Respond("/api/tools/link-checker", _ =>
+            CreateJsonResponse(HttpStatusCode.OK, $$"""{"results":{{results}}}""")
         );
 
         // Act
@@ -301,13 +296,11 @@ public class ApiClientTest
     {
         // Arrange
         SetupLogin(FirstToken);
-        httpMessageHandler.Respond(
-            "/api/tools/link-checker",
-            _ =>
-                CreateJsonResponse(
-                    HttpStatusCode.TooManyRequests,
-                    """{"error":"Too many requests","retryAfter":42}"""
-                )
+        httpMessageHandler.Respond("/api/tools/link-checker", _ =>
+            CreateJsonResponse(
+                HttpStatusCode.TooManyRequests,
+                """{"error":"Too many requests","retryAfter":42}"""
+            )
         );
 
         // Act
@@ -325,20 +318,14 @@ public class ApiClientTest
         // Arrange
         SetupLogin(FirstToken);
         var fileIds = Enumerable.Range(1, 101).Select(index => $"{index:x32}").ToList();
-        httpMessageHandler.Respond(
-            "/api/tools/link-checker",
-            request =>
-            {
-                var results = ReadLinks(request)
-                    .Select(link => new { originalUrl = link, status = "valid" })
-                    .ToList();
+        httpMessageHandler.Respond("/api/tools/link-checker", request =>
+        {
+            var results = ReadLinks(request)
+                .Select(link => new { originalUrl = link, status = "valid" })
+                .ToList();
 
-                return CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    JsonSerializer.Serialize(new { results })
-                );
-            }
-        );
+            return CreateJsonResponse(HttpStatusCode.OK, JsonSerializer.Serialize(new { results }));
+        });
 
         // Act
         var result = await apiClient.GetFileInfoPerFileIdAsync(
@@ -360,9 +347,8 @@ public class ApiClientTest
     {
         // Arrange
         SetupLogin(FirstToken, SecondToken);
-        httpMessageHandler.Respond(
-            "/api/query",
-            _ => CreateJsonResponse(HttpStatusCode.OK, """{"status":"success","value":null}""")
+        httpMessageHandler.Respond("/api/query", _ =>
+            CreateJsonResponse(HttpStatusCode.OK, """{"status":"success","value":null}""")
         );
 
         // Act
@@ -516,10 +502,8 @@ public class ApiClientTest
             ["files-folder-id"] =
                 $$$"""{"status":"success","value":{"page":[{"_id":"{{{FileId}}}","fname":"archive.part1.rar","folderId":"files-folder-id","statushash":"active"}],"isDone":false,"continueCursor":"cursor-2"}}""",
         };
-        httpMessageHandler.Respond(
-            "/api/query",
-            request =>
-                RespondToFileListRequest(request: request, filePagePerFolderId: filePagePerFolderId)
+        httpMessageHandler.Respond("/api/query", request =>
+            RespondToFileListRequest(request: request, filePagePerFolderId: filePagePerFolderId)
         );
 
         // Act
@@ -568,13 +552,11 @@ public class ApiClientTest
     private void SetupLogin(params string[] tokens)
     {
         var tokenQueue = new Queue<string>(tokens);
-        httpMessageHandler.Respond(
-            "/api/auth",
-            _ =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$$"""{"tokens":{"token":"{{{tokenQueue.Dequeue()}}}","refreshToken":"dummy"}}"""
-                )
+        httpMessageHandler.Respond("/api/auth", _ =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$$"""{"tokens":{"token":"{{{tokenQueue.Dequeue()}}}","refreshToken":"dummy"}}"""
+            )
         );
     }
 
@@ -617,10 +599,9 @@ public class ApiClientTest
 
     private void SetupPutFile()
     {
-        httpMessageHandler.Respond(
-            "/bearcat-test.bin",
-            _ => new HttpResponseMessage(HttpStatusCode.OK)
-        );
+        httpMessageHandler.Respond("/bearcat-test.bin", _ => new HttpResponseMessage(
+            HttpStatusCode.OK
+        ));
     }
 
     private void SetupCompleteUpload(Func<HttpResponseMessage> responder)

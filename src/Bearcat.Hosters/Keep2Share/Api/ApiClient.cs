@@ -244,12 +244,9 @@ public class ApiClient(
             throw;
         }
 
-        var fileErrors =
-            response
-                .Files.FirstOrDefault(file =>
-                    string.Equals(file.Id, fileId, StringComparison.Ordinal)
-                )
-                ?.Errors
+        var fileErrors = response
+            .Files.FirstOrDefault(file => string.Equals(file.Id, fileId, StringComparison.Ordinal))
+            ?.Errors
             ?? [];
 
         if (

@@ -464,11 +464,10 @@ public class ReleaseService(
             throw new ReleaseFolderNotFoundException(normalizedFolderPath);
         }
 
-        var releaseTemplate =
-            await writeRepository.GetTemplateForReleaseCreationOrDefaultAsync(
-                releaseTemplateId,
-                cancellationToken
-            ) ?? throw new ReleaseTemplateNotFoundException(releaseTemplateId);
+        var releaseTemplate = await writeRepository.GetTemplateForReleaseCreationOrDefaultAsync(
+            releaseTemplateId,
+            cancellationToken
+        ) ?? throw new ReleaseTemplateNotFoundException(releaseTemplateId);
 
         var usageKind = await GetFolderUsageKindAsync(normalizedFolderPath, cancellationToken);
 

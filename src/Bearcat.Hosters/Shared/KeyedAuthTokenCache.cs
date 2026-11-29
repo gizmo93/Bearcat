@@ -16,10 +16,10 @@ public sealed class KeyedAuthTokenCache(TimeSpan tokenLifetime)
         CancellationToken cancellationToken
     )
     {
-        var accountLock = locksByAccount.GetOrAdd(
-            accountKey,
-            _ => new SemaphoreSlim(initialCount: 1, maxCount: 1)
-        );
+        var accountLock = locksByAccount.GetOrAdd(accountKey, _ => new SemaphoreSlim(
+            initialCount: 1,
+            maxCount: 1
+        ));
 
         await accountLock.WaitAsync(cancellationToken);
 

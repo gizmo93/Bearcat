@@ -114,8 +114,9 @@ public class ImgBb(IImgBbApiClient apiClient, ILogger<ImgBb> logger) : IImageHos
         CancellationToken cancellationToken
     )
     {
-        await using var resourceStream =
-            Assembly.GetExecutingAssembly().GetManifestResourceStream(LoginTestImageResourceName)
+        await using var resourceStream = Assembly
+            .GetExecutingAssembly()
+            .GetManifestResourceStream(LoginTestImageResourceName)
             ?? throw new InvalidOperationException(
                 $"Embedded resource {LoginTestImageResourceName} was not found."
             );

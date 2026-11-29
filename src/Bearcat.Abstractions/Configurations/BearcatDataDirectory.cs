@@ -6,8 +6,7 @@ public static class BearcatDataDirectory
 {
     public static string Resolve(IConfiguration configuration)
     {
-        var dataDirectory =
-            Environment.GetEnvironmentVariable("BEARCAT_DATA_DIR")
+        var dataDirectory = Environment.GetEnvironmentVariable("BEARCAT_DATA_DIR")
             ?? configuration["Bearcat:DataDirectory"];
 
         if (string.IsNullOrWhiteSpace(dataDirectory))

@@ -66,8 +66,7 @@ public static class ConfigurationFieldFormMapper
         string resourcePrefix
     )
     {
-        var fieldName =
-            LocalizeOrDefault(localizer, $"{resourcePrefix}{exception.FieldKey}")
+        var fieldName = LocalizeOrDefault(localizer, $"{resourcePrefix}{exception.FieldKey}")
             ?? exception.FieldKey;
 
         return localizer[$"ConfigurationFieldError_{exception.Error}", fieldName].Value;
@@ -106,9 +105,8 @@ public static class ConfigurationFieldFormMapper
                 builder.AddComponentParameter(
                     2,
                     nameof(FolderPathInput.ValueChanged),
-                    EventCallback.Factory.Create<string?>(
-                        eventReceiver,
-                        folderPath => context.ValueChanged(folderPath)
+                    EventCallback.Factory.Create<string?>(eventReceiver, folderPath =>
+                        context.ValueChanged(folderPath)
                     )
                 );
 

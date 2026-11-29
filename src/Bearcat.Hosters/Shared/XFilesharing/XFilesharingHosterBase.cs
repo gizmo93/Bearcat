@@ -167,12 +167,10 @@ public abstract class XFilesharingHosterBase<TConfig>(
     {
         var config = hosterConfig.As<TConfig>();
 
-        var fileCodePerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(
-            fileLinks,
-            fileLink =>
-                ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
-                    ? ExtractFileCode(ownFileLink)
-                    : null
+        var fileCodePerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(fileLinks, fileLink =>
+            ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
+                ? ExtractFileCode(ownFileLink)
+                : null
         );
 
         try
@@ -231,8 +229,7 @@ public abstract class XFilesharingHosterBase<TConfig>(
 
         try
         {
-            var fileCode =
-                ExtractFileCode(file.HosterFileLink)
+            var fileCode = ExtractFileCode(file.HosterFileLink)
                 ?? throw new InvalidOperationException(
                     $"Could not extract file code from URL {file.HosterFileLink}"
                 );

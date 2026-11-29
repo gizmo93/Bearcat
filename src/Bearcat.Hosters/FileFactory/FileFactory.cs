@@ -317,8 +317,8 @@ public class FileFactory(IFileFactoryApiClient apiClient, ILogger<FileFactory> l
         var config = new FileFactoryConfig
         {
             Email = hosterConfig.GetValueOrDefault(nameof(FileFactoryConfig.Email)) ?? string.Empty,
-            Password =
-                hosterConfig.GetValueOrDefault(nameof(FileFactoryConfig.Password)) ?? string.Empty,
+            Password = hosterConfig.GetValueOrDefault(nameof(FileFactoryConfig.Password))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

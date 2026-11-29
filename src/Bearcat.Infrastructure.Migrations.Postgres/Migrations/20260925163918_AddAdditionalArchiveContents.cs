@@ -70,10 +70,11 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArchiveConfigAdditionalArchiveContents",
-                        x => new { x.ArchiveConfigId, x.AdditionalArchiveContentId }
-                    );
+                    table.PrimaryKey("PK_ArchiveConfigAdditionalArchiveContents", x => new
+                    {
+                        x.ArchiveConfigId,
+                        x.AdditionalArchiveContentId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArchiveConfigAdditionalArchiveContents_AdditionalArchiveCon~",
                         column: x => x.AdditionalArchiveContentId,
@@ -103,10 +104,11 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArchiveConfigTemplateAdditionalArchiveContents",
-                        x => new { x.ArchiveConfigTemplateId, x.AdditionalArchiveContentId }
-                    );
+                    table.PrimaryKey("PK_ArchiveConfigTemplateAdditionalArchiveContents", x => new
+                    {
+                        x.ArchiveConfigTemplateId,
+                        x.AdditionalArchiveContentId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArchiveConfigTemplateAdditionalArchiveContents_AdditionalAr~",
                         column: x => x.AdditionalArchiveContentId,

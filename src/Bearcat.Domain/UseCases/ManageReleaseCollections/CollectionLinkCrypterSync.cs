@@ -40,10 +40,8 @@ public static class CollectionLinkCrypterSync
         IReadOnlyDictionary<int, CollectionUploadSlotLinkCrypterSettings> settingsByRegistrationId
     )
     {
-        Apply(
-            uploadConfig,
-            settingsByRegistrationId,
-            removeLinkCrypter: linkCrypter => uploadConfig.LinkCrypters.Remove(linkCrypter)
+        Apply(uploadConfig, settingsByRegistrationId, removeLinkCrypter: linkCrypter =>
+            uploadConfig.LinkCrypters.Remove(linkCrypter)
         );
     }
 
@@ -53,15 +51,11 @@ public static class CollectionLinkCrypterSync
         IReadOnlyDictionary<int, CollectionUploadSlotLinkCrypterSettings> settingsByRegistrationId
     )
     {
-        Apply(
-            uploadConfig,
-            settingsByRegistrationId,
-            removeLinkCrypter: linkCrypter =>
-            {
-                uploadConfig.LinkCrypters.Remove(linkCrypter);
-                writeRepository.Remove(linkCrypter);
-            }
-        );
+        Apply(uploadConfig, settingsByRegistrationId, removeLinkCrypter: linkCrypter =>
+        {
+            uploadConfig.LinkCrypters.Remove(linkCrypter);
+            writeRepository.Remove(linkCrypter);
+        });
     }
 
     private static void Apply(

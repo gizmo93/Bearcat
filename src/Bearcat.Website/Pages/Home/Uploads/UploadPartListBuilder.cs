@@ -23,9 +23,10 @@ public static class UploadPartListBuilder
                 .ToList();
         }
 
-        var progressByFileName =
-            snapshot?.Files.ToDictionary(file => file.FileName, StringComparer.Ordinal)
-            ?? new Dictionary<string, TransferFileProgressSnapshot>(StringComparer.Ordinal);
+        var progressByFileName = snapshot?.Files.ToDictionary(
+            file => file.FileName,
+            StringComparer.Ordinal
+        ) ?? new Dictionary<string, TransferFileProgressSnapshot>(StringComparer.Ordinal);
 
         return files
             .Select(file =>

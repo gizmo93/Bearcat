@@ -738,8 +738,7 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
         var upload = new Upload
         {
             UploadConfig = uploadConfig,
-            HosterRegistration =
-                uploadConfig.HosterRegistration
+            HosterRegistration = uploadConfig.HosterRegistration
                 ?? (
                     spec.FileCount > 0
                         ? uploadConfig.HosterAccountPool!.Members[0].HosterRegistration

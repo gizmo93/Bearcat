@@ -127,12 +127,10 @@ public class Nitroflare(INitroflareApiClient apiClient, ILogger<Nitroflare> logg
         CancellationToken cancellationToken
     )
     {
-        var fileIdPerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(
-            fileLinks,
-            fileLink =>
-                ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
-                    ? ExtractFileIdFromOwnFileLink(ownFileLink)
-                    : null
+        var fileIdPerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(fileLinks, fileLink =>
+            ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
+                ? ExtractFileIdFromOwnFileLink(ownFileLink)
+                : null
         );
 
         try
@@ -186,8 +184,8 @@ public class Nitroflare(INitroflareApiClient apiClient, ILogger<Nitroflare> logg
     {
         var config = new NitroflareConfig
         {
-            UserHash =
-                hosterConfig.GetValueOrDefault(nameof(NitroflareConfig.UserHash)) ?? string.Empty,
+            UserHash = hosterConfig.GetValueOrDefault(nameof(NitroflareConfig.UserHash))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

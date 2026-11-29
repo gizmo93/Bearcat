@@ -100,8 +100,7 @@ public sealed class TusUploader(HttpClientProvider httpClientProvider, ILogger l
             );
         }
 
-        var location =
-            response.Headers.Location
+        var location = response.Headers.Location
             ?? throw new HttpRequestException(
                 "Fast2Share tus upload creation returned no Location header"
             );

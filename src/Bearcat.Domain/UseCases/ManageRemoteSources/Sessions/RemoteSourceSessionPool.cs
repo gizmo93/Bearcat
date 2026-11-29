@@ -33,8 +33,8 @@ public sealed class RemoteSourceSessionPool(
 
         try
         {
-            var session =
-                await TryReuseIdleSessionAsync(sessions) ?? await openSession(cancellationToken);
+            var session = await TryReuseIdleSessionAsync(sessions)
+                ?? await openSession(cancellationToken);
 
             try
             {
@@ -123,9 +123,8 @@ public sealed class RemoteSourceSessionPool(
 
         lock (gate)
         {
-            expiredSessions = RemoveIdleSessionsWhere(
-                sessions,
-                idleSession => Stopwatch.GetElapsedTime(idleSession.ReturnedAt) >= idleTimeout
+            expiredSessions = RemoveIdleSessionsWhere(sessions, idleSession =>
+                Stopwatch.GetElapsedTime(idleSession.ReturnedAt) >= idleTimeout
             );
 
             if (sessions.IdleSessions.Count > 0)

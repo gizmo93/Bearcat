@@ -21,25 +21,21 @@ public static class ServiceProviderConfig
                 options.SerializerOptions.Converters.Add(new JsonStringEnumConverter())
             );
             services.AddProblemDetails();
-            services.AddOpenApi(
-                "v1",
-                options =>
-                {
-                    options.ShouldInclude = description =>
-                        description.RelativePath?.StartsWith("api/", StringComparison.Ordinal)
-                            is true;
-                    options.AddDocumentTransformer(
-                        (document, context, cancellationToken) =>
-                        {
-                            document.Info.Title = "Bearcat API";
-                            document.Servers?.Clear();
-                            return Task.CompletedTask;
-                        }
-                    );
-                    options.AddDocumentTransformer<ApiKeySecuritySchemeDocumentTransformer>();
-                    options.AddOperationTransformer<ApiKeySecurityOperationTransformer>();
-                }
-            );
+            services.AddOpenApi("v1", options =>
+            {
+                options.ShouldInclude = description =>
+                    description.RelativePath?.StartsWith("api/", StringComparison.Ordinal) is true;
+                options.AddDocumentTransformer(
+                    (document, context, cancellationToken) =>
+                    {
+                        document.Info.Title = "Bearcat API";
+                        document.Servers?.Clear();
+                        return Task.CompletedTask;
+                    }
+                );
+                options.AddDocumentTransformer<ApiKeySecuritySchemeDocumentTransformer>();
+                options.AddOperationTransformer<ApiKeySecurityOperationTransformer>();
+            });
         }
     }
 }

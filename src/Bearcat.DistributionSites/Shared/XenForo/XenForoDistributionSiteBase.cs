@@ -44,9 +44,9 @@ public abstract class XenForoDistributionSiteBase<TConfig>(IHttpClientFactory ht
     public IDistributionSiteConfig DeserializeConfig(string serializedConfig)
     {
         return JsonSerializer.Deserialize<TConfig>(
-                serializedConfig,
-                XenForoConfigSerializerOptions.CaseInsensitivePropertyNames
-            )
+            serializedConfig,
+            XenForoConfigSerializerOptions.CaseInsensitivePropertyNames
+        )
             ?? throw new InvalidOperationException(
                 $"Could not deserialize the {typeof(TConfig).Name} configuration."
             );

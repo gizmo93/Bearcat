@@ -33,26 +33,20 @@ public static class ServiceProviderConfig
             .UseProxyForCategory(ProxyCategory.HosterUploads);
 
         services
-            .AddHttpClient(
-                name: ApiClient.UploadHttpClientName,
-                configureClient: c =>
-                {
-                    c.Timeout = Timeout.InfiniteTimeSpan;
-                }
-            )
+            .AddHttpClient(name: ApiClient.UploadHttpClientName, configureClient: c =>
+            {
+                c.Timeout = Timeout.InfiniteTimeSpan;
+            })
             .ConfigurePrimaryHttpMessageHandler(() =>
                 new HttpClientHandler { AllowAutoRedirect = false }
             )
             .UseProxyForCategory(ProxyCategory.HosterUploads);
 
         services
-            .AddHttpClient(
-                name: ApiClient.CheckLinksHttpClientName,
-                configureClient: c =>
-                {
-                    c.Timeout = TimeSpan.FromMinutes(1);
-                }
-            )
+            .AddHttpClient(name: ApiClient.CheckLinksHttpClientName, configureClient: c =>
+            {
+                c.Timeout = TimeSpan.FromMinutes(1);
+            })
             .UseProxyForCategory(ProxyCategory.HosterUploads);
 
         services.AddScoped<IFichierApiClient, ApiClient>();

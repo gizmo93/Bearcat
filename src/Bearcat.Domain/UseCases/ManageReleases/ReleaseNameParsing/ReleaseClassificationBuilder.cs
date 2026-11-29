@@ -206,8 +206,8 @@ public static partial class ReleaseClassificationBuilder
             .Distinct()
             .ToList();
 
-        var primaryStream =
-            audioStreams.FirstOrDefault(stream => stream.IsDefault) ?? audioStreams[0];
+        var primaryStream = audioStreams.FirstOrDefault(stream => stream.IsDefault)
+            ?? audioStreams[0];
         var primaryLanguage = LanguageCatalog.Resolve(primaryStream.Language);
 
         var isMultiLanguage = parsed.IsMultiLanguage || distinctLanguages.Count > 1;

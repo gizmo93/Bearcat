@@ -142,13 +142,11 @@ public class ApiClientTest
         // Arrange
         SetupLogin();
         var uploadServerResponses = new Queue<string>(["null", "732579"]);
-        httpMessageHandler.Respond(
-            "/api/upload/server",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"server":"dl35.filer.net","session":"{{UploadSession}}","user_id":{{uploadServerResponses.Dequeue()}}}"""
-                )
+        httpMessageHandler.Respond("/api/upload/server", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"server":"dl35.filer.net","session":"{{UploadSession}}","user_id":{{uploadServerResponses.Dequeue()}}}"""
+            )
         );
         SetupUploadResponse("false");
 
@@ -166,13 +164,8 @@ public class ApiClientTest
     {
         // Arrange
         SetupCsrfToken();
-        httpMessageHandler.Respond(
-            "/api/user/login",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.Unauthorized,
-                    """{"message":"INVALID_CREDENTIALS"}"""
-                )
+        httpMessageHandler.Respond("/api/user/login", () =>
+            CreateJsonResponse(HttpStatusCode.Unauthorized, """{"message":"INVALID_CREDENTIALS"}""")
         );
 
         // Act
@@ -220,9 +213,8 @@ public class ApiClientTest
             () => CreateJsonResponse(HttpStatusCode.OK, emptyStatusResponse)
         );
 
-        httpMessageHandler.Respond(
-            "/api/multi_status/0000000000000006.json",
-            () => CreateJsonResponse(HttpStatusCode.OK, emptyStatusResponse)
+        httpMessageHandler.Respond("/api/multi_status/0000000000000006.json", () =>
+            CreateJsonResponse(HttpStatusCode.OK, emptyStatusResponse)
         );
 
         // Act
@@ -247,13 +239,11 @@ public class ApiClientTest
     public async Task GetFileInfoPerFileHashAsync_UnexpectedResponse_Throws()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            "/api/multi_status/aa0ea9176b7b5b95.json",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.InternalServerError,
-                    """{"code":505,"status":"file not found","data":{}}"""
-                )
+        httpMessageHandler.Respond("/api/multi_status/aa0ea9176b7b5b95.json", () =>
+            CreateJsonResponse(
+                HttpStatusCode.InternalServerError,
+                """{"code":505,"status":"file not found","data":{}}"""
+            )
         );
 
         // Act
@@ -269,13 +259,11 @@ public class ApiClientTest
     public async Task EnsureCredentialsAcceptedAsync_WrongPassword_ThrowsHosterCredentialsRejected()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            "/api/profile.json",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.Unauthorized,
-                    """{"code":401,"status":"invalid credentials","data":{}}"""
-                )
+        httpMessageHandler.Respond("/api/profile.json", () =>
+            CreateJsonResponse(
+                HttpStatusCode.Unauthorized,
+                """{"code":401,"status":"invalid credentials","data":{}}"""
+            )
         );
 
         // Act
@@ -341,21 +329,17 @@ public class ApiClientTest
     {
         // Arrange
         SetupLogin();
-        httpMessageHandler.Respond(
-            "/api/user/folders",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.Conflict,
-                    """{"message":"Folder with this name already exists"}"""
-                )
+        httpMessageHandler.Respond("/api/user/folders", () =>
+            CreateJsonResponse(
+                HttpStatusCode.Conflict,
+                """{"message":"Folder with this name already exists"}"""
+            )
         );
-        httpMessageHandler.Respond(
-            "/api/user/folders/search",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"folders":[{"hash":"0000000000000001","name":"Release.Name_UploadId_7.copy","fileCount":0},{"hash":"{{FolderHash}}","name":"Release.Name_UploadId_7","fileCount":0}],"total":2}"""
-                )
+        httpMessageHandler.Respond("/api/user/folders/search", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"folders":[{"hash":"0000000000000001","name":"Release.Name_UploadId_7.copy","fileCount":0},{"hash":"{{FolderHash}}","name":"Release.Name_UploadId_7","fileCount":0}],"total":2}"""
+            )
         );
 
         // Act
@@ -379,13 +363,11 @@ public class ApiClientTest
     public async Task DownloadFileAsync_FreeAccount_ThrowsPremiumRequired()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            $"/api/dl/{FileHash}.json",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.Forbidden,
-                    """{"code":403,"status":"premium required","data":{}}"""
-                )
+        httpMessageHandler.Respond($"/api/dl/{FileHash}.json", () =>
+            CreateJsonResponse(
+                HttpStatusCode.Forbidden,
+                """{"code":403,"status":"premium required","data":{}}"""
+            )
         );
 
         // Act
@@ -400,21 +382,17 @@ public class ApiClientTest
     public async Task DownloadFileAsync_RedirectBodyWithDownloadUrl_DownloadsFileFromDownloadUrl()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            $"/api/dl/{FileHash}.json",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.Redirect,
-                    $$$"""{"code":302,"status":"redirect","data":{"download_url":"https://server.example.com/download/token123","file_hash":"{{{FileHash}}}","file_name":"archive.part1.rar","file_size":12,"md5":"9e107d9d372bb6826bd81d3542a419d6"}}"""
-                )
+        httpMessageHandler.Respond($"/api/dl/{FileHash}.json", () =>
+            CreateJsonResponse(
+                HttpStatusCode.Redirect,
+                $$$"""{"code":302,"status":"redirect","data":{"download_url":"https://server.example.com/download/token123","file_hash":"{{{FileHash}}}","file_name":"archive.part1.rar","file_size":12,"md5":"9e107d9d372bb6826bd81d3542a419d6"}}"""
+            )
         );
-        httpMessageHandler.Respond(
-            "/download/token123",
-            () =>
-                new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent("file content"),
-                }
+        httpMessageHandler.Respond("/download/token123", () =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("file content"),
+            }
         );
 
         // Act
@@ -432,13 +410,11 @@ public class ApiClientTest
     public async Task DownloadFileAsync_FileNotFoundCode_ThrowsHosterFileNotFound()
     {
         // Arrange
-        httpMessageHandler.Respond(
-            $"/api/dl/{FileHash}.json",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.InternalServerError,
-                    """{"code":505,"status":"file not found","data":{}}"""
-                )
+        httpMessageHandler.Respond($"/api/dl/{FileHash}.json", () =>
+            CreateJsonResponse(
+                HttpStatusCode.InternalServerError,
+                """{"code":505,"status":"file not found","data":{}}"""
+            )
         );
 
         // Act
@@ -457,9 +433,8 @@ public class ApiClientTest
             $$"""{"folders":[{{CreateListedFolderJson("aa1ea9176b7b5b95", fileCount: 0, children: "[]")}},{{CreateListedFolderJson("aa2ea9176b7b5b95", fileCount: 3, children: "[]")}}],"total":3,"hasMore":true}""",
             $$"""{"folders":[{{CreateListedFolderJson("aa3ea9176b7b5b95", fileCount: 0, children: "[{}]")}}],"total":3,"hasMore":false}""",
         ]);
-        httpMessageHandler.Respond(
-            "/api/user/folders",
-            () => CreateJsonResponse(HttpStatusCode.OK, folderListPages.Dequeue())
+        httpMessageHandler.Respond("/api/user/folders", () =>
+            CreateJsonResponse(HttpStatusCode.OK, folderListPages.Dequeue())
         );
 
         // Act
@@ -496,9 +471,8 @@ public class ApiClientTest
         // Arrange
         SetupLogin();
         SetupFolderList(CreateListedFolderJson(FolderHash, fileCount: 0, children: "[]"));
-        httpMessageHandler.Respond(
-            $"/api/user/folders/{FolderHash}/{EditCode}",
-            () => CreateJsonResponse(HttpStatusCode.NotFound, """{"message":"Folder not found"}""")
+        httpMessageHandler.Respond($"/api/user/folders/{FolderHash}/{EditCode}", () =>
+            CreateJsonResponse(HttpStatusCode.NotFound, """{"message":"Folder not found"}""")
         );
 
         // Act
@@ -518,9 +492,8 @@ public class ApiClientTest
         // Arrange
         SetupLogin();
         SetupFolderList(CreateListedFolderJson(FolderHash, fileCount: 0, children: "[]"));
-        httpMessageHandler.Respond(
-            $"/api/user/folders/{FolderHash}/{EditCode}",
-            () => CreateJsonResponse(HttpStatusCode.OK, """{"message":"Folder deleted"}""")
+        httpMessageHandler.Respond($"/api/user/folders/{FolderHash}/{EditCode}", () =>
+            CreateJsonResponse(HttpStatusCode.OK, """{"message":"Folder deleted"}""")
         );
         await apiClient.GetFolderContentStatesAsync(config, [FolderHash], CancellationToken.None);
 
@@ -568,13 +541,11 @@ public class ApiClientTest
 
     private void SetupFolderList(string folderJson)
     {
-        httpMessageHandler.Respond(
-            "/api/user/folders",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"folders":[{{folderJson}}],"total":1,"hasMore":false}"""
-                )
+        httpMessageHandler.Respond("/api/user/folders", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"folders":[{{folderJson}}],"total":1,"hasMore":false}"""
+            )
         );
     }
 
@@ -585,68 +556,58 @@ public class ApiClientTest
 
     private void SetupMoveResponse(int movedFiles)
     {
-        httpMessageHandler.Respond(
-            "/api/user/batch/move",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"success":true,"message":"Successfully moved {{movedFiles}} files and 0 folders","movedFiles":{{movedFiles}},"movedFolders":0}"""
-                )
+        httpMessageHandler.Respond("/api/user/batch/move", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"success":true,"message":"Successfully moved {{movedFiles}} files and 0 folders","movedFiles":{{movedFiles}},"movedFolders":0}"""
+            )
         );
     }
 
     private void SetupLogin()
     {
         SetupCsrfToken();
-        httpMessageHandler.Respond(
-            "/api/user/login",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    """{"message":"Login successful","returnTo":""}""",
-                    LoggedInSessionCookie
-                )
+        httpMessageHandler.Respond("/api/user/login", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                """{"message":"Login successful","returnTo":""}""",
+                LoggedInSessionCookie
+            )
         );
     }
 
     private void SetupCsrfToken()
     {
-        httpMessageHandler.Respond(
-            "/api/app/csrf",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"csrfToken":"{{CsrfToken}}"}""",
-                    AnonymousSessionCookie
-                )
+        httpMessageHandler.Respond("/api/app/csrf", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"csrfToken":"{{CsrfToken}}"}""",
+                AnonymousSessionCookie
+            )
         );
     }
 
     private void SetupUploadServer(string userId)
     {
-        httpMessageHandler.Respond(
-            "/api/upload/server",
-            () =>
-                CreateJsonResponse(
-                    HttpStatusCode.OK,
-                    $$"""{"server":"dl35.filer.net","session":"{{UploadSession}}","user_id":{{userId}}}"""
-                )
+        httpMessageHandler.Respond("/api/upload/server", () =>
+            CreateJsonResponse(
+                HttpStatusCode.OK,
+                $$"""{"server":"dl35.filer.net","session":"{{UploadSession}}","user_id":{{userId}}}"""
+            )
         );
     }
 
     private void SetupUploadResponse(string errorValue)
     {
-        httpMessageHandler.Respond(
-            "/upload",
-            () =>
-                new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(
-                        UploadResponseTemplate.Replace("{0}", errorValue, StringComparison.Ordinal),
-                        Encoding.UTF8,
-                        "text/html"
-                    ),
-                }
+        httpMessageHandler.Respond("/upload", () =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    UploadResponseTemplate.Replace("{0}", errorValue, StringComparison.Ordinal),
+                    Encoding.UTF8,
+                    "text/html"
+                ),
+            }
         );
     }
 

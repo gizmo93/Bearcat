@@ -39,81 +39,55 @@ public class ReleaseScreenshotGenerationRepositoryTest(DatabaseProvider database
     public async Task GetReleaseIdsPendingScreenshotGenerationAsync_ReleasesInDifferentStates_ReturnsManagedReleasesWhoseScreenshotsAnActiveImageUploadConfigUploads()
     {
         // Arrange
-        var screenshotsRelease = AddRelease(
-            "Screenshots",
-            release => release.CreateScreenshots = true
+        var screenshotsRelease = AddRelease("Screenshots", release =>
+            release.CreateScreenshots = true
         );
-        var screenshotGridRelease = AddRelease(
-            "Grid",
-            release => release.CreateScreenshotGrid = true
+        var screenshotGridRelease = AddRelease("Grid", release =>
+            release.CreateScreenshotGrid = true
         );
         AddRelease("Disabled", _ => { });
-        AddRelease(
-            "Unmanaged",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ReleaseType = ReleaseType.Unmanaged;
-                release.ReleaseFolderPath = null;
-            }
-        );
-        AddRelease(
-            "WithoutVideo",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.MediaMetadataExtractedAt = CreatedAt;
-                release.MediaFiles.Clear();
-            }
-        );
-        var notExtractedRelease = AddRelease(
-            "NotExtracted",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.MediaFiles.Clear();
-            }
-        );
-        AddRelease(
-            "Generated",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ScreenshotsGeneratedAt = CreatedAt;
-            }
-        );
-        AddRelease(
-            "WithoutImageUploadConfig",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ImageUploadConfigs.Clear();
-            }
-        );
-        AddRelease(
-            "ImageUploadConfigUploadsOnlyGrid",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ImageUploadConfigs.Single().UploadScreenshots = false;
-            }
-        );
-        AddRelease(
-            "InactiveImageHoster",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ImageUploadConfigs.Single().ImageHosterRegistration.IsActive = false;
-            }
-        );
-        AddRelease(
-            "Failed",
-            release =>
-            {
-                release.CreateScreenshots = true;
-                release.ScreenshotGenerationErrorMessage = "ffmpeg failed";
-            }
-        );
+        AddRelease("Unmanaged", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ReleaseType = ReleaseType.Unmanaged;
+            release.ReleaseFolderPath = null;
+        });
+        AddRelease("WithoutVideo", release =>
+        {
+            release.CreateScreenshots = true;
+            release.MediaMetadataExtractedAt = CreatedAt;
+            release.MediaFiles.Clear();
+        });
+        var notExtractedRelease = AddRelease("NotExtracted", release =>
+        {
+            release.CreateScreenshots = true;
+            release.MediaFiles.Clear();
+        });
+        AddRelease("Generated", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ScreenshotsGeneratedAt = CreatedAt;
+        });
+        AddRelease("WithoutImageUploadConfig", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ImageUploadConfigs.Clear();
+        });
+        AddRelease("ImageUploadConfigUploadsOnlyGrid", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ImageUploadConfigs.Single().UploadScreenshots = false;
+        });
+        AddRelease("InactiveImageHoster", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ImageUploadConfigs.Single().ImageHosterRegistration.IsActive = false;
+        });
+        AddRelease("Failed", release =>
+        {
+            release.CreateScreenshots = true;
+            release.ScreenshotGenerationErrorMessage = "ffmpeg failed";
+        });
         await DbContext.SaveChangesAsync();
         DbContext.ChangeTracker.Clear();
 

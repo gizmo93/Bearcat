@@ -121,8 +121,7 @@ public static class ScreenshotGridHeaderLines
 
     private static string FormatAudioStream(MediaAudioStreamMetadata audioStream)
     {
-        var channelLayout =
-            audioStream.ChannelLayout
+        var channelLayout = audioStream.ChannelLayout
             ?? (
                 audioStream.Channels is { } channels
                     ? $"{channels.ToString(CultureInfo.InvariantCulture)} ch"

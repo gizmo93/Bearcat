@@ -196,8 +196,7 @@ public class SfvChecksumVerifier(
         var relativeFilePath =
             sfvRelativeFolderPath == "." ? fileName : $"{sfvRelativeFolderPath}/{fileName}";
 
-        var filePath =
-            RemoteDownloadPaths.GetSafeLocalFilePath(folderPath, relativeFilePath)
+        var filePath = RemoteDownloadPaths.GetSafeLocalFilePath(folderPath, relativeFilePath)
             ?? throw new InvalidDataException(
                 $"The SFV file '{sfvRelativeFilePath}' references the unsafe path '{fileName}' that is not inside the folder"
             );

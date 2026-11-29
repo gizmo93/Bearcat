@@ -69,16 +69,12 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         var server = AddServer("main");
         server.SetFolder(IncomingPath, "Show.S01E01.German.1080p-GRP", 100, 250);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        var automation = await AddAutomationAsync(
-            registration,
-            template,
-            a =>
-            {
-                a.PrimaryLanguageCode = "de";
-                a.KeepRawFiles = false;
-                a.ExtractArchivesBeforeReleaseCreation = true;
-            }
-        );
+        var automation = await AddAutomationAsync(registration, template, a =>
+        {
+            a.PrimaryLanguageCode = "de";
+            a.KeepRawFiles = false;
+            a.ExtractArchivesBeforeReleaseCreation = true;
+        });
 
         // Act
         var pendingCount = await ProcessAsync();
@@ -114,10 +110,8 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         var server = AddServer("main");
         server.SetFolder(IncomingPath, "Show.S01E01.German.1080p-GRP", 100, 250);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        await AddAutomationAsync(
-            registration,
-            template,
-            a => a.ExtractArchivesBeforeReleaseCreation = true
+        await AddAutomationAsync(registration, template, a =>
+            a.ExtractArchivesBeforeReleaseCreation = true
         );
 
         // Act
@@ -138,24 +132,16 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         server.SetFolder(IncomingPath, "Show.S01E01.German.1080p-GRP", 100);
         server.SetFolder(IncomingPath, "Show.S01E01.English.1080p-GRP", 400);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        var catchAll = await AddAutomationAsync(
-            registration,
-            fallbackTemplate,
-            automation =>
-            {
-                automation.FolderNamePattern = "*";
-                automation.Priority = 200;
-            }
-        );
-        var german = await AddAutomationAsync(
-            registration,
-            germanTemplate,
-            automation =>
-            {
-                automation.FolderNamePattern = "*.German.*";
-                automation.Priority = 100;
-            }
-        );
+        var catchAll = await AddAutomationAsync(registration, fallbackTemplate, automation =>
+        {
+            automation.FolderNamePattern = "*";
+            automation.Priority = 200;
+        });
+        var german = await AddAutomationAsync(registration, germanTemplate, automation =>
+        {
+            automation.FolderNamePattern = "*.German.*";
+            automation.Priority = 100;
+        });
 
         // Act
         await ProcessAsync();
@@ -204,24 +190,17 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         var server = AddServer("main");
         server.SetFolder(IncomingPath, "Show.S01E01.German.1080p-GRP", 100);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        var catchAll = await AddAutomationAsync(
-            registration,
-            fallbackTemplate,
-            automation => automation.Priority = 200
+        var catchAll = await AddAutomationAsync(registration, fallbackTemplate, automation =>
+            automation.Priority = 200
         );
         await ProcessAsync();
-        var german = await AddAutomationAsync(
-            registration,
-            germanTemplate,
-            automation =>
-            {
-                automation.FolderNamePattern = "*.German.*";
-                automation.Priority = 100;
-            }
-        );
-        await UpdateAutomationAsync(
-            catchAll.Id,
-            automation => automation.FolderNamePattern = "*.English.*"
+        var german = await AddAutomationAsync(registration, germanTemplate, automation =>
+        {
+            automation.FolderNamePattern = "*.German.*";
+            automation.Priority = 100;
+        });
+        await UpdateAutomationAsync(catchAll.Id, automation =>
+            automation.FolderNamePattern = "*.English.*"
         );
 
         // Act
@@ -330,9 +309,7 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         await ProcessAsync();
 
         // Assert
-        (await GetDownloadsAsync())
-            .Single()
-            .State.ShouldBe(RemoteSourceDownloadState.Duplicate);
+        (await GetDownloadsAsync()).Single().State.ShouldBe(RemoteSourceDownloadState.Duplicate);
         server.RecursivelyListedPaths.ShouldBeEmpty();
     }
 
@@ -344,10 +321,8 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         var server = AddServer("main");
         server.SetFolder(IncomingPath, "Show.S01E01-GRP", 100);
         var otherRegistration = await AddRegistrationAsync("Other FTP", "other");
-        var otherAutomation = await AddAutomationAsync(
-            otherRegistration,
-            template,
-            a => a.IsEnabled = false
+        var otherAutomation = await AddAutomationAsync(otherRegistration, template, a =>
+            a.IsEnabled = false
         );
         var failed = await AddDownloadAsync(
             otherAutomation,
@@ -410,15 +385,11 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         server.SetFolder(IncomingPath, "Old.Release.1080p-GRP", 100);
         server.SetFolder(IncomingPath, "Old.Release.720p-GRP", 100);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        var automation = await AddAutomationAsync(
-            registration,
-            template,
-            a =>
-            {
-                a.FolderNamePattern = "*1080p*";
-                a.IgnoreExistingOnFirstScan = true;
-            }
-        );
+        var automation = await AddAutomationAsync(registration, template, a =>
+        {
+            a.FolderNamePattern = "*1080p*";
+            a.IgnoreExistingOnFirstScan = true;
+        });
 
         // Act
         await ProcessAsync();
@@ -451,16 +422,12 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         server.SetFolder(IncomingPath, "Show.German-GRP", 100);
         server.SetFolder(IncomingPath, "Show.English-GRP", 100);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        await AddAutomationAsync(
-            registration,
-            template,
-            automation =>
-            {
-                automation.FolderNamePattern = "*German*";
-                automation.Priority = 100;
-                automation.IgnoreExistingOnFirstScan = true;
-            }
-        );
+        await AddAutomationAsync(registration, template, automation =>
+        {
+            automation.FolderNamePattern = "*German*";
+            automation.Priority = 100;
+            automation.IgnoreExistingOnFirstScan = true;
+        });
         await AddAutomationAsync(registration, template, automation => automation.Priority = 200);
 
         // Act
@@ -490,9 +457,7 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         await ProcessAsync();
 
         // Assert
-        (await GetDownloadsAsync())
-            .Single()
-            .State.ShouldBe(RemoteSourceDownloadState.Observing);
+        (await GetDownloadsAsync()).Single().State.ShouldBe(RemoteSourceDownloadState.Observing);
         (await ReloadAutomationAsync(automation.Id)).HasCompletedInitialScan.ShouldBeTrue();
     }
 
@@ -660,9 +625,7 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         await ProcessAsync();
 
         // Assert
-        (await GetDownloadsAsync())
-            .Single()
-            .FolderName.ShouldBe("Working.Release-GRP");
+        (await GetDownloadsAsync()).Single().FolderName.ShouldBe("Working.Release-GRP");
     }
 
     [Test]
@@ -673,24 +636,18 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         var server = AddServer("main");
         server.SetFolder("/tv", "Show.S01E01-GRP", 100);
         var registration = await AddRegistrationAsync("Main FTP", "main");
-        var missing = await AddAutomationAsync(
-            registration,
-            template,
-            automation => automation.RemotePath = "/missing"
+        var missing = await AddAutomationAsync(registration, template, automation =>
+            automation.RemotePath = "/missing"
         );
-        await AddAutomationAsync(
-            registration,
-            template,
-            automation => automation.RemotePath = "/tv"
+        await AddAutomationAsync(registration, template, automation =>
+            automation.RemotePath = "/tv"
         );
 
         // Act
         await ProcessAsync();
 
         // Assert
-        (await GetDownloadsAsync())
-            .Single()
-            .RemoteFolderPath.ShouldBe("/tv/Show.S01E01-GRP");
+        (await GetDownloadsAsync()).Single().RemoteFolderPath.ShouldBe("/tv/Show.S01E01-GRP");
         (await ReloadAutomationAsync(missing.Id)).HasCompletedInitialScan.ShouldBeFalse();
         server.OpenCount.ShouldBe(2);
         server.DisposeCount.ShouldBe(1);
@@ -712,9 +669,7 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
         await ProcessAsync();
 
         // Assert
-        (await GetDownloadsAsync())
-            .Single()
-            .FolderName.ShouldBe("Safe.Release-GRP");
+        (await GetDownloadsAsync()).Single().FolderName.ShouldBe("Safe.Release-GRP");
         server.RecursivelyListedPaths.ShouldBe(["/incoming/Safe.Release-GRP"]);
     }
 
@@ -733,10 +688,8 @@ public class RemoteSourceScanServiceTest(DatabaseProvider databaseProvider)
             "inactive",
             isActive: false
         );
-        await AddAutomationAsync(
-            activeRegistration,
-            template,
-            automation => automation.IsEnabled = false
+        await AddAutomationAsync(activeRegistration, template, automation =>
+            automation.IsEnabled = false
         );
         await AddAutomationAsync(inactiveRegistration, template);
 

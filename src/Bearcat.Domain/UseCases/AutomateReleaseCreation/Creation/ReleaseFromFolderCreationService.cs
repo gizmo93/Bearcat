@@ -195,8 +195,7 @@ public class ReleaseFromFolderCreationService(
         release.ImageUploadConfigs = releaseTemplate
             .ImageUploadConfigTemplates.Select(template => new ImageUploadConfig
             {
-                Name =
-                    template.Name.TrimOrNullWhenWhitespace()
+                Name = template.Name.TrimOrNullWhenWhitespace()
                     ?? template.ImageHosterRegistration.Name,
                 ImageHosterRegistrationId = template.ImageHosterRegistrationId,
                 UploadCover = template.UploadCover,

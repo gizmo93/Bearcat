@@ -82,8 +82,7 @@ public partial class SrrdbNfoDatabase(SrrdbClient client) : INfoDatabase, INfoPr
             return null;
         }
 
-        var fileName =
-            response?.Nfo?.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name))
+        var fileName = response?.Nfo?.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name))
             ?? GetFileNameFromUrl(nfoLink)
             ?? $"{normalizedDirname}.nfo";
         var content = await client.DownloadNfoAsync(nfoLink, cancellationToken);

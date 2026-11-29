@@ -61,9 +61,9 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
     public IDistributionSiteConfig DeserializeConfig(string serializedConfig)
     {
         return JsonSerializer.Deserialize<WordPressConfig>(
-                serializedConfig,
-                ConfigSerializerOptions
-            )
+            serializedConfig,
+            ConfigSerializerOptions
+        )
             ?? throw new InvalidOperationException(
                 $"Could not deserialize the {nameof(WordPressConfig)} configuration."
             );
@@ -237,15 +237,13 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
         CancellationToken cancellationToken
     )
     {
-        await SendRequestAsync(
-            requestName: "post",
-            sendRequest: () =>
-                CreateApi(session)
-                    .EditPostAsync(
-                        id: GetPostId(postedUrl),
-                        request: new EditPostRequest(Content: body, Status: null),
-                        cancellationToken: cancellationToken
-                    )
+        await SendRequestAsync(requestName: "post", sendRequest: () =>
+            CreateApi(session)
+                .EditPostAsync(
+                    id: GetPostId(postedUrl),
+                    request: new EditPostRequest(Content: body, Status: null),
+                    cancellationToken: cancellationToken
+                )
         );
 
         return new SubmittedPost(postedUrl);
@@ -269,9 +267,8 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
             }
         );
 
-        var posts = await SendRequestAsync(
-            requestName: "post search",
-            sendRequest: () => api.SearchPostsAsync(title, cancellationToken)
+        var posts = await SendRequestAsync(requestName: "post search", sendRequest: () =>
+            api.SearchPostsAsync(title, cancellationToken)
         );
 
         return posts
@@ -291,15 +288,13 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
         CancellationToken cancellationToken
     )
     {
-        await SendRequestAsync(
-            requestName: "post",
-            sendRequest: () =>
-                CreateApi(session)
-                    .EditPostAsync(
-                        id: GetPostId(postedUrl),
-                        request: new EditPostRequest(Content: body, Status: PublishStatus),
-                        cancellationToken: cancellationToken
-                    )
+        await SendRequestAsync(requestName: "post", sendRequest: () =>
+            CreateApi(session)
+                .EditPostAsync(
+                    id: GetPostId(postedUrl),
+                    request: new EditPostRequest(Content: body, Status: PublishStatus),
+                    cancellationToken: cancellationToken
+                )
         );
 
         return new SubmittedPost(postedUrl);
@@ -342,9 +337,8 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
             FeaturedMedia: featuredMediaId
         );
 
-        return await SendRequestAsync(
-            requestName: "post",
-            sendRequest: () => CreateApi(session).CreatePostAsync(request, cancellationToken)
+        return await SendRequestAsync(requestName: "post", sendRequest: () =>
+            CreateApi(session).CreatePostAsync(request, cancellationToken)
         );
     }
 
@@ -397,9 +391,8 @@ public sealed class WordPress(IHttpClientFactory httpClientFactory) : IBlogDistr
             FileName = $"\"{fileName}\"",
         };
 
-        var media = await SendRequestAsync(
-            requestName: "cover upload",
-            sendRequest: () => CreateApi(session).UploadMediaAsync(content, cancellationToken)
+        var media = await SendRequestAsync(requestName: "cover upload", sendRequest: () =>
+            CreateApi(session).UploadMediaAsync(content, cancellationToken)
         );
 
         return media.Id;

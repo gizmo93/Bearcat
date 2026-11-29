@@ -825,8 +825,8 @@ public class UploadStateRepositoryTest(DatabaseProvider databaseProvider)
         var upload = new Upload
         {
             UploadConfigId = uploadConfig.Id,
-            HosterRegistrationId =
-                hosterRegistrationOfUpload?.Id ?? uploadConfig.HosterRegistrationId,
+            HosterRegistrationId = hosterRegistrationOfUpload?.Id
+                ?? uploadConfig.HosterRegistrationId,
             Archive = archive,
             CreatedAt = LocalNow.AddDays(-5),
             UploadedAt = LocalNow.AddDays(-5),

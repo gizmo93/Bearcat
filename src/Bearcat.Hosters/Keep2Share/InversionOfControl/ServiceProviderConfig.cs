@@ -36,13 +36,10 @@ public static class ServiceProviderConfig
                 .UseProxyForCategory(ProxyCategory.HosterUploads);
 
             services
-                .AddHttpClient(
-                    name: ApiClient.UploadHttpClientName,
-                    configureClient: c =>
-                    {
-                        c.Timeout = Timeout.InfiniteTimeSpan;
-                    }
-                )
+                .AddHttpClient(name: ApiClient.UploadHttpClientName, configureClient: c =>
+                {
+                    c.Timeout = Timeout.InfiniteTimeSpan;
+                })
                 .ConfigurePrimaryHttpMessageHandler(() =>
                     new HttpClientHandler
                     {
