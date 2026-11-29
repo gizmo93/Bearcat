@@ -9,6 +9,7 @@
         <PackageReference Include="Microsoft.Extensions.Http" />
         <PackageReference Include="Refit" />
         <PackageReference Include="Refit.HttpClientFactory" />
+        <PackageReference Include="Refit.HttpClientFactory.Reflection" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     </ItemGroup>
 

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Bearcat.Abstractions.ImageHoster.Dto;
 using Bearcat.ImageHosters.LoePic.Api;
 using Moq;
@@ -189,6 +190,43 @@ public class LoePicApiClientTest
         exception.Message.ShouldContain("Invalid API key");
     }
 
+    [Test]
+    public async Task UploadImageAsync_NewContentStillProcessing_ReadsResponseWithNullSizes()
+    {
+        // Arrange
+        const string processingResponse = """
+            {
+              "success": true,
+              "data": {
+                "id": "aX3kF9mQp2",
+                "status": "processing",
+                "width": 1920, "height": 1080,
+                "original_size": 812345,
+                "webp_size": null,
+                "deduplicated": false,
+                "savings_pct": null,
+                "links": { "direct": "https://loepic.me/i/aX3kF9mQp2.webp" }
+              }
+            }
+            """;
+
+        var api = RestService.For<ILoePicApi>(
+            new HttpClient(new FixedResponseHandler(processingResponse))
+            {
+                BaseAddress = new Uri(LoePicApiClient.BaseUrl),
+            }
+        );
+        var client = new LoePicApiClient(api);
+        var image = new ImageToUploadDto("https://example.test/photo.jpg", ImageUploadSource.Url);
+
+        // Act
+        var response = await client.UploadImageAsync(ApiKey, image, CancellationToken.None);
+
+        // Assert
+        response.Id.ShouldBe("aX3kF9mQp2");
+        response.Links!.Direct.ShouldBe("https://loepic.me/i/aX3kF9mQp2.webp");
+    }
+
     private static ApiResponse<LoePicResponse<T>> CreateEnvelope<T>(T content)
     {
         return new ApiResponse<LoePicResponse<T>>(
@@ -234,5 +272,22 @@ public class LoePicApiClientTest
         var error = await ApiException.Create(request, HttpMethod.Post, response, settings);
 
         return new ApiResponse<LoePicResponse<T>>(response, default!, settings, error);
+    }
+
+    private sealed class FixedResponseHandler(string responseBody) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.Created)
+                {
+                    RequestMessage = request,
+                    Content = new StringContent(responseBody, Encoding.UTF8, "application/json"),
+                }
+            );
+        }
     }
 }
