@@ -20,5 +20,7 @@ public record UploadReadModel(
     DateTime? FullyOfflineSince,
     int LinkCount,
     IReadOnlyList<string> ErrorMessages,
-    int? ArchiveId
+    int? ArchiveId,
+    UploadFileErrorSummary FileErrors,
+    bool CanCreateReupload
 );

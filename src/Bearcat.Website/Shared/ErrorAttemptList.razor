@@ -1,0 +1,28 @@
+<ol class="bearcat-error-attempt-list">
+    @foreach (var group in Groups)
+    {
+        <li class="bearcat-error-attempt-item">
+            @if (ShowAttemptLabels)
+            {
+                <BbBadge Variant="BadgeVariant.SoftDestructive" Class="shrink-0 px-1.5 py-0 font-mono text-[11px]">
+                    @group.AttemptLabel
+                </BbBadge>
+            }
+            <span class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">@group.Message</span>
+            @if (group.Count > 1)
+            {
+                <BbBadge Variant="BadgeVariant.SoftDestructive" Class="shrink-0 px-1.5 py-0 font-mono text-[11px]">
+                    @($"{group.Count}×")
+                </BbBadge>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GroupedErrorMessage> Groups { get; set; } = [];
+
+    [Parameter]
+    public bool ShowAttemptLabels { get; set; }
+}

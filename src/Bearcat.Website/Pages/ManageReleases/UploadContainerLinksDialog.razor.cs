@@ -180,6 +180,9 @@ public partial class UploadContainerLinksDialog(
         await LoadContainersAsync();
     }
 
+    private static bool HasErrors(ReleaseUploadContainerLinkReadModel container) =>
+        container.Errors.Any(error => !string.IsNullOrWhiteSpace(error));
+
     private static BadgeVariant GetContainerVariant(LinkCrypterContainerState state) =>
         state switch
         {

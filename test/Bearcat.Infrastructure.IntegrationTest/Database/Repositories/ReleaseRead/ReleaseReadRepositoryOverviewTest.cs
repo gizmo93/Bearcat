@@ -1118,6 +1118,38 @@ public class ReleaseReadRepositoryOverviewTest(DatabaseProvider databaseProvider
         sampleFile.MediaInfoText.ShouldBe("No media info");
     }
 
+    [Test]
+    public async Task GetReleaseOverviewAsync_LatestUploadHasFailedFiles_ReturnsFileErrorSummary()
+    {
+        // Arrange
+        var release = testData.AddRelease("Bearcat.OverviewFileErrors.2026-GRP");
+        var uploadConfig = testData.AddUploadConfig(release, "Upload");
+        var upload = testData.AddUpload(uploadConfig, MidnightUtc, null);
+        upload.UploadState = UploadState.Failed;
+        upload.OnlineState = OnlineState.PartiallyOnline;
+
+        testData.AddUploadedFile(upload, "part1.rar", "https://hoster.example/part1");
+        var failedPart = testData.AddUploadedFile(
+            upload,
+            "part2.rar",
+            string.Empty,
+            OnlineState.Unknown
+        );
+        failedPart.ErrorMessages = ["Connection timed out", "HTTP 503", "HTTP 503"];
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetReleaseOverviewAsync(release.Id, CancellationToken.None);
+
+        // Assert
+        var overviewUpload = result.ShouldHaveSingleItem();
+        overviewUpload.FileErrors.ShouldNotBeNull();
+        overviewUpload.FileErrors.FailedFileCount.ShouldBe(1);
+        overviewUpload
+            .FileErrors.ErrorMessages.Select(error => (error.Message, error.FileCount))
+            .ShouldBe([("HTTP 503", 1), ("Connection timed out", 1)]);
+    }
+
     private static ReleaseScreenshot AddScreenshot(
         Release release,
         ReleaseScreenshotKind kind,

@@ -22,6 +22,9 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
     [Parameter]
     public string UploadConfigName { get; set; } = null!;
 
+    [Parameter]
+    public bool OnlyErrorsInitially { get; set; }
+
     [CascadingParameter]
     public IDialogReference DialogRef { get; set; } = null!;
 
@@ -29,20 +32,27 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
     private IReadOnlyList<ReleaseUploadLinkReadModel> links = [];
     private IReadOnlyList<string> allUploadLinks = [];
     private int totalCount;
+    private int errorLinkCount;
     private int pageIndex;
     private int pageSize = 5;
     private bool isInitialized;
     private bool isLoading;
     private bool showFileColumn;
+    private bool onlyWithErrors;
     private int selectedOnlineState;
 
     private int CurrentPage => totalCount == 0 ? 1 : pageIndex + 1;
     private int TotalPages => Math.Max(1, (int)Math.Ceiling((double)totalCount / pageSize));
     private int FirstResult => totalCount == 0 ? 0 : pageIndex * pageSize + 1;
     private int LastResult => Math.Min(totalCount, (pageIndex + 1) * pageSize);
-    private string LinksText => string.Join(Environment.NewLine, allUploadLinks);
+    private bool HasCopyableLinks => allUploadLinks.Any(link => !string.IsNullOrWhiteSpace(link));
+    private string LinksText =>
+        string.Join(
+            Environment.NewLine,
+            allUploadLinks.Where(link => !string.IsNullOrWhiteSpace(link))
+        );
     private string LinksTableKey =>
-        $"{showFileColumn}-{selectedOnlineState}-{pageIndex}-{pageSize}";
+        $"{showFileColumn}-{selectedOnlineState}-{onlyWithErrors}-{pageIndex}-{pageSize}";
 
     private IEnumerable<SelectOption<int>> PageSizeOptions =>
         pageSizes.Select(size => new SelectOption<int>(
@@ -65,9 +75,12 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
 
     protected override async Task OnInitializedAsync()
     {
+        await RefreshErrorLinkCountAsync();
+        onlyWithErrors = OnlyErrorsInitially && errorLinkCount > 0;
+
         await RefreshAllUploadLinksAsync();
         await RefreshLinksAsync();
-        showFileColumn = links.Any(link => link.HosterEmbedLink is not null);
+        showFileColumn = errorLinkCount > 0 || links.Any(link => link.HosterEmbedLink is not null);
         isInitialized = true;
     }
 
@@ -85,7 +98,8 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
                             UploadId,
                             SelectedOnlineStateValue,
                             pageIndex,
-                            pageSize
+                            pageSize,
+                            onlyWithErrors
                         )
                     )
             );
@@ -122,8 +136,21 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
     private async Task OnOnlineStateFilterChangedAsync()
     {
         pageIndex = 0;
+        await RefreshErrorLinkCountAsync();
         await RefreshAllUploadLinksAsync();
         await RefreshLinksAsync();
+    }
+
+    private async Task RefreshErrorLinkCountAsync()
+    {
+        errorLinkCount = await operationRunner.RunAsync(
+            (IReleaseReadRepository repository) =>
+                repository.CountUploadLinksWithErrorsAsync(
+                    ReleaseId,
+                    UploadId,
+                    SelectedOnlineStateValue
+                )
+        );
     }
 
     private async Task RefreshAllUploadLinksAsync()
@@ -138,6 +165,16 @@ public partial class UploadLinksDialog(IScopedOperationRunner operationRunner)
     {
         showFileColumn = !showFileColumn;
     }
+
+    private async Task ToggleOnlyWithErrorsAsync()
+    {
+        onlyWithErrors = !onlyWithErrors;
+        pageIndex = 0;
+        await RefreshLinksAsync();
+    }
+
+    private static bool HasErrors(ReleaseUploadLinkReadModel link) =>
+        link.ErrorMessages.Any(message => !string.IsNullOrWhiteSpace(message));
 
     private static string GetFileName(string filePath)
     {

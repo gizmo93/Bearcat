@@ -7,5 +7,6 @@ public record ReleaseUploadLinkSearchQuery(
     int UploadId,
     OnlineState? OnlineState = null,
     int PageIndex = 0,
-    int PageSize = 10
+    int PageSize = 10,
+    bool OnlyWithErrors = false
 );

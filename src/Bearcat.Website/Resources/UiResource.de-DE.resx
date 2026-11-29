@@ -2320,4 +2320,17 @@
   <data name="DefaultLanguage" xml:space="preserve"><value>Standardsprache</value></data>
   <data name="LinkCrypterImportDefaultReleaseTemplateHelp" xml:space="preserve"><value>Legt Hoster und Archiveinstellungen für neue Releases fest.</value></data>
   <data name="LinkCrypterImportSeriesReleaseTemplateHelp" xml:space="preserve"><value>Für Folgen und Staffeln kannst du ein eigenes Template wählen.</value></data>
+  <data name="CopyErrors" xml:space="preserve"><value>Fehler kopieren</value></data>
+  <data name="FailedAttemptsCount" xml:space="preserve"><value>{0} fehlgeschlagene Versuche</value></data>
+  <data name="ShowAllAttempts" xml:space="preserve"><value>Alle {0} Versuche anzeigen</value></data>
+  <data name="HideAttempts" xml:space="preserve"><value>Versuche ausblenden</value></data>
+  <data name="FailedFileCountOne" xml:space="preserve"><value>1 Datei fehlgeschlagen</value></data>
+  <data name="FailedFileCount" xml:space="preserve"><value>{0} Dateien fehlgeschlagen</value></data>
+  <data name="AffectedFileCountOne" xml:space="preserve"><value>1 Datei</value></data>
+  <data name="AffectedFileCount" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="MoreErrorsCount" xml:space="preserve"><value>+{0} weitere</value></data>
+  <data name="ShowFailedLinks" xml:space="preserve"><value>Fehlerhafte Links anzeigen</value></data>
+  <data name="OnlyErrorsCount" xml:space="preserve"><value>Nur Fehler ({0})</value></data>
+  <data name="RetryUpload" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="UploadRetryCreated" xml:space="preserve"><value>Upload #{0} wird erneut versucht.</value></data>
 </root>
