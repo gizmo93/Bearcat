@@ -6,7 +6,7 @@ namespace Bearcat.ImageHosters.LoePic.Api;
 
 public class LoePicApiClient(ILoePicApi api) : ILoePicApiClient
 {
-    public const string BaseUrl = "https://www.loepic.me";
+    public const string BaseUrl = "https://loepic.me";
 
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
