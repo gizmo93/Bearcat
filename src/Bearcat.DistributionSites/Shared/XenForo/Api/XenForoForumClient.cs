@@ -78,7 +78,7 @@ public sealed partial class XenForoForumClient : IDisposable
         var loginPageUrl = baseUri;
         var loginForm = FindLoginForm(homePage.Document);
 
-        if (loginForm is null)
+        if (loginForm is null || !HasCsrfToken(loginForm))
         {
             loginPageUrl = ReadLoginPageUrl(homePage.Document);
 
@@ -201,6 +201,13 @@ public sealed partial class XenForoForumClient : IDisposable
             );
     }
 
+    private static bool HasCsrfToken(IElement form)
+    {
+        return !string.IsNullOrWhiteSpace(
+            form.QuerySelector("input[name='_xfToken']")?.GetAttribute("value")
+        );
+    }
+
     private static bool IsTwoStepVerificationPage(Uri pageUrl, IDocument document)
     {
         if (pageUrl.AbsoluteUri.Contains("login/two-step", StringComparison.OrdinalIgnoreCase))
@@ -240,7 +247,13 @@ public sealed partial class XenForoForumClient : IDisposable
     private string? ReadLoginErrorMessage(HttpResponseMessage loginResponse, IDocument document)
     {
         var errorBlock = document.QuerySelector(".blockMessage--error")
-            ?? (loginResponse.IsSuccessStatusCode ? null : document.QuerySelector(".blockMessage"));
+            ?? (
+                loginResponse.IsSuccessStatusCode
+                    ? null
+                    : document.QuerySelector(
+                        ".blockMessage:not(.u-noJsOnly):not(.js-browserWarning)"
+                    )
+            );
 
         if (errorBlock is null)
         {
