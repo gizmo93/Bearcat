@@ -9,10 +9,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore: # stay on .NET 10 for now
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore: # stay on .NET 10 for now
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "nuget"
     directories:
       - "/"
@@ -48,6 +54,21 @@ updates:
     ignore:
         - dependency-name: "AngleSharp*" # hard depencency of BlazorBlueprint
           versions: [">0.17.1"]
+        # stay on .NET 10 for now
+        - dependency-name: "Microsoft.AspNetCore.*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "Microsoft.EntityFrameworkCore*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "Microsoft.Extensions.*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "System.*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "Npgsql*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "EntityFrameworkCore.Exceptions.*"
+          update-types: ["version-update:semver-major"]
+        - dependency-name: "dotnet-ef"
+          update-types: ["version-update:semver-major"]
   - package-ecosystem: "npm"
     directory: "/website"
     schedule:
