@@ -40,8 +40,6 @@ public class LoePicTest
                 new UploadResponse
                 {
                     Id = "aX3kF9mQp2",
-                    Width = 1920,
-                    Height = 1080,
                     Links = new UploadLinks
                     {
                         Direct = "https://www.loepic.me/i/aX3kF9mQp2.webp",
