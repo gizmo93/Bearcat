@@ -449,7 +449,8 @@ public class ReleaseProgressStepServiceTest
             [],
             null,
             containers,
-            UploadFileErrorSummary.Empty
+            UploadFileErrorSummary.Empty,
+            false
         );
 
     private static ReleaseOverviewLinkCrypterLinkReadModel CreateContainer(

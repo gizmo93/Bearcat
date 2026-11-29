@@ -283,7 +283,8 @@ public class ReleaseOverviewSummaryServiceTest
             ErrorMessages: [],
             ArchivePassword: archivePassword,
             LinkCrypterLinks: containers ?? [],
-            FileErrors: UploadFileErrorSummary.Empty
+            FileErrors: UploadFileErrorSummary.Empty,
+            CanCreateReupload: false
         );
     }
 

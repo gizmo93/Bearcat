@@ -88,6 +88,8 @@
                     <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
                                         FileErrors="upload.FileErrors"
                                         OnShowLinks="@(() => ShowLinksDialogAsync(upload))"
+                                        CanRetry="upload.CanCreateReupload"
+                                        OnRetry="@(() => RetryUploadAsync(upload))"
                                         Class="bearcat-config-item-error" />
                 </div>
             }

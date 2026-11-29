@@ -431,8 +431,13 @@ public class ReleaseReadRepository(
 
         var latestUploadByConfigId = latestUploads.ToDictionary(u => u.UploadConfigId);
 
+        var latestUploadIds = latestUploads.Select(u => u.UploadId).ToList();
         var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
-            latestUploads.Select(u => u.UploadId).ToList(),
+            latestUploadIds,
+            cancellationToken
+        );
+        var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
+            latestUploadIds,
             cancellationToken
         );
 
@@ -469,7 +474,8 @@ public class ReleaseReadRepository(
                     upload?.ErrorMessages ?? [],
                     upload?.ArchivePassword,
                     links,
-                    fileErrors
+                    fileErrors,
+                    upload is not null && reuploadableUploadIds.Contains(upload.UploadId)
                 );
             })
             .ToList();
@@ -1694,14 +1700,6 @@ public class ReleaseReadRepository(
         CancellationToken cancellationToken = default
     )
     {
-        List<UploadState> reuploadBlockingStates =
-        [
-            UploadState.Pending,
-            UploadState.Uploading,
-            UploadState.WaitingForArchive,
-            UploadState.CancellationRequested,
-        ];
-
         var pageSize = Math.Clamp(query.PageSize, 5, 100);
         var pageIndex = Math.Max(0, query.PageIndex);
 
@@ -1746,20 +1744,6 @@ public class ReleaseReadRepository(
                                 == LinkCrypterContainerScope.ReleaseAllHosters
                         )
                     ),
-                CanCreateReupload = (
-                    u.UploadState == UploadState.Canceled
-                    || u.UploadState == UploadState.Failed
-                    || u.OnlineState == OnlineState.Offline
-                    || u.OnlineState == OnlineState.PartiallyOnline
-                )
-                    && !u.UploadConfig.Uploads.Any(ru =>
-                        ru.Id != u.Id
-                        && (
-                            ru.OnlineState == OnlineState.Online
-                            || reuploadBlockingStates.Contains(ru.UploadState)
-                            || (ru.Id > u.Id && ru.UploadState == UploadState.Failed)
-                        )
-                    ),
                 CanBePrioritized = u.UploadState == UploadState.Pending
                     || u.UploadState == UploadState.Uploading,
                 HosterHasUnreadableSecrets = u.HosterRegistrationId != null
@@ -1787,8 +1771,10 @@ public class ReleaseReadRepository(
             })
             .ToListAsync(cancellationToken: cancellationToken);
 
-        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
-            uploadRows.Select(u => u.Id).ToList(),
+        var uploadIds = uploadRows.Select(u => u.Id).ToList();
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(uploadIds, cancellationToken);
+        var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
+            uploadIds,
             cancellationToken
         );
 
@@ -1806,7 +1792,7 @@ public class ReleaseReadRepository(
                 u.NotFullyOnlineSince,
                 u.LinkCount,
                 u.ContainerCount,
-                u.CanCreateReupload,
+                reuploadableUploadIds.Contains(u.Id),
                 u.CanBePrioritized,
                 u.HosterHasUnreadableSecrets,
                 u.ErrorMessages,
@@ -1816,6 +1802,20 @@ public class ReleaseReadRepository(
             .ToList();
 
         return new PagedResult<ReleaseUploadReadModel>(uploads, totalCount, pageIndex, pageSize);
+    }
+
+    private async Task<HashSet<int>> GetReuploadableUploadIdsAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var reuploadableUploadIds = await dbRead
+            .Uploads.Where(u => uploadIds.Contains(u.Id))
+            .Where(UploadExpressions.UploadCanBeManuallyReuploaded)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        return reuploadableUploadIds.ToHashSet();
     }
 
     private async Task<Dictionary<int, UploadFileErrorSummary>> GetFileErrorSummariesAsync(

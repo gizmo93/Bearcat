@@ -21,5 +21,6 @@ public record UploadReadModel(
     int LinkCount,
     IReadOnlyList<string> ErrorMessages,
     int? ArchiveId,
-    UploadFileErrorSummary FileErrors
+    UploadFileErrorSummary FileErrors,
+    bool CanCreateReupload
 );

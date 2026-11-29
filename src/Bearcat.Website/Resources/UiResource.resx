@@ -2331,4 +2331,6 @@
   <data name="MoreErrorsCount" xml:space="preserve"><value>+{0} more</value></data>
   <data name="ShowFailedLinks" xml:space="preserve"><value>Show failed links</value></data>
   <data name="OnlyErrorsCount" xml:space="preserve"><value>Only errors ({0})</value></data>
+  <data name="RetryUpload" xml:space="preserve"><value>Retry</value></data>
+  <data name="UploadRetryCreated" xml:space="preserve"><value>Retry scheduled for upload #{0}.</value></data>
 </root>

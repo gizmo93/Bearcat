@@ -17,6 +17,12 @@ public partial class UploadErrorSummary
     public EventCallback OnShowLinks { get; set; }
 
     [Parameter]
+    public bool CanRetry { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter]
     public string? Class { get; set; }
 
     private IReadOnlyList<GroupedErrorMessage> UploadGroups =>

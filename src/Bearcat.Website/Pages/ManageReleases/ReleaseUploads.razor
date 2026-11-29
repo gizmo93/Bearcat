@@ -110,6 +110,8 @@
                             <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
                                                 FileErrors="upload.FileErrors"
                                                 OnShowLinks="@(() => ShowLinksDialogAsync(upload, onlyErrorsInitially: true))"
+                                                CanRetry="upload.CanCreateReupload"
+                                                OnRetry="@(() => CreateManualReuploadAsync(upload))"
                                                 Class="mt-2" />
                         </div>
 
@@ -142,7 +144,7 @@
                                     </BbDropdownMenuItem>
                                     <BbDropdownMenuItem Disabled="@(!CanCreateManualReupload(upload))"
                                                         OnClick="@(async _ => await CreateManualReuploadAsync(upload))">
-                                        @L["CreateManualReupload"]
+                                        @(IsRetryOfUnfinishedUpload(upload) ? L["RetryUpload"] : L["CreateManualReupload"])
                                     </BbDropdownMenuItem>
                                     <BbDropdownMenuItem Disabled="@(!upload.CanBePrioritized)"
                                                         OnClick="@(async _ => await ToggleUploadPrioritizationAsync(upload))">

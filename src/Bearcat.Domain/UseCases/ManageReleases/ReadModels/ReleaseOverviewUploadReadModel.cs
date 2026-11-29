@@ -18,5 +18,6 @@ public record ReleaseOverviewUploadReadModel(
     IReadOnlyList<string> ErrorMessages,
     string? ArchivePassword,
     IReadOnlyList<ReleaseOverviewLinkCrypterLinkReadModel> LinkCrypterLinks,
-    UploadFileErrorSummary FileErrors
+    UploadFileErrorSummary FileErrors,
+    bool CanCreateReupload
 );

@@ -119,6 +119,17 @@ public partial class ReleaseOverview(
         await LoadImageUploadsAndNfoAsync();
     }
 
+    private async Task RetryUploadAsync(ReleaseOverviewUploadReadModel upload)
+    {
+        var uploadId = upload.UploadId!.Value;
+
+        await operationRunner.RunAsync(
+            (UploadCreationService service) => service.CreateManualReuploadAsync(uploadId)
+        );
+        toastService.Success(L["UploadRetryCreated", uploadId]);
+        await RefreshAsync();
+    }
+
     private async Task CreateManualReuploadsAsync()
     {
         var result = await dialogService.ConfirmAsync(

@@ -78,12 +78,16 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             .Select(ToRow)
             .ToListAsync(cancellationToken: cancellationToken);
 
-        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(
-            uploadRows.Select(row => row.UploadId).ToList(),
+        var uploadIds = uploadRows.Select(row => row.UploadId).ToList();
+        var fileErrorsByUploadId = await GetFileErrorSummariesAsync(uploadIds, cancellationToken);
+        var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
+            uploadIds,
             cancellationToken
         );
 
-        var uploads = uploadRows.Select(row => ToReadModel(row, fileErrorsByUploadId)).ToList();
+        var uploads = uploadRows
+            .Select(row => ToReadModel(row, fileErrorsByUploadId, reuploadableUploadIds))
+            .ToList();
 
         return new PagedResult<UploadReadModel>(uploads, totalCount, pageIndex, pageSize);
     }
@@ -104,8 +108,12 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         }
 
         var fileErrorsByUploadId = await GetFileErrorSummariesAsync([uploadId], cancellationToken);
+        var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
+            [uploadId],
+            cancellationToken
+        );
 
-        return ToReadModel(uploadRow, fileErrorsByUploadId);
+        return ToReadModel(uploadRow, fileErrorsByUploadId, reuploadableUploadIds);
     }
 
     public async Task<IReadOnlyList<RunningUploadReadModel>> GetRunningUploadsAsync(
@@ -212,6 +220,20 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         );
     }
 
+    private async Task<HashSet<int>> GetReuploadableUploadIdsAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var reuploadableUploadIds = await dbRead
+            .Uploads.Where(u => uploadIds.Contains(u.Id))
+            .Where(UploadExpressions.UploadCanBeManuallyReuploaded)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        return reuploadableUploadIds.ToHashSet();
+    }
+
     private async Task<Dictionary<int, UploadFileErrorSummary>> GetFileErrorSummariesAsync(
         IReadOnlyList<int> uploadIds,
         CancellationToken cancellationToken
@@ -270,7 +292,8 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
 
     private static UploadReadModel ToReadModel(
         UploadRow row,
-        Dictionary<int, UploadFileErrorSummary> fileErrorsByUploadId
+        Dictionary<int, UploadFileErrorSummary> fileErrorsByUploadId,
+        HashSet<int> reuploadableUploadIds
     )
     {
         return new UploadReadModel(
@@ -292,7 +315,8 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             row.LinkCount,
             row.ErrorMessages,
             row.ArchiveId,
-            fileErrorsByUploadId.GetValueOrDefault(row.UploadId, UploadFileErrorSummary.Empty)
+            fileErrorsByUploadId.GetValueOrDefault(row.UploadId, UploadFileErrorSummary.Empty),
+            reuploadableUploadIds.Contains(row.UploadId)
         );
     }
 }

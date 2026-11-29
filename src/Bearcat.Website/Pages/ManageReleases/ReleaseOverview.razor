@@ -291,6 +291,8 @@
                             <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
                                                 FileErrors="upload.FileErrors"
                                                 OnShowLinks="@(() => ShowLinksDialogAsync(upload, onlyErrorsInitially: true))"
+                                                CanRetry="upload.CanCreateReupload"
+                                                OnRetry="@(() => RetryUploadAsync(upload))"
                                                 Class="bearcat-overview-hoster-error" />
                         }
 
