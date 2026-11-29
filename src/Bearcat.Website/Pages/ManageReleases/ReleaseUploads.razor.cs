@@ -135,13 +135,17 @@ public partial class ReleaseUploads(
         }
     }
 
-    private async Task ShowLinksDialogAsync(ReleaseUploadReadModel upload)
+    private async Task ShowLinksDialogAsync(
+        ReleaseUploadReadModel upload,
+        bool onlyErrorsInitially = false
+    )
     {
         var parameters = new Dictionary<string, object?>
         {
             [nameof(UploadLinksDialog.ReleaseId)] = ReleaseId,
             [nameof(UploadLinksDialog.UploadId)] = upload.UploadId,
             [nameof(UploadLinksDialog.UploadConfigName)] = upload.UploadConfigName,
+            [nameof(UploadLinksDialog.OnlyErrorsInitially)] = onlyErrorsInitially,
         };
 
         await dialogService.OpenAsync<UploadLinksDialog>(
@@ -235,7 +239,11 @@ public partial class ReleaseUploads(
         await operationRunner.RunAsync(
             (UploadCreationService service) => service.CreateManualReuploadAsync(upload.UploadId)
         );
-        toastService.Success(L["ManualReuploadCreated", upload.UploadId]);
+        toastService.Success(
+            IsRetryOfUnfinishedUpload(upload)
+                ? L["UploadRetryCreated", upload.UploadId]
+                : L["ManualReuploadCreated", upload.UploadId]
+        );
         await RefreshUploadsAsync();
     }
 
@@ -449,6 +457,9 @@ public partial class ReleaseUploads(
 
     private static bool CanSetUploadOffline(ReleaseUploadReadModel upload) =>
         upload.OnlineState is OnlineState.Online or OnlineState.PartiallyOnline;
+
+    private static bool IsRetryOfUnfinishedUpload(ReleaseUploadReadModel upload) =>
+        upload.UploadState is UploadState.Failed or UploadState.Canceled;
 
     private static bool CanCreateManualReupload(ReleaseUploadReadModel upload) =>
         upload.CanCreateReupload;

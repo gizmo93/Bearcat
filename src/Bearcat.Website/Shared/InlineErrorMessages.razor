@@ -1,0 +1,71 @@
+@if (Groups.Count == 0)
+{
+    return;
+}
+
+<BbAlert Variant="AlertVariant.Danger" Class="@($"bearcat-inline-error-messages min-w-0 px-2.5 py-2 text-xs {Class}")">
+    <div class="flex min-w-0 items-start gap-2">
+        <LucideIcon Name="triangle-alert" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+
+        <div class="min-w-0 flex-1">
+            @if (CanExpand)
+            {
+                <BbCollapsible @bind-Open="isExpanded">
+                    @if (!isExpanded || Groups.Count == 1)
+                    {
+                        <div class="flex min-w-0 items-start gap-1.5">
+                            <p class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] @(isExpanded ? string.Empty : "line-clamp-2")">
+                                @LatestGroup.Message
+                            </p>
+                            @if (LatestGroup.Count > 1)
+                            {
+                                <BbBadge Variant="BadgeVariant.SoftDestructive"
+                                         Class="shrink-0 px-1.5 py-0 font-mono text-[11px]"
+                                         title="@L["FailedAttemptsCount", LatestGroup.Count]">
+                                    @($"{LatestGroup.Count}×")
+                                </BbBadge>
+                            }
+                        </div>
+                    }
+
+                    @if (Groups.Count > 1)
+                    {
+                        <BbCollapsibleContent ForceMount="false">
+                            <ErrorAttemptList Groups="Groups" ShowAttemptLabels="true" />
+                        </BbCollapsibleContent>
+                    }
+
+                    <BbCollapsibleTrigger>
+                        <BbButton Variant="ButtonVariant.Link"
+                                  Size="ButtonSize.Small"
+                                  Class="mt-1 h-auto gap-1 p-0 text-xs text-destructive">
+                            <LucideIcon Name="@(isExpanded ? "chevron-up" : "chevron-down")" class="h-3 w-3" />
+                            <span>@ToggleLabel</span>
+                        </BbButton>
+                    </BbCollapsibleTrigger>
+                </BbCollapsible>
+            }
+            else
+            {
+                <div class="flex min-w-0 items-start gap-1.5">
+                    <p class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        @LatestGroup.Message
+                    </p>
+                    @if (LatestGroup.Count > 1)
+                    {
+                        <BbBadge Variant="BadgeVariant.SoftDestructive"
+                                 Class="shrink-0 px-1.5 py-0 font-mono text-[11px]"
+                                 title="@L["FailedAttemptsCount", LatestGroup.Count]">
+                            @($"{LatestGroup.Count}×")
+                        </BbBadge>
+                    }
+                </div>
+            }
+        </div>
+
+        <CopyButton Value="@CopyText"
+                    Label="@L["CopyErrors"]"
+                    Variant="ButtonVariant.Ghost"
+                    Class="h-6 w-6 shrink-0 text-destructive hover:text-destructive" />
+    </div>
+</BbAlert>

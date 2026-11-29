@@ -1,3 +1,4 @@
+using Bearcat.Domain.UseCases.ManageUploads.ReadModels;
 using Bearcat.Domain.ValueObjects;
 
 namespace Bearcat.Domain.UseCases.ManageReleases.ReadModels;
@@ -18,5 +19,7 @@ public record ReleaseUploadReadModel(
     bool CanCreateReupload,
     bool CanBePrioritized,
     bool HosterHasUnreadableSecrets,
-    IReadOnlyList<string> ErrorMessages
+    IReadOnlyList<string> ErrorMessages,
+    int FailedContainerCount,
+    UploadFileErrorSummary FileErrors
 );

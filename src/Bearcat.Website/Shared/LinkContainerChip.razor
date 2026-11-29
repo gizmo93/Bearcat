@@ -19,9 +19,10 @@
         {
             <span class="shrink-0 tabular-nums text-muted-foreground" title="@CoverageTitle">@CoverageText</span>
         }
-        <ErrorMessagesTooltip Messages="Errors">
-            <LucideIcon Name="triangle-alert" class="h-3.5 w-3.5 text-destructive" />
-        </ErrorMessagesTooltip>
+        @if (HasErrors)
+        {
+            <LucideIcon Name="triangle-alert" class="h-3.5 w-3.5 shrink-0 text-destructive" />
+        }
         @if (HasUrl)
         {
             <CopyButton Value="@ContainerUrl"
@@ -94,5 +95,6 @@
                 @ContainerUrl
             </a>
         }
+        <InlineErrorMessages Messages="Errors" Class="mt-2" />
     </BbHoverCardContent>
 </BbHoverCard>

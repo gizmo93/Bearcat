@@ -222,7 +222,6 @@
                                 @if (upload.UploadState is { } uploadState && uploadState is not UploadState.Completed)
                                 {
                                     <UploadStateBadge State="uploadState" />
-                                    <ErrorMessagesTooltip Messages="upload.ErrorMessages" />
                                 }
                             </div>
 
@@ -287,6 +286,16 @@
                             </div>
                         </div>
 
+                        @if (upload.UploadState is not UploadState.Completed)
+                        {
+                            <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
+                                                FileErrors="upload.FileErrors"
+                                                OnShowLinks="@(() => ShowLinksDialogAsync(upload, onlyErrorsInitially: true))"
+                                                CanRetry="upload.CanCreateReupload"
+                                                OnRetry="@(() => RetryUploadAsync(upload))"
+                                                Class="bearcat-overview-hoster-error" />
+                        }
+
                         @if (isExpanded)
                         {
                             <div id="@detailsElementId" class="bearcat-overview-hoster-details">
@@ -297,7 +306,6 @@
                                             @if (upload.UploadState is { } detailUploadState)
                                             {
                                                 <UploadStateBadge State="detailUploadState" />
-                                                <ErrorMessagesTooltip Messages="upload.ErrorMessages" />
                                             }
                                             else
                                             {
@@ -326,26 +334,28 @@
                                     {
                                         <div class="bearcat-overview-detail">
                                             <dt>@link.LinkCrypterRegistrationName</dt>
-                                            <dd>
-                                                @if (string.IsNullOrWhiteSpace(link.ContainerUrl))
-                                                {
-                                                    <BbBadge Variant="@GetContainerVariant(link.State)">@L.Localize(link.State)</BbBadge>
-                                                    <ErrorMessagesTooltip Messages="link.Errors" />
-                                                }
-                                                else
-                                                {
-                                                    <a class="bearcat-upload-link font-mono"
-                                                       href="@link.ContainerUrl"
-                                                       target="_blank"
-                                                       rel="noreferrer noopener"
-                                                       title="@link.ContainerUrl">
-                                                        @link.ContainerUrl
-                                                    </a>
-                                                    <CopyButton Value="@link.ContainerUrl"
-                                                                Label="@L["CopyLink"]"
-                                                                Variant="ButtonVariant.Ghost"
-                                                                Class="bearcat-overview-chip-copy" />
-                                                }
+                                            <dd class="flex-col !items-start">
+                                                <div class="flex min-w-0 items-center gap-2">
+                                                    @if (string.IsNullOrWhiteSpace(link.ContainerUrl))
+                                                    {
+                                                        <BbBadge Variant="@GetContainerVariant(link.State)">@L.Localize(link.State)</BbBadge>
+                                                    }
+                                                    else
+                                                    {
+                                                        <a class="bearcat-upload-link font-mono"
+                                                           href="@link.ContainerUrl"
+                                                           target="_blank"
+                                                           rel="noreferrer noopener"
+                                                           title="@link.ContainerUrl">
+                                                            @link.ContainerUrl
+                                                        </a>
+                                                        <CopyButton Value="@link.ContainerUrl"
+                                                                    Label="@L["CopyLink"]"
+                                                                    Variant="ButtonVariant.Ghost"
+                                                                    Class="bearcat-overview-chip-copy" />
+                                                    }
+                                                </div>
+                                                <InlineErrorMessages Messages="link.Errors" Class="mt-1.5" />
                                             </dd>
                                         </div>
                                     }

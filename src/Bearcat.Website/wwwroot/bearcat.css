@@ -3481,14 +3481,35 @@ button .bearcat-nav-group-label:hover {
     white-space: nowrap;
 }
 
+.bearcat-upload-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.bearcat-upload-filter-row :where([role="combobox"]) {
+    height: 2.25rem;
+}
+
 .bearcat-upload-links-table {
     max-width: 100%;
     overflow: hidden;
 }
 
+.bearcat-upload-links-table :where(div:has(> table)) {
+    overflow-x: auto;
+}
+
 .bearcat-upload-links-table :where(table) {
     width: 100%;
     table-layout: fixed;
+}
+
+@media (min-width: 641px) {
+    .bearcat-upload-links-table :where(table) {
+        min-width: 900px;
+    }
 }
 
 .bearcat-upload-links-table :where(th, td) {
@@ -3568,8 +3589,8 @@ button .bearcat-nav-group-label:hover {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    max-height: calc(100vh - 8rem);
-    max-height: calc(100dvh - 8rem);
+    max-height: calc(100vh - 11rem);
+    max-height: calc(100dvh - 11rem);
     overflow: hidden;
 }
 
@@ -4916,4 +4937,71 @@ body:has([aria-modal="true"]) [role="menu"] {
     .bearcat-release-cover-checkbox {
         opacity: 1;
     }
+}
+
+.bearcat-error-attempt-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bearcat-error-attempt-item {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+    color: var(--destructive);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.bearcat-error-attempt-item:first-child {
+    padding-top: 0;
+}
+
+.bearcat-error-attempt-item:last-child {
+    padding-bottom: 0;
+}
+
+.bearcat-error-attempt-item + .bearcat-error-attempt-item {
+    border-top: 1px solid color-mix(in oklch, var(--destructive) 18%, transparent);
+}
+
+.bearcat-upload-error-summary {
+    display: flex;
+    width: fit-content;
+    min-width: 0;
+    max-width: 100%;
+    align-items: flex-start;
+    gap: 0.5rem 0.75rem;
+    border: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in oklch, var(--destructive) 4%, transparent);
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.bearcat-inline-error-messages {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.bearcat-config-item-error {
+    width: auto;
+    border: 0;
+    border-top: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
+    border-radius: 0;
+    padding: 0.5rem 1rem;
+}
+
+.bearcat-overview-hoster-error {
+    width: auto;
+    border: 0;
+    border-top: 1px solid color-mix(in oklch, var(--destructive) 20%, transparent);
+    border-radius: 0;
+    padding: 0.4375rem 1rem;
 }
