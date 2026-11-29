@@ -72,21 +72,30 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             ? uploadsQuery.OrderBy(u => u.UploadedAt).ThenBy(u => u.Id)
             : uploadsQuery.OrderByDescending(u => u.CreatedAt).ThenByDescending(u => u.Id);
 
-        var uploadRows = await orderedQuery
+        var uploadsWithoutFileErrors = await orderedQuery
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .Select(ToRow)
+            .Select(ToReadModel)
             .ToListAsync(cancellationToken: cancellationToken);
 
-        var uploadIds = uploadRows.Select(row => row.UploadId).ToList();
+        var uploadIds = uploadsWithoutFileErrors.Select(upload => upload.UploadId).ToList();
         var fileErrorsByUploadId = await GetFileErrorSummariesAsync(uploadIds, cancellationToken);
         var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
             uploadIds,
             cancellationToken
         );
 
-        var uploads = uploadRows
-            .Select(row => ToReadModel(row, fileErrorsByUploadId, reuploadableUploadIds))
+        var uploads = uploadsWithoutFileErrors
+            .Select(upload =>
+                upload with
+                {
+                    FileErrors = fileErrorsByUploadId.GetValueOrDefault(
+                        upload.UploadId,
+                        UploadFileErrorSummary.Empty
+                    ),
+                    CanCreateReupload = reuploadableUploadIds.Contains(upload.UploadId),
+                }
+            )
             .ToList();
 
         return new PagedResult<UploadReadModel>(uploads, totalCount, pageIndex, pageSize);
@@ -97,12 +106,12 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         CancellationToken cancellationToken = default
     )
     {
-        var uploadRow = await dbRead
+        var upload = await dbRead
             .Uploads.Where(u => u.Id == uploadId)
-            .Select(ToRow)
+            .Select(ToReadModel)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (uploadRow is null)
+        if (upload is null)
         {
             return null;
         }
@@ -113,7 +122,14 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             cancellationToken
         );
 
-        return ToReadModel(uploadRow, fileErrorsByUploadId, reuploadableUploadIds);
+        return upload with
+        {
+            FileErrors = fileErrorsByUploadId.GetValueOrDefault(
+                uploadId,
+                UploadFileErrorSummary.Empty
+            ),
+            CanCreateReupload = reuploadableUploadIds.Contains(uploadId),
+        };
     }
 
     public async Task<IReadOnlyList<RunningUploadReadModel>> GetRunningUploadsAsync(
@@ -248,75 +264,29 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         return UploadFileErrorSummary.BuildByUploadId(fileErrorGroups);
     }
 
-    private sealed record UploadRow(
-        int UploadId,
-        int ReleaseId,
-        string ReleaseName,
-        int UploadConfigId,
-        string UploadConfigName,
-        int? HosterRegistrationId,
-        string? HosterRegistrationName,
-        int? HosterAccountPoolId,
-        string? HosterAccountPoolName,
-        DateTime CreatedAt,
-        DateTime? UploadedAt,
-        UploadState UploadState,
-        OnlineState OnlineState,
-        DateTime? NotFullyOnlineSince,
-        DateTime? FullyOfflineSince,
-        int LinkCount,
-        List<string> ErrorMessages,
-        int? ArchiveId
-    );
-
-    private static readonly Expression<Func<Upload, UploadRow>> ToRow = u => new UploadRow(
-        u.Id,
-        u.UploadConfig.ReleaseId,
-        u.UploadConfig.Release.Name,
-        u.UploadConfigId,
-        u.UploadConfig.Name,
-        u.HosterRegistrationId,
-        u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
-        u.UploadConfig.HosterAccountPoolId,
-        u.UploadConfig.HosterAccountPoolId != null ? u.UploadConfig.HosterAccountPool!.Name : null,
-        u.CreatedAt,
-        u.UploadedAt,
-        u.UploadState,
-        u.OnlineState,
-        u.NotFullyOnlineSince,
-        u.FullyOfflineSince,
-        u.UploadedFiles.Count,
-        u.ErrorMessages,
-        u.ArchiveId
-    );
-
-    private static UploadReadModel ToReadModel(
-        UploadRow row,
-        Dictionary<int, UploadFileErrorSummary> fileErrorsByUploadId,
-        HashSet<int> reuploadableUploadIds
-    )
-    {
-        return new UploadReadModel(
-            row.UploadId,
-            row.ReleaseId,
-            row.ReleaseName,
-            row.UploadConfigId,
-            row.UploadConfigName,
-            row.HosterRegistrationId,
-            row.HosterRegistrationName,
-            row.HosterAccountPoolId,
-            row.HosterAccountPoolName,
-            row.CreatedAt,
-            row.UploadedAt,
-            row.UploadState,
-            row.OnlineState,
-            row.NotFullyOnlineSince,
-            row.FullyOfflineSince,
-            row.LinkCount,
-            row.ErrorMessages,
-            row.ArchiveId,
-            fileErrorsByUploadId.GetValueOrDefault(row.UploadId, UploadFileErrorSummary.Empty),
-            reuploadableUploadIds.Contains(row.UploadId)
+    private static readonly Expression<Func<Upload, UploadReadModel>> ToReadModel =
+        u => new UploadReadModel(
+            u.Id,
+            u.UploadConfig.ReleaseId,
+            u.UploadConfig.Release.Name,
+            u.UploadConfigId,
+            u.UploadConfig.Name,
+            u.HosterRegistrationId,
+            u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
+            u.UploadConfig.HosterAccountPoolId,
+            u.UploadConfig.HosterAccountPoolId != null
+                ? u.UploadConfig.HosterAccountPool!.Name
+                : null,
+            u.CreatedAt,
+            u.UploadedAt,
+            u.UploadState,
+            u.OnlineState,
+            u.NotFullyOnlineSince,
+            u.FullyOfflineSince,
+            u.UploadedFiles.Count,
+            u.ErrorMessages,
+            u.ArchiveId,
+            new UploadFileErrorSummary(0, new List<ErrorMessageCount>()),
+            false
         );
-    }
 }

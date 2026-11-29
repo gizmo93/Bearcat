@@ -1712,19 +1712,16 @@ public class ReleaseReadRepository(
 
         var totalCount = await uploadsQuery.CountAsync(cancellationToken);
 
-        var uploadRows = await uploadsQuery
+        var uploadsWithoutFileErrors = await uploadsQuery
             .OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
             .ThenByDescending(u => u.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .Select(u => new
-            {
+            .Select(u => new ReleaseUploadReadModel(
                 u.Id,
-                UploadConfigName = u.UploadConfig.Name,
-                HosterRegistrationName = u.HosterRegistrationId != null
-                    ? u.HosterRegistration!.Name
-                    : null,
-                HosterAccountPoolName = u.UploadConfig.HosterAccountPoolId != null
+                u.UploadConfig.Name,
+                u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
+                u.UploadConfig.HosterAccountPoolId != null
                     ? u.UploadConfig.HosterAccountPool!.Name
                     : null,
                 u.CreatedAt,
@@ -1733,8 +1730,8 @@ public class ReleaseReadRepository(
                 u.OnlineState,
                 u.PrioritizedAt,
                 u.NotFullyOnlineSince,
-                LinkCount = u.UploadedFiles.Count,
-                ContainerCount = u.LinkCrypterContainers.Count
+                u.UploadedFiles.Count,
+                u.LinkCrypterContainers.Count
                     + dbRead.LinkCrypterContainerSourceUploads.Count(source =>
                         source.UploadId == u.Id
                         && (
@@ -1744,12 +1741,11 @@ public class ReleaseReadRepository(
                                 == LinkCrypterContainerScope.ReleaseAllHosters
                         )
                     ),
-                CanBePrioritized = u.UploadState == UploadState.Pending
-                    || u.UploadState == UploadState.Uploading,
-                HosterHasUnreadableSecrets = u.HosterRegistrationId != null
-                    && u.HosterRegistration!.HasUnreadableSecrets,
+                false,
+                u.UploadState == UploadState.Pending || u.UploadState == UploadState.Uploading,
+                u.HosterRegistrationId != null && u.HosterRegistration!.HasUnreadableSecrets,
                 u.ErrorMessages,
-                FailedContainerCount = u.LinkCrypterContainers.Count(c =>
+                u.LinkCrypterContainers.Count(c =>
                     c.State == LinkCrypterContainerState.CreationFailed
                     || c.State == LinkCrypterContainerState.UpdateFailed
                 )
@@ -1768,37 +1764,28 @@ public class ReleaseReadRepository(
                                 == LinkCrypterContainerState.UpdateFailed
                         )
                     ),
-            })
+                new UploadFileErrorSummary(0, new List<ErrorMessageCount>())
+            ))
             .ToListAsync(cancellationToken: cancellationToken);
 
-        var uploadIds = uploadRows.Select(u => u.Id).ToList();
+        var uploadIds = uploadsWithoutFileErrors.Select(upload => upload.UploadId).ToList();
         var fileErrorsByUploadId = await GetFileErrorSummariesAsync(uploadIds, cancellationToken);
         var reuploadableUploadIds = await GetReuploadableUploadIdsAsync(
             uploadIds,
             cancellationToken
         );
 
-        var uploads = uploadRows
-            .Select(u => new ReleaseUploadReadModel(
-                u.Id,
-                u.UploadConfigName,
-                u.HosterRegistrationName,
-                u.HosterAccountPoolName,
-                u.CreatedAt,
-                u.UploadedAt,
-                u.UploadState,
-                u.OnlineState,
-                u.PrioritizedAt,
-                u.NotFullyOnlineSince,
-                u.LinkCount,
-                u.ContainerCount,
-                reuploadableUploadIds.Contains(u.Id),
-                u.CanBePrioritized,
-                u.HosterHasUnreadableSecrets,
-                u.ErrorMessages,
-                u.FailedContainerCount,
-                fileErrorsByUploadId.GetValueOrDefault(u.Id, UploadFileErrorSummary.Empty)
-            ))
+        var uploads = uploadsWithoutFileErrors
+            .Select(upload =>
+                upload with
+                {
+                    FileErrors = fileErrorsByUploadId.GetValueOrDefault(
+                        upload.UploadId,
+                        UploadFileErrorSummary.Empty
+                    ),
+                    CanCreateReupload = reuploadableUploadIds.Contains(upload.UploadId),
+                }
+            )
             .ToList();
 
         return new PagedResult<ReleaseUploadReadModel>(uploads, totalCount, pageIndex, pageSize);
