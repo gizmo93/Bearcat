@@ -53,7 +53,7 @@ public sealed class FtpServer : IAsyncDisposable
         {
             builder = builder.WithResourceMapping(
                 content,
-                $"{definition.HomeDirectory}/{relativePath}"
+                FilePath.Of($"{definition.HomeDirectory}/{relativePath}")
             );
         }
 
