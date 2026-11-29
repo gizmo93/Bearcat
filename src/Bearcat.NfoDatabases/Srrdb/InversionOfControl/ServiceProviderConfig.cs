@@ -32,13 +32,10 @@ public static class ServiceProviderConfig
             .UseProxyForCategory(ProxyCategory.NfoDatabases);
 
         services
-            .AddHttpClient(
-                "SrrdbNfoDownload",
-                client =>
-                {
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Bearcat/1.0");
-                }
-            )
+            .AddHttpClient("SrrdbNfoDownload", client =>
+            {
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Bearcat/1.0");
+            })
             .UseProxyForCategory(ProxyCategory.NfoDatabases);
         services.AddScoped<SrrdbClient>();
         services.AddKeyedScoped<INfoDatabase, SrrdbNfoDatabase>(nameof(SrrdbNfoDatabase));

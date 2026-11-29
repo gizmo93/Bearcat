@@ -254,8 +254,8 @@ public class ApiClient(
         }
 
         var errorContent = (response.Error as ApiException)?.Content;
-        var message =
-            response.Content?.Message ?? TryDeserializeErrorResponse(errorContent)?.Message;
+        var message = response.Content?.Message
+            ?? TryDeserializeErrorResponse(errorContent)?.Message;
 
         if (
             response.StatusCode == HttpStatusCode.NotFound
@@ -569,9 +569,10 @@ public class ApiClient(
 
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        var endUploadResponse =
-            JsonSerializer.Deserialize<EndUploadResponse>(content, JsonSerializerOptions)
-            ?? throw new HttpRequestException("1fichier returned an empty upload result");
+        var endUploadResponse = JsonSerializer.Deserialize<EndUploadResponse>(
+            content,
+            JsonSerializerOptions
+        ) ?? throw new HttpRequestException("1fichier returned an empty upload result");
 
         endUploadResponse.RawContent = content;
 

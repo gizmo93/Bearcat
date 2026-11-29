@@ -244,8 +244,7 @@ public class ReleaseForumPostRenderModelBuilder(
 
     private static ForumPostTemplateMediaFileModel ToMediaFileModel(ReleaseMediaFileReadModel file)
     {
-        var defaultAudio =
-            file.AudioStreams.FirstOrDefault(stream => stream.IsDefault)
+        var defaultAudio = file.AudioStreams.FirstOrDefault(stream => stream.IsDefault)
             ?? file.AudioStreams.FirstOrDefault();
 
         return new ForumPostTemplateMediaFileModel
@@ -343,14 +342,15 @@ public class ReleaseForumPostRenderModelBuilder(
             ? string.Empty
             : $"{info.SizeNumber} {info.SizeUnit}".Trim();
 
-        var externalInfos =
-            info?.ExternalInfos.Select(externalInfo => new ForumPostTemplateExternalInfoModel
+        var externalInfos = info?.ExternalInfos.Select(
+                externalInfo => new ForumPostTemplateExternalInfoModel
                 {
                     Type = externalInfo.Type.ToString(),
                     Title = externalInfo.Title ?? string.Empty,
                     Urls = externalInfo.Urls.Select(url => url.Url).ToList(),
-                })
-                .ToList()
+                }
+            )
+            .ToList()
             ?? [];
 
         return new ForumPostTemplateReleaseInfoModel

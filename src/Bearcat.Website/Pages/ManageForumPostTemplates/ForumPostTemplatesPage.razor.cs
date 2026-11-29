@@ -99,10 +99,9 @@ public partial class ForumPostTemplatesPage(
     {
         persistSubscription = applicationState.RegisterOnPersisting(PersistUiState);
         RestorePreviewEntityIds();
-        panelSizes =
-            RestorePanelSizes(PanelSizesKey, DefaultPanelSizes.Length) ?? DefaultPanelSizes;
-        sidebarPanelSizes =
-            RestorePanelSizes(SidebarPanelSizesKey, DefaultSidebarPanelSizes.Length)
+        panelSizes = RestorePanelSizes(PanelSizesKey, DefaultPanelSizes.Length)
+            ?? DefaultPanelSizes;
+        sidebarPanelSizes = RestorePanelSizes(SidebarPanelSizesKey, DefaultSidebarPanelSizes.Length)
             ?? DefaultSidebarPanelSizes;
 
         await LoadTemplatesAsync(selectFirst: true);

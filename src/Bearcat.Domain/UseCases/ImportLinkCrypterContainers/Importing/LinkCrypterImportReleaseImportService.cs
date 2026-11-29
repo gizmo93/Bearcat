@@ -31,8 +31,7 @@ public class LinkCrypterImportReleaseImportService(
                 ? CreateArchivePartsToMove(releasePreview)
                 : null;
 
-        var release =
-            existingRelease
+        var release = existingRelease
             ?? await CreateReleaseAsync(
                 container: container,
                 releasePreview: releasePreview,

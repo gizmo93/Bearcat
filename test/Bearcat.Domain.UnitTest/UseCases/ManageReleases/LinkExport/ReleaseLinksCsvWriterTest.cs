@@ -49,10 +49,7 @@ public class ReleaseLinksCsvWriterTest
     )
     {
         // Arrange
-        var link = CreateLinkWithOptionalValuesEmpty() with
-        {
-            ArchivePassword = archivePassword,
-        };
+        var link = CreateLinkWithOptionalValuesEmpty() with { ArchivePassword = archivePassword };
 
         // Act
         var csv = Encoding.UTF8.GetString(await WriteToBytesAsync(link));

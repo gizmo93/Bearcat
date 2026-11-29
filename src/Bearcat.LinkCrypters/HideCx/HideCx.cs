@@ -231,8 +231,7 @@ public class HideCx(IHideCxApi api) : ILinkCrypterWithContainerReading
     )
     {
         var config = linkCrypterConfig.As<HideCxConfig>();
-        var containerId =
-            externalReference
+        var containerId = externalReference
             ?? containerUrl.Split('/', StringSplitOptions.RemoveEmptyEntries).Last();
 
         try

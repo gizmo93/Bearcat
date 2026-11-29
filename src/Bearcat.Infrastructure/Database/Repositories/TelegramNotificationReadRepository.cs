@@ -22,9 +22,9 @@ public class TelegramNotificationReadRepository(IBearcatReadDbContext dbRead)
     public async Task<int> GetLatestNotificationIdAsync(CancellationToken cancellationToken)
     {
         return await dbRead.Notifications.MaxAsync(
-                notification => (int?)notification.Id,
-                cancellationToken
-            ) ?? 0;
+            notification => (int?)notification.Id,
+            cancellationToken
+        ) ?? 0;
     }
 
     public async Task<List<int>> GetForwardableNotificationIdsAsync(

@@ -152,33 +152,30 @@ app.MapControllers();
 app.MapApi();
 app.MapGet("/health", () => Results.Ok(new { Status = "Healthy" }));
 
-app.MapGet(
-    "/culture/set",
-    (string culture, string redirectUri, HttpContext context) =>
+app.MapGet("/culture/set", (string culture, string redirectUri, HttpContext context) =>
+{
+    if (supportedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase))
     {
-        if (supportedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase))
-        {
-            context.Response.Cookies.Append(
-                CookieRequestCultureProvider.DefaultCookieName,
-                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
-                new CookieOptions
-                {
-                    Expires = DateTimeOffset.UtcNow.AddYears(1),
-                    IsEssential = true,
-                    Path = "/",
-                    SameSite = SameSiteMode.Lax,
-                    HttpOnly = true,
-                }
-            );
-        }
-
-        var localRedirect = Uri.IsWellFormedUriString(redirectUri, UriKind.Relative)
-            ? redirectUri
-            : "/";
-
-        return Results.LocalRedirect(localRedirect);
+        context.Response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                Path = "/",
+                SameSite = SameSiteMode.Lax,
+                HttpOnly = true,
+            }
+        );
     }
-);
+
+    var localRedirect = Uri.IsWellFormedUriString(redirectUri, UriKind.Relative)
+        ? redirectUri
+        : "/";
+
+    return Results.LocalRedirect(localRedirect);
+});
 
 if (
     builder.Configuration.GetValue(

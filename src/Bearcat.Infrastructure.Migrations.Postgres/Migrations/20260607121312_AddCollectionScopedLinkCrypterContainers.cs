@@ -85,10 +85,11 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_LinkCrypterContainerSourceUploads",
-                        x => new { x.LinkCrypterContainerId, x.UploadId }
-                    );
+                    table.PrimaryKey("PK_LinkCrypterContainerSourceUploads", x => new
+                    {
+                        x.LinkCrypterContainerId,
+                        x.UploadId,
+                    });
                     table.ForeignKey(
                         name: "FK_LinkCrypterContainerSourceUploads_LinkCrypterContainers_Lin~",
                         column: x => x.LinkCrypterContainerId,

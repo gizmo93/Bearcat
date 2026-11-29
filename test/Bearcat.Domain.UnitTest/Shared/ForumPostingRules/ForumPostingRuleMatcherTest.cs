@@ -180,8 +180,7 @@ public class ForumPostingRuleMatcherTest
             Id = id,
             SortOrder = sortOrder,
             Name = $"Rule {id}",
-            ConditionJson =
-                conditionJson
+            ConditionJson = conditionJson
                 ?? RuleConditionSerializer.Serialize(condition ?? ResolutionIn("R1080p")),
             TargetNodeId = "42",
             TargetPathSnapshot = "Board > Movies > HD",

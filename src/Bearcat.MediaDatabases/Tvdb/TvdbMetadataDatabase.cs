@@ -165,8 +165,8 @@ public partial class TvdbMetadataDatabase(TvdbClient client) : IMediaMetadataDat
 
     public IMediaMetadataDatabaseConfig DeserializeConfig(string serializedConfig)
     {
-        var dictionary =
-            JsonSerializer.Deserialize<Dictionary<string, string>>(serializedConfig) ?? [];
+        var dictionary = JsonSerializer.Deserialize<Dictionary<string, string>>(serializedConfig)
+            ?? [];
 
         return new TvdbConfig(
             dictionary.GetValueOrDefault(TvdbConfig.ApiKeyConfigKey, string.Empty)

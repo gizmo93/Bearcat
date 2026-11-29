@@ -45,12 +45,8 @@ public static class ReleaseExternalIdentifierService
         string? value
     )
     {
-        Sync(
-            release: release,
-            type: type,
-            source: source,
-            values: [value],
-            extractor: item => string.IsNullOrWhiteSpace(item) ? [] : [item]
+        Sync(release: release, type: type, source: source, values: [value], extractor: item =>
+            string.IsNullOrWhiteSpace(item) ? [] : [item]
         );
     }
 

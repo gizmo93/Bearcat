@@ -18,12 +18,10 @@ public static class PostgresDbContextOptionsBuilderExtensions
             AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
             return builder
-                .UseNpgsql(
-                    connectionString,
-                    options =>
-                        options
-                            .MigrationsAssembly(MigrationsAssemblyName)
-                            .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                .UseNpgsql(connectionString, options =>
+                    options
+                        .MigrationsAssembly(MigrationsAssemblyName)
+                        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
                 )
                 .AddInterceptors(MaterializedValuesInterceptor)
                 .UseExceptionProcessor();

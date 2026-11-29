@@ -1448,10 +1448,11 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArchiveConfigTemplateAdditionalArchiveContents",
-                        x => new { x.ArchiveConfigTemplateId, x.AdditionalArchiveContentId }
-                    );
+                    table.PrimaryKey("PK_ArchiveConfigTemplateAdditionalArchiveContents", x => new
+                    {
+                        x.ArchiveConfigTemplateId,
+                        x.AdditionalArchiveContentId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArchiveConfigTemplateAdditionalArchiveContents_AdditionalArchiveContents_AdditionalArchiveContentId",
                         column: x => x.AdditionalArchiveContentId,
@@ -1637,10 +1638,11 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_ArchiveConfigAdditionalArchiveContents",
-                        x => new { x.ArchiveConfigId, x.AdditionalArchiveContentId }
-                    );
+                    table.PrimaryKey("PK_ArchiveConfigAdditionalArchiveContents", x => new
+                    {
+                        x.ArchiveConfigId,
+                        x.AdditionalArchiveContentId,
+                    });
                     table.ForeignKey(
                         name: "FK_ArchiveConfigAdditionalArchiveContents_AdditionalArchiveContents_AdditionalArchiveContentId",
                         column: x => x.AdditionalArchiveContentId,
@@ -2078,10 +2080,11 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "PK_LinkCrypterContainerSourceUploads",
-                        x => new { x.LinkCrypterContainerId, x.UploadId }
-                    );
+                    table.PrimaryKey("PK_LinkCrypterContainerSourceUploads", x => new
+                    {
+                        x.LinkCrypterContainerId,
+                        x.UploadId,
+                    });
                     table.ForeignKey(
                         name: "FK_LinkCrypterContainerSourceUploads_LinkCrypterContainers_LinkCrypterContainerId",
                         column: x => x.LinkCrypterContainerId,

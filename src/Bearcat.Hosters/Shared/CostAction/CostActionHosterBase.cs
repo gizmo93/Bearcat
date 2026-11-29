@@ -182,12 +182,10 @@ public abstract class CostActionHosterBase<TConfig>(ICostActionApiClient apiClie
     {
         var config = hosterConfig.As<TConfig>();
 
-        var fileIdPerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(
-            fileLinks,
-            fileLink =>
-                ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
-                    ? ExtractFileId(ownFileLink)
-                    : null
+        var fileIdPerFileLink = FileInfoResultMapping.GetFileIdPerFileLink(fileLinks, fileLink =>
+            ConvertToOwnFileLinkFormat(fileLink) is { } ownFileLink
+                ? ExtractFileId(ownFileLink)
+                : null
         );
 
         try
@@ -303,8 +301,7 @@ public abstract class CostActionHosterBase<TConfig>(ICostActionApiClient apiClie
     )
     {
         var config = hosterConfig.As<TConfig>();
-        var fileId =
-            ResolveFileId(fileUrl, externalId)
+        var fileId = ResolveFileId(fileUrl, externalId)
             ?? throw new InvalidOperationException($"Could not extract file id from URL {fileUrl}");
 
         await apiClient.MoveFileToFolderAsync(config.ApiKey, fileId, folderId, cancellationToken);

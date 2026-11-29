@@ -123,8 +123,7 @@ public class CollectionContainerImportService(
     {
         var firstRelease = importedReleases.First().Release;
 
-        var releaseCollection =
-            firstRelease.ReleaseCollection
+        var releaseCollection = firstRelease.ReleaseCollection
             ?? throw new InvalidLinkCrypterImportException(
                 $"Release {firstRelease.Name} does not belong to a release collection."
             );

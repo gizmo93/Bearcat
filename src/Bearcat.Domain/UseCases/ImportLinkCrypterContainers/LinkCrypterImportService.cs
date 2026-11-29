@@ -30,11 +30,10 @@ public class LinkCrypterImportService(
         CancellationToken cancellationToken = default
     )
     {
-        var registration =
-            await repository.GetLinkCrypterRegistrationOrDefaultAsync(
-                linkCrypterRegistrationId,
-                cancellationToken
-            )
+        var registration = await repository.GetLinkCrypterRegistrationOrDefaultAsync(
+            linkCrypterRegistrationId,
+            cancellationToken
+        )
             ?? throw new InvalidLinkCrypterImportException(
                 $"Link crypter registration {linkCrypterRegistrationId} was not found."
             );
@@ -132,10 +131,9 @@ public class LinkCrypterImportService(
 
         foreach (var hosterRegistrationChoice in linkCrypterImport.HosterRegistrations)
         {
-            var choice =
-                choices.FirstOrDefault(choice =>
-                    choice.HosterClassName == hosterRegistrationChoice.HosterClassName
-                )
+            var choice = choices.FirstOrDefault(choice =>
+                choice.HosterClassName == hosterRegistrationChoice.HosterClassName
+            )
                 ?? throw new InvalidLinkCrypterImportException(
                     $"A hoster account must be chosen for hoster {hosterRegistrationChoice.HosterClassName}."
                 );
@@ -201,9 +199,9 @@ public class LinkCrypterImportService(
             )
             .ToList();
 
-        var containerWithSettingsToTakeOver =
-            containersWithNewReleaseName.FirstOrDefault(IsSelectable)
-            ?? containersWithNewReleaseName.FirstOrDefault();
+        var containerWithSettingsToTakeOver = containersWithNewReleaseName.FirstOrDefault(
+            IsSelectable
+        ) ?? containersWithNewReleaseName.FirstOrDefault();
 
         foreach (var container in containersToRename)
         {

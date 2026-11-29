@@ -212,8 +212,8 @@ public class Zippyshare(IZippyshareApiClient apiClient, ILogger<Zippyshare> logg
     {
         var config = new ZippyshareConfig
         {
-            ApiKey =
-                hosterConfig.GetValueOrDefault(nameof(ZippyshareConfig.ApiKey)) ?? string.Empty,
+            ApiKey = hosterConfig.GetValueOrDefault(nameof(ZippyshareConfig.ApiKey))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

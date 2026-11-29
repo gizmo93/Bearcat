@@ -337,8 +337,7 @@ public class Filer(IFilerApiClient apiClient, ILogger<Filer> logger)
 
         try
         {
-            var fileHash =
-                ExtractFileHashFromFileLink(file.HosterFileLink)
+            var fileHash = ExtractFileHashFromFileLink(file.HosterFileLink)
                 ?? throw new HttpRequestException(
                     $"Could not extract Filer file hash from URL {file.HosterFileLink}"
                 );

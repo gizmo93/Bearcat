@@ -193,14 +193,11 @@ public static partial class ReleaseCollectionDetectionService
     )
     {
         return TemplateTokenRegex()
-            .Replace(
-                template,
-                match =>
-                {
-                    var token = match.Groups["token"].Value;
-                    return templateValues.TryGetValue(token, out var value) ? value : string.Empty;
-                }
-            );
+            .Replace(template, match =>
+            {
+                var token = match.Groups["token"].Value;
+                return templateValues.TryGetValue(token, out var value) ? value : string.Empty;
+            });
     }
 
     private static Match? MatchCustomPattern(string releaseName, string pattern)

@@ -364,8 +364,7 @@ public class ApiClient(
         CancellationToken cancellationToken
     )
     {
-        var fileId =
-            GetFileId(fileUrl)
+        var fileId = GetFileId(fileUrl)
             ?? throw new HttpRequestException(
                 $"Could not extract Alfafile file id from URL {fileUrl}"
             );
@@ -712,9 +711,8 @@ public class ApiClient(
             .Where(segment => !string.IsNullOrWhiteSpace(segment))
             .ToArray();
 
-        var fileSegmentIndex = Array.FindIndex(
-            segments,
-            segment => string.Equals(segment, "file", StringComparison.OrdinalIgnoreCase)
+        var fileSegmentIndex = Array.FindIndex(segments, segment =>
+            string.Equals(segment, "file", StringComparison.OrdinalIgnoreCase)
         );
 
         return fileSegmentIndex >= 0 && fileSegmentIndex + 1 < segments.Length

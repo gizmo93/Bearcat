@@ -31,8 +31,9 @@ public static class FfmpegArchiveExtractor
     {
         using var archive = ZipFile.OpenRead(archiveFilePath);
 
-        var entry =
-            archive.Entries.FirstOrDefault(archiveEntry => archiveEntry.Name == executableFileName)
+        var entry = archive.Entries.FirstOrDefault(archiveEntry =>
+            archiveEntry.Name == executableFileName
+        )
             ?? throw new InvalidOperationException(
                 $"{Path.GetFileName(archiveFilePath)} does not contain {executableFileName}."
             );

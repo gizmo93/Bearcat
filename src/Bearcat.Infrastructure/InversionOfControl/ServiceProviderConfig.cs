@@ -41,20 +41,17 @@ public static class ServiceProviderConfig
             services.AddSingleton<LogStreamBroadcaster>();
             services.AddSingleton<ILoggerProvider, LogStreamLoggerProvider>();
 
-            services.AddHttpClient(
-                GitHubUpdateChecker.HttpClientName,
-                client =>
-                {
-                    client.Timeout = TimeSpan.FromSeconds(10);
-                    // GitHub rejects requests without a User-Agent header.
-                    client.DefaultRequestHeaders.UserAgent.Add(
-                        new ProductInfoHeaderValue("Bearcat", "1.0")
-                    );
-                    client.DefaultRequestHeaders.Accept.Add(
-                        new MediaTypeWithQualityHeaderValue("application/vnd.github+json")
-                    );
-                }
-            );
+            services.AddHttpClient(GitHubUpdateChecker.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+                // GitHub rejects requests without a User-Agent header.
+                client.DefaultRequestHeaders.UserAgent.Add(
+                    new ProductInfoHeaderValue("Bearcat", "1.0")
+                );
+                client.DefaultRequestHeaders.Accept.Add(
+                    new MediaTypeWithQualityHeaderValue("application/vnd.github+json")
+                );
+            });
             services.AddSingleton<IAppVersionProvider, AssemblyAppVersionProvider>();
             services.AddSingleton<IUpdateChecker, GitHubUpdateChecker>();
             services.AddHttpClient("telegram", client => client.Timeout = TimeSpan.FromSeconds(40));

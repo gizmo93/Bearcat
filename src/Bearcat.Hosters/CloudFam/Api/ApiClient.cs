@@ -128,11 +128,10 @@ public class ApiClient(
         CancellationToken cancellationToken
     )
     {
-        var folders =
-            ReadContent(
-                await api.ListFoldersAsync(config.ApiKey, cancellationToken),
-                "CloudFam folder list"
-            ).Folders
+        var folders = ReadContent(
+            await api.ListFoldersAsync(config.ApiKey, cancellationToken),
+            "CloudFam folder list"
+        ).Folders
             ?? [];
 
         var folderPerId = folders.ToDictionary(folder =>
@@ -541,8 +540,7 @@ public class ApiClient(
             return fileId;
         }
 
-        var fileCode =
-            ExtractFileCode(fileUrl)
+        var fileCode = ExtractFileCode(fileUrl)
             ?? throw new HttpRequestException(
                 $"Could not extract CloudFam file code from URL {fileUrl}"
             );

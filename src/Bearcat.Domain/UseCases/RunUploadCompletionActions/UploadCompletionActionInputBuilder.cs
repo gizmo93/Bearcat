@@ -141,9 +141,8 @@ public class UploadCompletionActionInputBuilder(
             VideoCodec: GetCommonValueOrDefault(memberReleases, release => release.VideoCodec),
             AudioType: GetCommonValueOrDefault(memberReleases, release => release.AudioType),
             AudioCodec: GetCommonValueOrDefault(memberReleases, release => release.AudioCodec),
-            AudioChannels: GetCommonValueOrDefault(
-                memberReleases,
-                release => release.AudioChannels
+            AudioChannels: GetCommonValueOrDefault(memberReleases, release =>
+                release.AudioChannels
             ),
             AudioLanguages: audioLanguages,
             Nfo: null

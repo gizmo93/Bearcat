@@ -202,8 +202,7 @@ public partial class DirectUploadApiClient(HttpClient httpClient) : IDirectUploa
                 var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
                 var fileName = image.Name ?? GetFileNameFromUrl(image.Source);
 
-                var mediaType =
-                    response.Content.Headers.ContentType?.MediaType
+                var mediaType = response.Content.Headers.ContentType?.MediaType
                     ?? GetMediaTypeFromFileName(fileName);
 
                 return BuildPreparedImage(bytes, mediaType, fileName);

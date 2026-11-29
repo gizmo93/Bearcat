@@ -18,12 +18,10 @@ public static class SqliteDbContextOptionsBuilderExtensions
         public DbContextOptionsBuilder UseBearcatSqlite(string connectionString)
         {
             return builder
-                .UseSqlite(
-                    connectionString,
-                    options =>
-                        options
-                            .MigrationsAssembly(MigrationsAssemblyName)
-                            .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                .UseSqlite(connectionString, options =>
+                    options
+                        .MigrationsAssembly(MigrationsAssemblyName)
+                        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
                 )
                 .AddInterceptors(ConnectionSetupInterceptor, MaterializedValuesInterceptor)
                 .UseExceptionProcessor();

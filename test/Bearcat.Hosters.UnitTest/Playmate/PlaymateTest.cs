@@ -123,15 +123,14 @@ public class PlaymateTest
     public async Task CheckFilesExistAsync_FileInfoEntries_MapsNotFoundAndDeletedToOfflineByFileCode()
     {
         // Arrange
-        httpMessageHandler.RespondWith(_ =>
+        httpMessageHandler.RespondWith(_ => """
+            {"msg":"OK","result":[
+              {"file_code":"activecode","canplay":1,"length":"5","state":"active","status":200},
+              {"file_code":"embedcode","state":"active","status":200},
+              {"file_code":"deletedcode","state":"deleted","status":200},
+              {"file_code":"unknowncode","status":404}
+            ],"status":200}
             """
-                {"msg":"OK","result":[
-                  {"file_code":"activecode","canplay":1,"length":"5","state":"active","status":200},
-                  {"file_code":"embedcode","state":"active","status":200},
-                  {"file_code":"deletedcode","state":"deleted","status":200},
-                  {"file_code":"unknowncode","status":404}
-                ],"status":200}
-                """
         );
 
         // Act

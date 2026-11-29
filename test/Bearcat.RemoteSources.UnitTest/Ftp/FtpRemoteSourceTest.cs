@@ -117,10 +117,7 @@ public class FtpRemoteSourceTest
     public void CreateClientConfig_BouncyCastleProvider_DoesNotRequireSessionResumption()
     {
         // Arrange
-        var config = CreateConfig() with
-        {
-            TlsProvider = FtpTlsProvider.BouncyCastle,
-        };
+        var config = CreateConfig() with { TlsProvider = FtpTlsProvider.BouncyCastle };
 
         // Act
         var clientConfig = FtpRemoteSource.CreateClientConfig(config);

@@ -32,8 +32,7 @@ public class ApiClient(IVixeoApi api, HttpClientProvider httpClientProvider)
             await api.GetUploadServerAsync(config.ApiKey, cancellationToken),
             "upload server"
         );
-        var uploadUrl =
-            uploadServer.Server
+        var uploadUrl = uploadServer.Server
             ?? throw new HttpRequestException(
                 $"Vixeo upload server request failed: {uploadServer.Message}"
             );
@@ -200,8 +199,8 @@ public class ApiClient(IVixeoApi api, HttpClientProvider httpClientProvider)
         try
         {
             return JsonSerializer
-                    .Deserialize<VixeoResponse>(content, JsonSerializerOptions)
-                    ?.Message
+                .Deserialize<VixeoResponse>(content, JsonSerializerOptions)
+                ?.Message
                 ?? content;
         }
         catch (JsonException)

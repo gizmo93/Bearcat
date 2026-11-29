@@ -232,8 +232,7 @@ public class ApiClient(
         CancellationToken cancellationToken
     )
     {
-        var fileId =
-            ExtractFileId(fileUrl)
+        var fileId = ExtractFileId(fileUrl)
             ?? throw new HttpRequestException(
                 $"Could not extract Rapidgator file id from URL {fileUrl}"
             );
@@ -251,8 +250,7 @@ public class ApiClient(
 
         if (!((HttpStatusCode)(content?.Status ?? 0)).IsSuccessStatusCode || downloadUrl is null)
         {
-            var message =
-                content?.Details
+            var message = content?.Details
                 ?? $"Rapidgator did not return a download URL for file {fileUrl} (status {content?.Status})";
 
             throw content?.Status is (int)HttpStatusCode.NotFound
@@ -294,9 +292,8 @@ public class ApiClient(
             .Where(segment => !string.IsNullOrWhiteSpace(segment))
             .ToArray();
 
-        var fileSegmentIndex = Array.FindIndex(
-            segments,
-            segment => string.Equals(segment, "file", StringComparison.OrdinalIgnoreCase)
+        var fileSegmentIndex = Array.FindIndex(segments, segment =>
+            string.Equals(segment, "file", StringComparison.OrdinalIgnoreCase)
         );
 
         return fileSegmentIndex >= 0 && fileSegmentIndex + 1 < segments.Length

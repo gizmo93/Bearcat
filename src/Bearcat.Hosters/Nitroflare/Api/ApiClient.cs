@@ -221,17 +221,16 @@ public class ApiClient(
                     continue;
                 }
 
-                var onlineFileIds =
-                    response
-                        .Content.Result?.Files?.Where(file =>
-                            string.Equals(
-                                file.Value.Status,
-                                "online",
-                                StringComparison.OrdinalIgnoreCase
-                            )
+                var onlineFileIds = response
+                    .Content.Result?.Files?.Where(file =>
+                        string.Equals(
+                            file.Value.Status,
+                            "online",
+                            StringComparison.OrdinalIgnoreCase
                         )
-                        .Select(file => file.Key)
-                        .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    )
+                    .Select(file => file.Key)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
                     ?? [];
 
                 foreach (var fileId in fileIdsBatch)
@@ -310,9 +309,8 @@ public class ApiClient(
             .Where(segment => !string.IsNullOrWhiteSpace(segment))
             .ToArray();
 
-        var viewSegmentIndex = Array.FindIndex(
-            segments,
-            segment => string.Equals(segment, "view", StringComparison.OrdinalIgnoreCase)
+        var viewSegmentIndex = Array.FindIndex(segments, segment =>
+            string.Equals(segment, "view", StringComparison.OrdinalIgnoreCase)
         );
 
         return viewSegmentIndex >= 0 && viewSegmentIndex + 1 < segments.Length

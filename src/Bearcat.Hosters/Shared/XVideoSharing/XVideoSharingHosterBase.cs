@@ -239,8 +239,7 @@ public abstract class XVideoSharingHosterBase<TConfig>(
     )
     {
         var config = hosterConfig.As<TConfig>();
-        var fileCode =
-            externalId
+        var fileCode = externalId
             ?? ExtractFileCode(fileUrl)
             ?? throw new InvalidOperationException(
                 $"Could not extract the {Name} file code from URL {fileUrl}"

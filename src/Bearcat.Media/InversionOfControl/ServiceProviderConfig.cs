@@ -14,16 +14,13 @@ public static class ServiceProviderConfig
         {
             services.AddScoped<IMediaMetadataExtractor, MediaInfoMetadataExtractor>();
 
-            services.AddHttpClient(
-                FfmpegInstaller.HttpClientName,
-                client =>
-                {
-                    client.Timeout = TimeSpan.FromMinutes(30);
-                    client.DefaultRequestHeaders.UserAgent.Add(
-                        new ProductInfoHeaderValue("Bearcat", "1.0")
-                    );
-                }
-            );
+            services.AddHttpClient(FfmpegInstaller.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromMinutes(30);
+                client.DefaultRequestHeaders.UserAgent.Add(
+                    new ProductInfoHeaderValue("Bearcat", "1.0")
+                );
+            });
             services.AddSingleton<IFfmpegInstaller, FfmpegInstaller>();
             services.AddSingleton<IVideoScreenshotCreator, FfmpegVideoScreenshotCreator>();
         }

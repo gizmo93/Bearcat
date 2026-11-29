@@ -167,10 +167,10 @@ public class Streamtape(ApiClient apiClient, ILogger<Streamtape> logger)
     {
         var config = new StreamtapeConfig
         {
-            ApiLogin =
-                hosterConfig.GetValueOrDefault(nameof(StreamtapeConfig.ApiLogin)) ?? string.Empty,
-            ApiKey =
-                hosterConfig.GetValueOrDefault(nameof(StreamtapeConfig.ApiKey)) ?? string.Empty,
+            ApiLogin = hosterConfig.GetValueOrDefault(nameof(StreamtapeConfig.ApiLogin))
+                ?? string.Empty,
+            ApiKey = hosterConfig.GetValueOrDefault(nameof(StreamtapeConfig.ApiKey))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

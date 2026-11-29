@@ -136,8 +136,7 @@ public class PixelFoxApiClient(HttpClient httpClient) : IPixelFoxApiClient
                 var buffer = await response.Content.ReadAsByteArrayAsync(cancellationToken);
                 var fileName = GetFileNameFromUrl(image.Source);
 
-                var mediaType =
-                    response.Content.Headers.ContentType?.MediaType
+                var mediaType = response.Content.Headers.ContentType?.MediaType
                     ?? GetMediaTypeFromFileName(fileName);
 
                 return new PreparedImage(

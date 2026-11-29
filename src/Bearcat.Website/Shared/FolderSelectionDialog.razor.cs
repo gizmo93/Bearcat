@@ -32,8 +32,7 @@ public partial class FolderSelectionDialog(IScopedOperationRunner operationRunne
 
     protected override async Task OnInitializedAsync()
     {
-        source =
-            Source
+        source = Source
             ?? new LocalFolderSelectionSource(operationRunner, BaseFolderPaths, IncludeFiles);
         rootNodes = source
             .RootPaths.Where(path => !string.IsNullOrWhiteSpace(path))

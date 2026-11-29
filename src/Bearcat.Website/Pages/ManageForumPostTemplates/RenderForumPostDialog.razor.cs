@@ -55,8 +55,8 @@ public partial class RenderForumPostDialog(IScopedOperationRunner operationRunne
     private string GetTemplateDisplayText(int templateId)
     {
         return templates
-                .FirstOrDefault(template => template.ForumPostTemplateId == templateId)
-                ?.Name
+            .FirstOrDefault(template => template.ForumPostTemplateId == templateId)
+            ?.Name
             ?? templateId.ToString(CultureInfo.CurrentCulture);
     }
 

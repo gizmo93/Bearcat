@@ -37,14 +37,11 @@ public static class ServiceProviderConfig
         services.AddSingleton<PredbRateLimiter>();
         services.AddSingleton<PredbDownloadQuota>();
         services
-            .AddHttpClient(
-                PredbClient.DownloadHttpClientName,
-                client =>
-                {
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Bearcat/1.0");
-                    client.Timeout = RequestTimeout;
-                }
-            )
+            .AddHttpClient(PredbClient.DownloadHttpClientName, client =>
+            {
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Bearcat/1.0");
+                client.Timeout = RequestTimeout;
+            })
             .UseProxyForCategory(ProxyCategory.NfoDatabases);
         services.AddScoped<PredbClient>();
         services.AddKeyedScoped<INfoDatabase, PredbNfoDatabase>(nameof(PredbNfoDatabase));

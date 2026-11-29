@@ -77,9 +77,10 @@ public class ApiClient(
             );
         }
 
-        var response =
-            JsonSerializer.Deserialize<StreamtapeResponse>(content, JsonSerializerOptions)
-            ?? throw new HttpRequestException("Streamtape upload response was empty");
+        var response = JsonSerializer.Deserialize<StreamtapeResponse>(
+            content,
+            JsonSerializerOptions
+        ) ?? throw new HttpRequestException("Streamtape upload response was empty");
 
         if (response.Status != SuccessStatus)
         {
@@ -140,8 +141,7 @@ public class ApiClient(
         CancellationToken cancellationToken
     )
     {
-        var fileId =
-            externalId
+        var fileId = externalId
             ?? ExtractFileId(fileUrl)
             ?? throw new HttpRequestException(
                 $"Could not extract the Streamtape file id from URL {fileUrl}"

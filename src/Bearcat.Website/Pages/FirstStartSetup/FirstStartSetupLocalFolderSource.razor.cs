@@ -79,10 +79,9 @@ public partial class FirstStartSetupLocalFolderSource(
 
     private void HandlePreviewLoaded(ReleaseFolderAutomationPreview? preview)
     {
-        unusedFolders =
-            preview
-                ?.MatchingFolders.Where(folder => !folder.IsUsedByReleaseArchiveOrRemoteDownload)
-                .ToList()
+        unusedFolders = preview
+            ?.MatchingFolders.Where(folder => !folder.IsUsedByReleaseArchiveOrRemoteDownload)
+            .ToList()
             ?? [];
 
         if (unusedFolders.All(folder => folder.FolderPath != formModel.TestFolderPath))

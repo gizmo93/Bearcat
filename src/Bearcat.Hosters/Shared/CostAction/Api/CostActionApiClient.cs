@@ -652,8 +652,8 @@ public class CostActionApiClient(
         try
         {
             return JsonSerializer
-                    .Deserialize<CostActionErrorResponse>(content, JsonSerializerOptions)
-                    ?.Message
+                .Deserialize<CostActionErrorResponse>(content, JsonSerializerOptions)
+                ?.Message
                 ?? content;
         }
         catch (JsonException)

@@ -74,10 +74,9 @@ public class MixDropTest
     public async Task UploadFileAsync_UploadSucceeds_ReturnsFileUrlFileReferenceAndEmbedUrl()
     {
         // Arrange
-        httpMessageHandler.RespondWith(_ =>
+        httpMessageHandler.RespondWith(_ => """
+            {"success":true,"result":{"fileref":"k00lvwe1t0609k","url":"https://mixdrop.top/f/k00lvwe1t0609k","embedurl":"https://mixdrop.top/e/k00lvwe1t0609k"}}
             """
-                {"success":true,"result":{"fileref":"k00lvwe1t0609k","url":"https://mixdrop.top/f/k00lvwe1t0609k","embedurl":"https://mixdrop.top/e/k00lvwe1t0609k"}}
-                """
         );
 
         // Act
@@ -127,15 +126,14 @@ public class MixDropTest
     public async Task CheckFilesExistAsync_FileInfoEntries_MapsDeletedAndNotFoundToOfflineByFileReference()
     {
         // Arrange
-        httpMessageHandler.RespondWith(_ =>
+        httpMessageHandler.RespondWith(_ => """
+            {"success":true,"result":{
+              "onlineref":{"fileref":"onlineref","status":"Converting ( 40% )","deleted":false,"url":"https://mxdrop.sx/f/onlineref"},
+              "rotatedref":{"fileref":"rotatedref","status":"OK","deleted":false,"url":"https://mxdrop.sx/f/rotatedref"},
+              "deletedref":{"fileref":"deletedref","status":"OK","deleted":true},
+              "unknownref":{"fileref":"unknownref","status":"notfound"}
+            }}
             """
-                {"success":true,"result":{
-                  "onlineref":{"fileref":"onlineref","status":"Converting ( 40% )","deleted":false,"url":"https://mxdrop.sx/f/onlineref"},
-                  "rotatedref":{"fileref":"rotatedref","status":"OK","deleted":false,"url":"https://mxdrop.sx/f/rotatedref"},
-                  "deletedref":{"fileref":"deletedref","status":"OK","deleted":true},
-                  "unknownref":{"fileref":"unknownref","status":"notfound"}
-                }}
-                """
         );
 
         // Act

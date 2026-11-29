@@ -66,20 +66,14 @@ public static class RuleFieldCatalog
 
     private static readonly IReadOnlyList<RuleFieldDescriptor> AllFields =
     [
-        CreateTextField(
-            "ReleaseName",
-            ReleaseNameOperators,
-            fieldValues => fieldValues.ReleaseName
+        CreateTextField("ReleaseName", ReleaseNameOperators, fieldValues =>
+            fieldValues.ReleaseName
         ),
-        CreateEnumerationField(
-            "Resolution",
-            ResolutionOperators,
-            fieldValues => fieldValues.Resolution
+        CreateEnumerationField("Resolution", ResolutionOperators, fieldValues =>
+            fieldValues.Resolution
         ),
-        CreateTextField(
-            "PrimaryLanguage",
-            LanguageOperators,
-            fieldValues => fieldValues.PrimaryLanguage
+        CreateTextField("PrimaryLanguage", LanguageOperators, fieldValues =>
+            fieldValues.PrimaryLanguage
         ),
         new RuleFieldDescriptor(
             Name: "IsMultiLanguage",
@@ -89,26 +83,18 @@ public static class RuleFieldCatalog
             GetValue: fieldValues => fieldValues.IsMultiLanguage,
             ParseValue: value => bool.Parse(value)
         ),
-        CreateEnumerationField(
-            "ContentType",
-            EnumerationOperators,
-            fieldValues => fieldValues.ContentType
+        CreateEnumerationField("ContentType", EnumerationOperators, fieldValues =>
+            fieldValues.ContentType
         ),
-        CreateEnumerationField(
-            "Platform",
-            EnumerationOperators,
-            fieldValues => fieldValues.Platform
+        CreateEnumerationField("Platform", EnumerationOperators, fieldValues =>
+            fieldValues.Platform
         ),
         CreateEnumerationField("Source", EnumerationOperators, fieldValues => fieldValues.Source),
-        CreateTextField(
-            "ReleaseGroupName",
-            TextOperators,
-            fieldValues => fieldValues.ReleaseGroupName
+        CreateTextField("ReleaseGroupName", TextOperators, fieldValues =>
+            fieldValues.ReleaseGroupName
         ),
-        CreateTextField(
-            "ReleaseGroupToken",
-            TextOperators,
-            fieldValues => fieldValues.ReleaseGroupToken
+        CreateTextField("ReleaseGroupToken", TextOperators, fieldValues =>
+            fieldValues.ReleaseGroupToken
         ),
         CreateIntegerField("Year", fieldValues => fieldValues.Year),
         CreateIntegerField("Season", fieldValues => fieldValues.Season),

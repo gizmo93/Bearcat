@@ -111,9 +111,8 @@ public static class ForumPostImageLinkBuilder
         IReadOnlyList<ForumPostImageLinkReadModel> imageLinks
     )
     {
-        return ToScriptObject(
-            imageLinks: imageLinks,
-            createConfigLinks: imageLink => CreateSizeLinks(imageLink.Urls)
+        return ToScriptObject(imageLinks: imageLinks, createConfigLinks: imageLink =>
+            CreateSizeLinks(imageLink.Urls)
         );
     }
 

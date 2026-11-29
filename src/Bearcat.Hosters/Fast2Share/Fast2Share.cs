@@ -195,8 +195,8 @@ public class Fast2Share(IFast2ShareApiClient apiClient, ILogger<Fast2Share> logg
     {
         var config = new Fast2ShareConfig
         {
-            ApiKey =
-                hosterConfig.GetValueOrDefault(nameof(Fast2ShareConfig.ApiKey)) ?? string.Empty,
+            ApiKey = hosterConfig.GetValueOrDefault(nameof(Fast2ShareConfig.ApiKey))
+                ?? string.Empty,
         };
 
         return JsonSerializer.Serialize(config);

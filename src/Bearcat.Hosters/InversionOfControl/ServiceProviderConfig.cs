@@ -80,23 +80,17 @@ public static class ServiceProviderConfig
 
         services.AddScoped<IHosterFactory, HosterFactory>();
         services
-            .AddHttpClient(
-                name: HttpClientProvider.UploadHttpClientName,
-                configureClient: c =>
-                {
-                    c.Timeout = Timeout.InfiniteTimeSpan;
-                }
-            )
+            .AddHttpClient(name: HttpClientProvider.UploadHttpClientName, configureClient: c =>
+            {
+                c.Timeout = Timeout.InfiniteTimeSpan;
+            })
             .UseProxyForCategory(ProxyCategory.HosterUploads);
 
         services
-            .AddHttpClient(
-                name: HttpClientProvider.DownloadHttpClientName,
-                configureClient: c =>
-                {
-                    c.Timeout = Timeout.InfiniteTimeSpan;
-                }
-            )
+            .AddHttpClient(name: HttpClientProvider.DownloadHttpClientName, configureClient: c =>
+            {
+                c.Timeout = Timeout.InfiniteTimeSpan;
+            })
             .UseProxyForCategory(ProxyCategory.HosterMirrorDownloads);
 
         services.AddScoped<HttpClientProvider>();

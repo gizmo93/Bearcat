@@ -112,8 +112,8 @@ public class UploadConfigTemplateService(
         uploadConfigTemplate.Name = settings.Name.TrimOrNullWhenWhitespace();
         uploadConfigTemplate.HosterRegistrationId = settings.UploadTarget.HosterRegistrationId;
         uploadConfigTemplate.HosterAccountPoolId = settings.UploadTarget.HosterAccountPoolId;
-        uploadConfigTemplate.ArchiveConfigTemplateId =
-            unmanagedArchiveConfigTemplate?.Id ?? settings.ArchiveConfigTemplateId;
+        uploadConfigTemplate.ArchiveConfigTemplateId = unmanagedArchiveConfigTemplate?.Id
+            ?? settings.ArchiveConfigTemplateId;
         uploadConfigTemplate.PremiumOnlyDownload = settings.PremiumOnlyDownload;
         uploadConfigTemplate.CollectionUploadSlotKey =
             settings.CollectionUploadSlotKey.TrimOrNullWhenWhitespace();

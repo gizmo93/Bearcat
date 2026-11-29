@@ -123,8 +123,7 @@ public class ReleaseTemplateFromReleaseCreationService(
             CollectionUploadSlotKey = uploadConfig.CollectionUploadSlot?.Key,
             CollectionUploadSlotName = uploadConfig.CollectionUploadSlot?.Name,
             CollectionUploadSlotIsRequired = uploadConfig.CollectionUploadSlot?.IsRequired ?? false,
-            CollectionUploadSlotPasswordPolicy =
-                uploadConfig.CollectionUploadSlot?.PasswordPolicy
+            CollectionUploadSlotPasswordPolicy = uploadConfig.CollectionUploadSlot?.PasswordPolicy
                 ?? CollectionUploadSlotPasswordPolicy.Ignore,
             CollectionUploadSlotExpectedArchivePassword = uploadConfig
                 .CollectionUploadSlot
