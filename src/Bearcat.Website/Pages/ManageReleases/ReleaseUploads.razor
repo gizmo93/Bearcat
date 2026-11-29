@@ -72,7 +72,6 @@
                                         @L["Prioritized"]
                                     </BbBadge>
                                 }
-                                <ErrorMessagesTooltip Messages="upload.ErrorMessages" />
                                 @if (upload.HosterHasUnreadableSecrets)
                                 {
                                     <UnreadableSecretsBadge />
@@ -98,8 +97,20 @@
                                         title="@L["ViewContainerLinks"]"
                                         @onclick="() => ShowContainerLinksDialogAsync(upload)">
                                     @FormatContainerCount(upload.ContainerCount)
+                                    @if (upload.FailedContainerCount > 0)
+                                    {
+                                        <span class="ml-1 inline-flex items-center gap-0.5 text-destructive">
+                                            <LucideIcon Name="triangle-alert" class="h-3 w-3" />
+                                            <span>@upload.FailedContainerCount</span>
+                                        </span>
+                                    }
                                 </button>
                             </div>
+
+                            <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
+                                                FileErrors="upload.FileErrors"
+                                                OnShowLinks="@(() => ShowLinksDialogAsync(upload, onlyErrorsInitially: true))"
+                                                Class="mt-2" />
                         </div>
 
                         <div class="bearcat-upload-history-actions">

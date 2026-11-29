@@ -1,4 +1,5 @@
 using Bearcat.Domain.UseCases.ManageReleases.ReadModels;
+using Bearcat.Domain.UseCases.ManageUploads.ReadModels;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleases.Overview;
 using Shouldly;
@@ -281,7 +282,8 @@ public class ReleaseOverviewSummaryServiceTest
             LinkCount: 0,
             ErrorMessages: [],
             ArchivePassword: archivePassword,
-            LinkCrypterLinks: containers ?? []
+            LinkCrypterLinks: containers ?? [],
+            FileErrors: UploadFileErrorSummary.Empty
         );
     }
 

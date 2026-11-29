@@ -1,4 +1,4 @@
-@if (VisibleMessages.Count > 0)
+@if (Groups.Count > 0)
 {
     <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
         <BbTooltipTrigger Class="inline-flex">
@@ -11,20 +11,30 @@
                 <span class="inline-flex h-6 items-center gap-1 rounded-md border border-destructive/30 px-1.5 text-xs font-medium text-destructive"
                       aria-label="@L["Errors"]">
                     <LucideIcon Name="triangle-alert" class="h-3.5 w-3.5" />
-                    @if (VisibleMessages.Count > 1)
+                    @if (TotalMessageCount > 1)
                     {
-                        <span>@VisibleMessages.Count</span>
+                        <span class="tabular-nums">@TotalMessageCount</span>
                     }
                 </span>
             }
         </BbTooltipTrigger>
         <BbTooltipContent Class="max-w-md text-xs">
-            <div class="space-y-1">
+            <div class="space-y-1.5">
                 <p class="font-medium">@L["Errors"]</p>
-                <ul class="list-disc space-y-1 pl-4">
-                    @foreach (var message in VisibleMessages)
+                <ul class="space-y-1">
+                    @foreach (var group in Groups)
                     {
-                        <li class="break-words">@message</li>
+                        <li class="flex items-start gap-1.5 break-words">
+                            @if (Groups.Count > 1)
+                            {
+                                <span class="shrink-0 font-mono text-[11px] opacity-80">@group.AttemptLabel</span>
+                            }
+                            <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">@group.Message</span>
+                            @if (group.Count > 1)
+                            {
+                                <span class="shrink-0 font-mono text-[11px] opacity-80">@($"{group.Count}×")</span>
+                            }
+                        </li>
                     }
                 </ul>
             </div>
@@ -39,6 +49,7 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private IReadOnlyList<string> VisibleMessages =>
-        Messages?.Where(message => !string.IsNullOrWhiteSpace(message)).ToList() ?? [];
+    private IReadOnlyList<GroupedErrorMessage> Groups => ErrorMessageList.GroupConsecutive(Messages);
+
+    private int TotalMessageCount => Groups.Sum(group => group.Count);
 }

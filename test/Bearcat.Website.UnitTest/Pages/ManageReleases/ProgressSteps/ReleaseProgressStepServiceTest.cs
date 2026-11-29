@@ -1,4 +1,5 @@
 using Bearcat.Domain.UseCases.ManageReleases.ReadModels;
+using Bearcat.Domain.UseCases.ManageUploads.ReadModels;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleases.ProgressSteps;
 using Bearcat.Website.Shared.ProgressSteps;
@@ -447,7 +448,8 @@ public class ReleaseProgressStepServiceTest
             0,
             [],
             null,
-            containers
+            containers,
+            UploadFileErrorSummary.Empty
         );
 
     private static ReleaseOverviewLinkCrypterLinkReadModel CreateContainer(

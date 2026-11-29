@@ -62,7 +62,6 @@
                                         @L["AllHostersContainer"]
                                     </BbBadge>
                                 }
-                                <ErrorMessagesTooltip Messages="container.Errors" />
                             </div>
                         </div>
                     </CellTemplate>
@@ -72,11 +71,11 @@
                                    Property="@(container => container.ContainerUrl)"
                                    MinWidth="420px">
                     <CellTemplate Context="container">
-                        @if (string.IsNullOrWhiteSpace(container.ContainerUrl))
-                        {
-                            <span class="text-sm text-muted-foreground">-</span>
+                        @{
+                            var hasUrl = !string.IsNullOrWhiteSpace(container.ContainerUrl);
+                            var hasErrors = HasErrors(container);
                         }
-                        else
+                        @if (hasUrl)
                         {
                             <a class="bearcat-upload-link bearcat-container-link"
                                href="@container.ContainerUrl"
@@ -85,6 +84,15 @@
                                title="@container.ContainerUrl">
                                 @container.ContainerUrl
                             </a>
+                        }
+                        else if (!hasErrors)
+                        {
+                            <span class="text-sm text-muted-foreground">-</span>
+                        }
+                        @if (hasErrors)
+                        {
+                            <InlineErrorMessages Messages="container.Errors"
+                                                 Class="@(hasUrl ? "mt-1.5" : null)" />
                         }
                         @if (!string.IsNullOrWhiteSpace(container.StatusImageId))
                         {

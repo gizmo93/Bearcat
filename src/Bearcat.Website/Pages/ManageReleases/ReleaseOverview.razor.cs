@@ -242,7 +242,10 @@ public partial class ReleaseOverview(
         }
     }
 
-    private async Task ShowLinksDialogAsync(ReleaseOverviewUploadReadModel upload)
+    private async Task ShowLinksDialogAsync(
+        ReleaseOverviewUploadReadModel upload,
+        bool onlyErrorsInitially = false
+    )
     {
         if (upload.UploadId is null)
         {
@@ -254,6 +257,7 @@ public partial class ReleaseOverview(
             [nameof(UploadLinksDialog.ReleaseId)] = ReleaseId,
             [nameof(UploadLinksDialog.UploadId)] = upload.UploadId.Value,
             [nameof(UploadLinksDialog.UploadConfigName)] = upload.UploadConfigName,
+            [nameof(UploadLinksDialog.OnlyErrorsInitially)] = onlyErrorsInitially,
         };
 
         await dialogService.OpenAsync<UploadLinksDialog>(

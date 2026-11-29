@@ -2320,4 +2320,15 @@
   <data name="DefaultLanguage" xml:space="preserve"><value>Default language</value></data>
   <data name="LinkCrypterImportDefaultReleaseTemplateHelp" xml:space="preserve"><value>Sets the hosters and archive settings for new releases.</value></data>
   <data name="LinkCrypterImportSeriesReleaseTemplateHelp" xml:space="preserve"><value>Choose a separate template for episodes and seasons if needed.</value></data>
+  <data name="CopyErrors" xml:space="preserve"><value>Copy errors</value></data>
+  <data name="FailedAttemptsCount" xml:space="preserve"><value>{0} failed attempts</value></data>
+  <data name="ShowAllAttempts" xml:space="preserve"><value>Show all {0} attempts</value></data>
+  <data name="HideAttempts" xml:space="preserve"><value>Hide attempts</value></data>
+  <data name="FailedFileCountOne" xml:space="preserve"><value>1 file failed</value></data>
+  <data name="FailedFileCount" xml:space="preserve"><value>{0} files failed</value></data>
+  <data name="AffectedFileCountOne" xml:space="preserve"><value>1 file</value></data>
+  <data name="AffectedFileCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="MoreErrorsCount" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="ShowFailedLinks" xml:space="preserve"><value>Show failed links</value></data>
+  <data name="OnlyErrorsCount" xml:space="preserve"><value>Only errors ({0})</value></data>
 </root>

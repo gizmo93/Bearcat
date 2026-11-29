@@ -420,6 +420,71 @@ public class UploadReadRepositoryTest(DatabaseProvider databaseProvider)
         upload.HosterAccountPoolName.ShouldBe("Pool");
     }
 
+    [Test]
+    public async Task SearchUploadsAsync_AndGetUploadAsync_FailedUploadedFiles_SummarizesFileErrorsPerUpload()
+    {
+        // Arrange
+        var release = CreateRelease("Bearcat.FailedFiles.2026-GRP");
+        var archiveConfig = CreateArchiveConfig(release);
+        var hoster = CreateHosterRegistration("Hoster");
+        var uploadConfig = CreateUploadConfig(release, archiveConfig, hoster, "Upload");
+        var archive = new Archive
+        {
+            ArchiveConfig = archiveConfig,
+            ArchiveFolderPath = "/tmp/archives/failed",
+            CreatedAt = Midnight,
+            ArchiveState = ArchiveState.Created,
+            ArchiveFileSizeMb = 100,
+        };
+        DbContext.AddRange(uploadConfig, archive);
+        await DbContext.SaveChangesAsync();
+
+        var firstFailed = CreateUploadedFile(archive, "part1.rar");
+        firstFailed.HosterFileLink = string.Empty;
+        firstFailed.ErrorMessages = ["Connection reset", "HTTP 503", "HTTP 503"];
+
+        var secondFailed = CreateUploadedFile(archive, "part2.rar");
+        secondFailed.HosterFileLink = string.Empty;
+        secondFailed.ErrorMessages = ["HTTP 503"];
+
+        var succeeded = CreateUploadedFile(archive, "part3.rar");
+        succeeded.ErrorMessages = [];
+
+        var upload = await AddUploadAsync(
+            uploadConfig,
+            createdAt: Midnight,
+            uploadedAt: null,
+            UploadState.Failed,
+            OnlineState.PartiallyOnline,
+            item =>
+            {
+                item.Archive = archive;
+                item.UploadedFiles = [firstFailed, secondFailed, succeeded];
+            }
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var searchResult = await repository.SearchUploadsAsync(
+            new UploadSearchQuery(UploadState: UploadState.Failed),
+            CancellationToken.None
+        );
+        var singleResult = await repository.GetUploadAsync(upload.Id, CancellationToken.None);
+
+        // Assert
+        var searchedUpload = searchResult.Items.ShouldHaveSingleItem();
+        searchedUpload.FileErrors.ShouldNotBeNull();
+        searchedUpload.FileErrors.FailedFileCount.ShouldBe(2);
+        searchedUpload
+            .FileErrors.ErrorMessages.Select(error => (error.Message, error.FileCount))
+            .ShouldBe([("HTTP 503", 2), ("Connection reset", 1)]);
+
+        singleResult.ShouldNotBeNull();
+        singleResult.FileErrors.ShouldNotBeNull();
+        singleResult.FileErrors.FailedFileCount.ShouldBe(2);
+        singleResult.FileErrors.ErrorMessages.ShouldBe(searchedUpload.FileErrors.ErrorMessages);
+    }
+
     private async Task<RunningUploads> AddRunningUploadsAsync()
     {
         var hoster = CreateHosterRegistration("Running hoster");

@@ -50,6 +50,8 @@ public partial class LinkContainerChip : ComponentBase
 
     private bool HasUrl => !string.IsNullOrWhiteSpace(ContainerUrl);
 
+    private bool HasErrors => Errors.Any(error => !string.IsNullOrWhiteSpace(error));
+
     private bool IsDeleteButtonShown =>
         State is LinkCrypterContainerState.CreationFailed && OnDeleteRequested.HasDelegate;
 

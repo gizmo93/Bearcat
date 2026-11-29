@@ -54,7 +54,6 @@
                             <p class="bearcat-mobile-label">@L["State"]</p>
                             <div class="flex items-center gap-2">
                                 <UploadStateBadge State="upload.UploadState" />
-                                <ErrorMessagesTooltip Messages="upload.ErrorMessages" />
                             </div>
                         </div>
 
@@ -85,6 +84,11 @@
                             }
                         </div>
                     </div>
+
+                    <UploadErrorSummary UploadErrorMessages="upload.ErrorMessages"
+                                        FileErrors="upload.FileErrors"
+                                        OnShowLinks="@(() => ShowLinksDialogAsync(upload))"
+                                        Class="bearcat-config-item-error" />
                 </div>
             }
         </div>

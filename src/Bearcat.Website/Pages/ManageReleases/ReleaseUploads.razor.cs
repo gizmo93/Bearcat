@@ -135,13 +135,17 @@ public partial class ReleaseUploads(
         }
     }
 
-    private async Task ShowLinksDialogAsync(ReleaseUploadReadModel upload)
+    private async Task ShowLinksDialogAsync(
+        ReleaseUploadReadModel upload,
+        bool onlyErrorsInitially = false
+    )
     {
         var parameters = new Dictionary<string, object?>
         {
             [nameof(UploadLinksDialog.ReleaseId)] = ReleaseId,
             [nameof(UploadLinksDialog.UploadId)] = upload.UploadId,
             [nameof(UploadLinksDialog.UploadConfigName)] = upload.UploadConfigName,
+            [nameof(UploadLinksDialog.OnlyErrorsInitially)] = onlyErrorsInitially,
         };
 
         await dialogService.OpenAsync<UploadLinksDialog>(

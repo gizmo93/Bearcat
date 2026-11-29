@@ -150,6 +150,13 @@ public interface IReleaseReadRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<int> CountUploadLinksWithErrorsAsync(
+        int releaseId,
+        int uploadId,
+        OnlineState? onlineState = null,
+        CancellationToken cancellationToken = default
+    );
+
     Task<IReadOnlyList<string>> GetUploadLinksAsync(
         int releaseId,
         int uploadId,

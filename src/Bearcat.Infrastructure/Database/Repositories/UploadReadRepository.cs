@@ -72,11 +72,13 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
             ? uploadsQuery.OrderBy(u => u.UploadedAt).ThenBy(u => u.Id)
             : uploadsQuery.OrderByDescending(u => u.CreatedAt).ThenByDescending(u => u.Id);
 
-        var uploads = await orderedQuery
+        var uploadRows = await orderedQuery
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .Select(ToReadModel)
+            .Select(ToRow)
             .ToListAsync(cancellationToken: cancellationToken);
+
+        var uploads = uploadRows.Select(ToReadModel).ToList();
 
         return new PagedResult<UploadReadModel>(uploads, totalCount, pageIndex, pageSize);
     }
@@ -86,10 +88,12 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         CancellationToken cancellationToken = default
     )
     {
-        return await dbRead
+        var uploadRow = await dbRead
             .Uploads.Where(u => u.Id == uploadId)
-            .Select(ToReadModel)
+            .Select(ToRow)
             .SingleOrDefaultAsync(cancellationToken);
+
+        return uploadRow is null ? null : ToReadModel(uploadRow);
     }
 
     public async Task<IReadOnlyList<RunningUploadReadModel>> GetRunningUploadsAsync(
@@ -196,27 +200,70 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
         );
     }
 
-    private static readonly Expression<Func<Upload, UploadReadModel>> ToReadModel =
-        u => new UploadReadModel(
-            u.Id,
-            u.UploadConfig.ReleaseId,
-            u.UploadConfig.Release.Name,
-            u.UploadConfigId,
-            u.UploadConfig.Name,
-            u.HosterRegistrationId,
-            u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
-            u.UploadConfig.HosterAccountPoolId,
-            u.UploadConfig.HosterAccountPoolId != null
-                ? u.UploadConfig.HosterAccountPool!.Name
-                : null,
-            u.CreatedAt,
-            u.UploadedAt,
-            u.UploadState,
-            u.OnlineState,
-            u.NotFullyOnlineSince,
-            u.FullyOfflineSince,
-            u.UploadedFiles.Count,
-            u.ErrorMessages,
-            u.ArchiveId
+    private sealed record UploadRow(
+        int UploadId,
+        int ReleaseId,
+        string ReleaseName,
+        int UploadConfigId,
+        string UploadConfigName,
+        int? HosterRegistrationId,
+        string? HosterRegistrationName,
+        int? HosterAccountPoolId,
+        string? HosterAccountPoolName,
+        DateTime CreatedAt,
+        DateTime? UploadedAt,
+        UploadState UploadState,
+        OnlineState OnlineState,
+        DateTime? NotFullyOnlineSince,
+        DateTime? FullyOfflineSince,
+        int LinkCount,
+        List<string> ErrorMessages,
+        int? ArchiveId,
+        List<List<string>> FailedFileErrorMessages
+    );
+
+    private static readonly Expression<Func<Upload, UploadRow>> ToRow = u => new UploadRow(
+        u.Id,
+        u.UploadConfig.ReleaseId,
+        u.UploadConfig.Release.Name,
+        u.UploadConfigId,
+        u.UploadConfig.Name,
+        u.HosterRegistrationId,
+        u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
+        u.UploadConfig.HosterAccountPoolId,
+        u.UploadConfig.HosterAccountPoolId != null ? u.UploadConfig.HosterAccountPool!.Name : null,
+        u.CreatedAt,
+        u.UploadedAt,
+        u.UploadState,
+        u.OnlineState,
+        u.NotFullyOnlineSince,
+        u.FullyOfflineSince,
+        u.UploadedFiles.Count,
+        u.ErrorMessages,
+        u.ArchiveId,
+        u.UploadedFiles.Where(f => f.ErrorMessages.Count > 0).Select(f => f.ErrorMessages).ToList()
+    );
+
+    private static UploadReadModel ToReadModel(UploadRow row) =>
+        new(
+            row.UploadId,
+            row.ReleaseId,
+            row.ReleaseName,
+            row.UploadConfigId,
+            row.UploadConfigName,
+            row.HosterRegistrationId,
+            row.HosterRegistrationName,
+            row.HosterAccountPoolId,
+            row.HosterAccountPoolName,
+            row.CreatedAt,
+            row.UploadedAt,
+            row.UploadState,
+            row.OnlineState,
+            row.NotFullyOnlineSince,
+            row.FullyOfflineSince,
+            row.LinkCount,
+            row.ErrorMessages,
+            row.ArchiveId,
+            UploadFileErrorSummary.FromFileErrors(row.FailedFileErrorMessages)
         );
 }

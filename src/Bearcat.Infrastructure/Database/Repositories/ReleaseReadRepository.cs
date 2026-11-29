@@ -13,6 +13,7 @@ using Bearcat.Domain.UseCases.ManageAdditionalArchiveContents.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageReleases.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
+using Bearcat.Domain.UseCases.ManageUploads.ReadModels;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
@@ -340,6 +341,10 @@ public class ReleaseReadRepository(
                         u.NotFullyOnlineSince,
                         LinkCount = u.UploadedFiles.Count,
                         ErrorMessages = u.ErrorMessages,
+                        FailedFileErrorMessages = u
+                            .UploadedFiles.Where(f => f.ErrorMessages.Count > 0)
+                            .Select(f => f.ErrorMessages)
+                            .ToList(),
                         ArchivePassword = u.Archive == null
                             ? null
                             : u.Archive.ArchiveConfig.ArchivePassword,
@@ -441,6 +446,10 @@ public class ReleaseReadRepository(
                         ? uploadLinks
                         : [];
 
+                var fileErrors = upload is null
+                    ? UploadFileErrorSummary.Empty
+                    : UploadFileErrorSummary.FromFileErrors(upload.FailedFileErrorMessages);
+
                 return new ReleaseOverviewUploadReadModel(
                     config.UploadConfigId,
                     config.UploadConfigName,
@@ -455,7 +464,8 @@ public class ReleaseReadRepository(
                     upload?.LinkCount ?? 0,
                     upload?.ErrorMessages ?? [],
                     upload?.ArchivePassword,
-                    links
+                    links,
+                    fileErrors
                 );
             })
             .ToList();
@@ -1700,16 +1710,19 @@ public class ReleaseReadRepository(
 
         var totalCount = await uploadsQuery.CountAsync(cancellationToken);
 
-        var uploads = await uploadsQuery
+        var uploadRows = await uploadsQuery
             .OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
             .ThenByDescending(u => u.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .Select(u => new ReleaseUploadReadModel(
+            .Select(u => new
+            {
                 u.Id,
-                u.UploadConfig.Name,
-                u.HosterRegistrationId != null ? u.HosterRegistration!.Name : null,
-                u.UploadConfig.HosterAccountPoolId != null
+                UploadConfigName = u.UploadConfig.Name,
+                HosterRegistrationName = u.HosterRegistrationId != null
+                    ? u.HosterRegistration!.Name
+                    : null,
+                HosterAccountPoolName = u.UploadConfig.HosterAccountPoolId != null
                     ? u.UploadConfig.HosterAccountPool!.Name
                     : null,
                 u.CreatedAt,
@@ -1718,8 +1731,8 @@ public class ReleaseReadRepository(
                 u.OnlineState,
                 u.PrioritizedAt,
                 u.NotFullyOnlineSince,
-                u.UploadedFiles.Count,
-                u.LinkCrypterContainers.Count
+                LinkCount = u.UploadedFiles.Count,
+                ContainerCount = u.LinkCrypterContainers.Count
                     + dbRead.LinkCrypterContainerSourceUploads.Count(source =>
                         source.UploadId == u.Id
                         && (
@@ -1729,7 +1742,7 @@ public class ReleaseReadRepository(
                                 == LinkCrypterContainerScope.ReleaseAllHosters
                         )
                     ),
-                (
+                CanCreateReupload = (
                     u.UploadState == UploadState.Canceled
                     || u.UploadState == UploadState.Failed
                     || u.OnlineState == OnlineState.Offline
@@ -1743,11 +1756,59 @@ public class ReleaseReadRepository(
                             || (ru.Id > u.Id && ru.UploadState == UploadState.Failed)
                         )
                     ),
-                u.UploadState == UploadState.Pending || u.UploadState == UploadState.Uploading,
-                u.HosterRegistrationId != null && u.HosterRegistration!.HasUnreadableSecrets,
-                u.ErrorMessages
-            ))
+                CanBePrioritized = u.UploadState == UploadState.Pending
+                    || u.UploadState == UploadState.Uploading,
+                HosterHasUnreadableSecrets = u.HosterRegistrationId != null
+                    && u.HosterRegistration!.HasUnreadableSecrets,
+                u.ErrorMessages,
+                FailedContainerCount = u.LinkCrypterContainers.Count(c =>
+                    c.State == LinkCrypterContainerState.CreationFailed
+                    || c.State == LinkCrypterContainerState.UpdateFailed
+                )
+                    + dbRead.LinkCrypterContainerSourceUploads.Count(source =>
+                        source.UploadId == u.Id
+                        && (
+                            source.LinkCrypterContainer.Scope
+                                == LinkCrypterContainerScope.ReleaseCollection
+                            || source.LinkCrypterContainer.Scope
+                                == LinkCrypterContainerScope.ReleaseAllHosters
+                        )
+                        && (
+                            source.LinkCrypterContainer.State
+                                == LinkCrypterContainerState.CreationFailed
+                            || source.LinkCrypterContainer.State
+                                == LinkCrypterContainerState.UpdateFailed
+                        )
+                    ),
+                FailedFileErrorMessages = u
+                    .UploadedFiles.Where(f => f.ErrorMessages.Count > 0)
+                    .Select(f => f.ErrorMessages)
+                    .ToList(),
+            })
             .ToListAsync(cancellationToken: cancellationToken);
+
+        var uploads = uploadRows
+            .Select(u => new ReleaseUploadReadModel(
+                u.Id,
+                u.UploadConfigName,
+                u.HosterRegistrationName,
+                u.HosterAccountPoolName,
+                u.CreatedAt,
+                u.UploadedAt,
+                u.UploadState,
+                u.OnlineState,
+                u.PrioritizedAt,
+                u.NotFullyOnlineSince,
+                u.LinkCount,
+                u.ContainerCount,
+                u.CanCreateReupload,
+                u.CanBePrioritized,
+                u.HosterHasUnreadableSecrets,
+                u.ErrorMessages,
+                u.FailedContainerCount,
+                UploadFileErrorSummary.FromFileErrors(u.FailedFileErrorMessages)
+            ))
+            .ToList();
 
         return new PagedResult<ReleaseUploadReadModel>(uploads, totalCount, pageIndex, pageSize);
     }
@@ -1781,6 +1842,11 @@ public class ReleaseReadRepository(
             linksQuery = linksQuery.Where(f => f.OnlineState == query.OnlineState.Value);
         }
 
+        if (query.OnlyWithErrors)
+        {
+            linksQuery = linksQuery.Where(f => f.ErrorMessages.Count > 0);
+        }
+
         var totalCount = await linksQuery.CountAsync(cancellationToken);
 
         var links = await linksQuery
@@ -1802,6 +1868,23 @@ public class ReleaseReadRepository(
             .ToListAsync(cancellationToken: cancellationToken);
 
         return new PagedResult<ReleaseUploadLinkReadModel>(links, totalCount, pageIndex, pageSize);
+    }
+
+    public async Task<int> CountUploadLinksWithErrorsAsync(
+        int releaseId,
+        int uploadId,
+        OnlineState? onlineState = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await dbRead.UploadedFiles.CountAsync(
+            f =>
+                f.UploadId == uploadId
+                && f.Upload.UploadConfig.ReleaseId == releaseId
+                && f.ErrorMessages.Count > 0
+                && (onlineState == null || f.OnlineState == onlineState),
+            cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<string>> GetUploadLinksAsync(

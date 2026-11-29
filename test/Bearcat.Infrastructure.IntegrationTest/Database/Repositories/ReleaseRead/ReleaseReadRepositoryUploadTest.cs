@@ -959,4 +959,96 @@ public class ReleaseReadRepositoryUploadTest(DatabaseProvider databaseProvider)
             )
             .ShouldBe([("Crypter A", 2), ("Crypter B", 1)]);
     }
+
+    [Test]
+    public async Task SearchUploadLinksAsync_OnlyWithErrors_ReturnsOnlyLinksThatHaveErrorMessages()
+    {
+        // Arrange
+        var release = testData.AddRelease("Bearcat.LinkErrors.2026-GRP");
+        var upload = testData.AddUpload(
+            testData.AddUploadConfig(release, "Upload"),
+            MidnightUtc,
+            null
+        );
+        testData.AddUploadedFile(upload, "bearcat.part01.rar", "https://hoster.example/part01");
+        var failedPart = testData.AddUploadedFile(
+            upload,
+            "bearcat.part02.rar",
+            string.Empty,
+            OnlineState.Unknown
+        );
+        failedPart.ErrorMessages = ["Timeout", "HTTP 503", "HTTP 503"];
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var filtered = await repository.SearchUploadLinksAsync(
+            new ReleaseUploadLinkSearchQuery(release.Id, upload.Id, OnlyWithErrors: true),
+            CancellationToken.None
+        );
+        var errorCount = await repository.CountUploadLinksWithErrorsAsync(
+            release.Id,
+            upload.Id,
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        errorCount.ShouldBe(1);
+        filtered.TotalCount.ShouldBe(1);
+        var link = filtered.Items.ShouldHaveSingleItem();
+        link.FileName.ShouldBe("bearcat.part02.rar");
+        link.ErrorMessages.ShouldBe(["Timeout", "HTTP 503", "HTTP 503"]);
+    }
+
+    [Test]
+    public async Task SearchUploadsAsync_FailedFilesAndFailedContainer_ReturnsFileErrorSummaryAndFailedContainerCount()
+    {
+        // Arrange
+        var release = testData.AddRelease("Bearcat.UploadErrors.2026-GRP");
+        var uploadConfig = testData.AddUploadConfig(release, "Upload");
+        var upload = testData.AddUpload(uploadConfig, MidnightUtc, null);
+        upload.UploadState = UploadState.Failed;
+        upload.OnlineState = OnlineState.PartiallyOnline;
+
+        testData.AddUploadedFile(upload, "bearcat.part01.rar", "https://hoster.example/part01");
+        var firstFailed = testData.AddUploadedFile(
+            upload,
+            "bearcat.part02.rar",
+            string.Empty,
+            OnlineState.Unknown
+        );
+        firstFailed.ErrorMessages = ["HTTP 503", "HTTP 503"];
+        var secondFailed = testData.AddUploadedFile(
+            upload,
+            "bearcat.part03.rar",
+            string.Empty,
+            OnlineState.Unknown
+        );
+        secondFailed.ErrorMessages = ["Timeout", "HTTP 503"];
+
+        var crypter = testData.AddLinkCrypterRegistration("Crypter", "FileCrypt");
+        var failedContainer = testData.AddReleaseContainer(
+            upload,
+            crypter,
+            string.Empty,
+            MidnightUtc
+        );
+        failedContainer.State = LinkCrypterContainerState.CreationFailed;
+        failedContainer.Errors = ["API offline"];
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.SearchUploadsAsync(
+            new ReleaseUploadSearchQuery(release.Id, null, 0, 10),
+            CancellationToken.None
+        );
+
+        // Assert
+        var readModel = result.Items.ShouldHaveSingleItem();
+        readModel.FailedContainerCount.ShouldBe(1);
+        readModel.FileErrors.ShouldNotBeNull();
+        readModel.FileErrors.FailedFileCount.ShouldBe(2);
+        readModel
+            .FileErrors.ErrorMessages.Select(error => (error.Message, error.FileCount))
+            .ShouldBe([("HTTP 503", 2), ("Timeout", 1)]);
+    }
 }

@@ -7,15 +7,18 @@ using Bearcat.Domain.UseCases.ManageUploads.Dto;
 using Bearcat.Domain.UseCases.ManageUploads.ReadModels;
 using Bearcat.Domain.UseCases.ManageUploads.Repositories;
 using Bearcat.Website.Pages.ManageArchives;
+using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
+using BlazorBlueprint.Components;
 using Microsoft.AspNetCore.Components;
 
 namespace Bearcat.Website.Pages.ManageUploads;
 
 public partial class AllUploadsPage(
     IScopedOperationRunner operationRunner,
-    NavigationManager navigationManager
+    NavigationManager navigationManager,
+    DialogService dialogService
 ) : IUploadSearchUrlValues
 {
     private const string UploadListGridClass =
@@ -153,5 +156,27 @@ public partial class AllUploadsPage(
     private void ChangePageSize(int selectedPageSize)
     {
         navigationManager.NavigateTo(UploadSearchUrl.Build(searchQuery, page: 1, selectedPageSize));
+    }
+
+    private async Task ShowLinksDialogAsync(UploadReadModel upload)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(UploadLinksDialog.ReleaseId)] = upload.ReleaseId,
+            [nameof(UploadLinksDialog.UploadId)] = upload.UploadId,
+            [nameof(UploadLinksDialog.UploadConfigName)] = upload.UploadConfigName,
+            [nameof(UploadLinksDialog.OnlyErrorsInitially)] = true,
+        };
+
+        await dialogService.OpenAsync<UploadLinksDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["UploadLinksTitle", upload.UploadId],
+                Description = L["UploadLinksDialogDescription", upload.UploadConfigName],
+                Size = DialogSize.Full,
+                ShowClose = true,
+            }
+        );
     }
 }
