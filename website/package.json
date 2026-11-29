@@ -10,7 +10,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "@mermaid-js/layout-elk": "^1.0.2",
     "astro": "^7.4.13",
     "astro-mermaid": "^2.2.0",
