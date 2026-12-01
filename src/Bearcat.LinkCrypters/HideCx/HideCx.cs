@@ -199,7 +199,8 @@ public class HideCx(IHideCxApi api) : ILinkCrypterWithContainerReading
                             ContainerId: container.Id,
                             ContainerUrl: container.CanonicalUrl,
                             ContainerName: container.Name,
-                            ExternalReference: container.Id
+                            ExternalReference: container.Id,
+                            StatusImageId: container.Id
                         ))
                 );
 

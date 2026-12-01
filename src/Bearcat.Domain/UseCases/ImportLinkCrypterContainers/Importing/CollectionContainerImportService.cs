@@ -255,6 +255,7 @@ public class CollectionContainerImportService(
             LinkCrypterRegistrationId = linkCrypter.LinkCrypterRegistrationId,
             ContainerUrl = container.ContainerUrl,
             ExternalReference = container.ExternalReference,
+            StatusImageId = container.StatusImageId,
             State = LinkCrypterContainerState.Created,
             Errors = [],
             CreatedAt = localNow,

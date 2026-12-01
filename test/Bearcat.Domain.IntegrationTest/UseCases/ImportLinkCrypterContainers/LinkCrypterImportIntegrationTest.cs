@@ -634,7 +634,8 @@ public abstract class LinkCrypterImportIntegrationTest(DatabaseProvider database
                 ContainerId: containerUrl,
                 ContainerUrl: containerUrl,
                 ContainerName: containerName,
-                ExternalReference: $"reference-{containerUrl}"
+                ExternalReference: $"reference-{containerUrl}",
+                StatusImageId: null
             )
         );
         linksPerContainerUrl[containerUrl] = new ReadContainerLinksResult(

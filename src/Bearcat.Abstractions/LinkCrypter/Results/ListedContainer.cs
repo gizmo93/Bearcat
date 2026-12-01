@@ -4,5 +4,6 @@ public record ListedContainer(
     string ContainerId,
     string ContainerUrl,
     string ContainerName,
-    string ExternalReference
+    string ExternalReference,
+    string? StatusImageId
 );

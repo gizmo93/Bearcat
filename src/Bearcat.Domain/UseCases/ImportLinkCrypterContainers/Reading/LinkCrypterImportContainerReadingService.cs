@@ -163,6 +163,7 @@ public class LinkCrypterImportContainerReadingService(
                     ReleaseTemplateId = linkCrypterImport.ReleaseTemplateId,
                     PrimaryLanguageCode = linkCrypterImport.PrimaryLanguageCode,
                     ExternalReference = listedContainer.ExternalReference,
+                    StatusImageId = listedContainer.StatusImageId,
                     Status = existingContainerUrls.Contains(listedContainer.ContainerUrl)
                         ? LinkCrypterImportContainerStatus.AlreadyInBearcat
                         : LinkCrypterImportContainerStatus.WaitingForLinks,

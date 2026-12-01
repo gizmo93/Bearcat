@@ -58,7 +58,8 @@ public class ToLinkTo(IToLinkToApi api) : ILinkCrypterWithContainerReading
                 IsSuccess: true,
                 ContainerLink: response.Url,
                 ExternalReference: response.Folder,
-                ErrorMessages: []
+                ErrorMessages: [],
+                StatusImageId: response.Folder
             );
         }
         catch (Exception ex)
@@ -86,12 +87,12 @@ public class ToLinkTo(IToLinkToApi api) : ILinkCrypterWithContainerReading
     {
         var config = linkCrypterConfig.As<ToLinkToConfig>();
 
+        var folder = !string.IsNullOrWhiteSpace(externalReference)
+            ? externalReference
+            : GetFolderAlias(containerLink);
+
         try
         {
-            var folder = !string.IsNullOrWhiteSpace(externalReference)
-                ? externalReference
-                : GetFolderAlias(containerLink);
-
             await api.EditFolderAsync(
                 folder: folder,
                 request: new Api.EditFolder.RequestBody
@@ -110,7 +111,8 @@ public class ToLinkTo(IToLinkToApi api) : ILinkCrypterWithContainerReading
 
             return new UpdateContainerResult(
                 Outcome: UpdateContainerOutcome.Success,
-                ErrorMessage: null
+                ErrorMessage: null,
+                StatusImageId: folder
             );
         }
         catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
@@ -157,7 +159,8 @@ public class ToLinkTo(IToLinkToApi api) : ILinkCrypterWithContainerReading
                         ContainerId: folder.Folder,
                         ContainerUrl: $"https://tolink.to/f/{folder.Folder}",
                         ContainerName: folder.Title,
-                        ExternalReference: folder.Folder
+                        ExternalReference: folder.Folder,
+                        StatusImageId: folder.Folder
                     ))
                 );
 

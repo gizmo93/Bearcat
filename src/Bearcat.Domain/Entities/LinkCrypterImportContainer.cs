@@ -26,6 +26,8 @@ public class LinkCrypterImportContainer
 
     public string ExternalReference { get; set; } = null!;
 
+    public string? StatusImageId { get; set; }
+
     public bool HasBackupLinks { get; set; }
 
     public bool IsSelected { get; set; }

@@ -25,6 +25,7 @@ public class LinkCrypterImportContainerConfiguration
             .Property(container => container.ExternalReference)
             .IsRequired()
             .HasColumnType("text");
+        builder.Property(container => container.StatusImageId).IsRequired(false).HasMaxLength(100);
         builder.Property(container => container.HasBackupLinks).IsRequired();
         builder.Property(container => container.IsSelected).IsRequired();
         builder.Property(container => container.Status).IsRequired();

@@ -431,7 +431,8 @@ public class FileCrypt(IFileCryptApi api) : ILinkCrypterWithContainerReading
             ContainerName: container.Name!,
             ExternalReference: SerializeExternalReference(
                 new ExternalReference(ContainerId: containerId, Name: container.Name)
-            )
+            ),
+            StatusImageId: container.StatusImgId
         );
     }
 
