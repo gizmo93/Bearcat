@@ -556,10 +556,11 @@ public abstract class XFilesharingHosterBase<TConfig>(
 
         if (!string.IsNullOrWhiteSpace(fileDto.FolderId))
         {
-            await apiClient.SetFileFolderAsync(
-                apiKey: config.ApiKey,
+            await MoveUploadedFileToFolderAsync(
+                fileDto: fileDto,
                 fileCode: uploadResponse.FileCode,
                 folderId: fileDto.FolderId,
+                config: config,
                 cancellationToken: cancellationToken
             );
         }
@@ -575,5 +576,61 @@ public abstract class XFilesharingHosterBase<TConfig>(
         }
 
         return uploadResponse;
+    }
+
+    private async Task MoveUploadedFileToFolderAsync(
+        FileDto fileDto,
+        string fileCode,
+        string folderId,
+        TConfig config,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            await apiClient.SetFileFolderAsync(
+                apiKey: config.ApiKey,
+                fileCode: fileCode,
+                folderId: folderId,
+                cancellationToken: cancellationToken
+            );
+        }
+        catch (Exception ex)
+            when (ex is not (OperationCanceledException or HosterCredentialsRejectedException))
+        {
+            var fileStatusPerFileCode = await apiClient.FilesExistAsync(
+                apiKey: config.ApiKey,
+                fileCodes: new HashSet<string> { fileCode },
+                cancellationToken: cancellationToken
+            );
+
+            if (
+                !fileStatusPerFileCode.TryGetValue(fileCode, out var fileStatus)
+                || !fileStatus.Exists
+            )
+            {
+                logger.LogError(
+                    ex,
+                    "{HosterName} returned file code {FileCode} for file {FileName}, but the file does not exist after moving it to folder {FolderId} failed",
+                    Name,
+                    fileCode,
+                    fileDto.FullFileName,
+                    folderId
+                );
+
+                throw new InvalidOperationException(
+                    $"The hoster returned file code {fileCode} for the upload, but the file does not exist on the hoster ({ex.Message})"
+                );
+            }
+
+            logger.LogWarning(
+                ex,
+                "Could not move file {FileName} with file code {FileCode} to folder {FolderId} on {HosterName}. The file exists, so the upload is kept",
+                fileDto.FullFileName,
+                fileCode,
+                folderId,
+                Name
+            );
+        }
     }
 }

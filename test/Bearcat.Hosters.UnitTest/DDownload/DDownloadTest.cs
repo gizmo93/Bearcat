@@ -151,6 +151,130 @@ public class DDownloadTest
     }
 
     [Test]
+    public async Task UploadFileAsync_FolderMoveFailsButFileExists_KeepsUploadWithoutRetrying()
+    {
+        // Arrange
+        var filePath = CreateTemporaryFile("upload-content");
+        var fileDto = new FileDto(
+            Id: 21,
+            FullFileName: filePath,
+            UploadId: 121,
+            FolderId: "folder-id"
+        );
+        var config = new DDownloadConfig { ApiKey = "api-key" };
+
+        SetUpUploadReturningFileCode(filePath, "abc123");
+        apiClientMock
+            .Setup(x =>
+                x.SetFileFolderAsync(
+                    "api-key",
+                    "abc123",
+                    "folder-id",
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(
+                new InvalidOperationException(
+                    "XFilesharing file folder update failed: Invalid file code"
+                )
+            );
+        apiClientMock
+            .Setup(x =>
+                x.FilesExistAsync(
+                    "api-key",
+                    It.Is<IReadOnlySet<string>>(fileCodes =>
+                        fileCodes.Count == 1 && fileCodes.Contains("abc123")
+                    ),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new Dictionary<string, XFilesharingFileStatus>
+                {
+                    ["abc123"] = new(Exists: true, DownloadCount: null),
+                }
+            );
+
+        // Act
+        var result = await service.UploadFileAsync(
+            fileDto,
+            config,
+            NullTransferProgress.Instance,
+            CancellationToken.None
+        );
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.FileUrl.ShouldBe("https://ddownload.com/abc123");
+        apiClientMock.Verify(
+            x => x.RequestUploadAsync("api-key", It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task UploadFileAsync_FolderMoveFailsAndFileDoesNotExist_RetriesUploadWithClearMessage()
+    {
+        // Arrange
+        var filePath = CreateTemporaryFile("upload-content");
+        var fileDto = new FileDto(
+            Id: 22,
+            FullFileName: filePath,
+            UploadId: 122,
+            FolderId: "folder-id"
+        );
+        var config = new DDownloadConfig { ApiKey = "api-key" };
+        const string expectedErrorMessage =
+            "The hoster returned file code abc123 for the upload, but the file does not exist on the hoster (XFilesharing file folder update failed: Invalid file code)";
+
+        SetUpUploadReturningFileCode(filePath, "abc123");
+        apiClientMock
+            .Setup(x =>
+                x.SetFileFolderAsync(
+                    "api-key",
+                    "abc123",
+                    "folder-id",
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(
+                new InvalidOperationException(
+                    "XFilesharing file folder update failed: Invalid file code"
+                )
+            );
+        apiClientMock
+            .Setup(x =>
+                x.FilesExistAsync(
+                    "api-key",
+                    It.IsAny<IReadOnlySet<string>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new Dictionary<string, XFilesharingFileStatus>
+                {
+                    ["abc123"] = new(Exists: false, DownloadCount: null),
+                }
+            );
+
+        // Act
+        var result = await service.UploadFileAsync(
+            fileDto,
+            config,
+            NullTransferProgress.Instance,
+            CancellationToken.None
+        );
+
+        // Assert
+        result.IsSuccess.ShouldBeFalse();
+        result.ErrorMessages.ShouldBe(Enumerable.Repeat(expectedErrorMessage, 5).ToList());
+        apiClientMock.Verify(
+            x => x.RequestUploadAsync("api-key", It.IsAny<CancellationToken>()),
+            Times.Exactly(5)
+        );
+    }
+
+    [Test]
     public async Task UploadFileAsync_PremiumOnlyDownload_SetsFilePremiumOnlyProperty()
     {
         // Arrange
@@ -456,6 +580,31 @@ public class DDownloadTest
             new HosterFolderContentStateDto("1", HosterFolderContentState.Empty),
             new HosterFolderContentStateDto("3", HosterFolderContentState.NotEmpty),
         ]);
+    }
+
+    private void SetUpUploadReturningFileCode(string filePath, string fileCode)
+    {
+        apiClientMock
+            .Setup(x => x.RequestUploadAsync("api-key", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RequestUploadResponse
+                {
+                    Status = (int)HttpStatusCode.OK,
+                    UploadUrl = "https://upload.ddownload.test",
+                    SessionId = "session-id",
+                }
+            );
+        apiClientMock
+            .Setup(x =>
+                x.UploadFileAsync(
+                    It.IsAny<Stream>(),
+                    Path.GetFileName(filePath),
+                    "https://upload.ddownload.test",
+                    "session-id",
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new UploadFileResponse { FileCode = fileCode, FileStatus = "OK" });
     }
 
     private string CreateTemporaryFile(string content)
