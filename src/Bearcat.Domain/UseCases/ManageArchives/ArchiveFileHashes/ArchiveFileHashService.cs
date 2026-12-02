@@ -18,6 +18,8 @@ public class ArchiveFileHashService(
     ITransferProgressTracker progressTracker
 )
 {
+    public int MaximumInitialNullByteCount { get; set; } = 1024;
+
     public async Task HashArchiveFilesAsync(
         Archive archive,
         IArchiver archiver,
@@ -85,6 +87,10 @@ public class ArchiveFileHashService(
                 var nullByteSuffixHash =
                     await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
                         fullFileName: archiveFile.FullFileName,
+                        minimumNullByteCount: Random.Shared.Next(
+                            1,
+                            MaximumInitialNullByteCount + 1
+                        ),
                         addHashIfUnknown: knownArchiveFileHashes.AddIfUnknown,
                         progress: progress,
                         cancellationToken: fileCancellationToken

@@ -36,6 +36,7 @@ public class Md5FileHashTest
         // Act
         var result = await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
             fullFileName: filePath,
+            minimumNullByteCount: 1,
             addHashIfUnknown: _ => true,
             progress: NullTransferProgress.Instance,
             cancellationToken: CancellationToken.None
@@ -60,6 +61,7 @@ public class Md5FileHashTest
         // Act
         var result = await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
             fullFileName: filePath,
+            minimumNullByteCount: 1,
             addHashIfUnknown: knownHashes.Add,
             progress: NullTransferProgress.Instance,
             cancellationToken: CancellationToken.None
@@ -69,6 +71,30 @@ public class Md5FileHashTest
         result.NullByteCount.ShouldBe(3);
         result.Md5Hash.ShouldBe(expectedHash);
         knownHashes.ShouldContain(expectedHash);
+    }
+
+    [Test]
+    public async Task ComputeHashWithShortestUnknownNullByteSuffixAsync_MinimumSuffixHashKnown_AppendsOneMoreThanMinimum()
+    {
+        // Arrange
+        var knownHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ComputeMd5HexOfContentWithNullBytes(nullByteCount: 5),
+        };
+        var expectedHash = ComputeMd5HexOfContentWithNullBytes(nullByteCount: 6);
+
+        // Act
+        var result = await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
+            fullFileName: filePath,
+            minimumNullByteCount: 5,
+            addHashIfUnknown: knownHashes.Add,
+            progress: NullTransferProgress.Instance,
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        result.NullByteCount.ShouldBe(6);
+        result.Md5Hash.ShouldBe(expectedHash);
     }
 
     [Test]
@@ -83,6 +109,7 @@ public class Md5FileHashTest
         // Act
         await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
             fullFileName: filePath,
+            minimumNullByteCount: 1,
             addHashIfUnknown: knownHashes.Add,
             progress: NullTransferProgress.Instance,
             cancellationToken: CancellationToken.None
@@ -106,6 +133,7 @@ public class Md5FileHashTest
         // Act
         await Md5FileHash.ComputeHashWithShortestUnknownNullByteSuffixAsync(
             fullFileName: filePath,
+            minimumNullByteCount: 1,
             addHashIfUnknown: knownHashes.Add,
             progress: progress,
             cancellationToken: CancellationToken.None

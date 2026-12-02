@@ -137,7 +137,10 @@ public class ArchiveCreationServiceStorageFolderTest(DatabaseProvider databasePr
             Mock.Of<ILogger<ArchiveFileHashService>>(),
             configurationProvider,
             progressTracker
-        );
+        )
+        {
+            MaximumInitialNullByteCount = 1,
+        };
 
         return new ArchiveCreationService(
             repository,

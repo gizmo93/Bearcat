@@ -36,6 +36,7 @@ public static class Md5FileHash
 
     public static async Task<NullByteSuffixHash> ComputeHashWithShortestUnknownNullByteSuffixAsync(
         string fullFileName,
+        int minimumNullByteCount,
         Func<string, bool> addHashIfUnknown,
         ITransferProgress progress,
         CancellationToken cancellationToken
@@ -50,16 +51,17 @@ public static class Md5FileHash
             cancellationToken: cancellationToken
         );
 
+        incrementalHash.AppendData(new byte[minimumNullByteCount]);
+        var nullByteCount = minimumNullByteCount;
+        var hash = Convert.ToHexString(incrementalHash.GetCurrentHash());
         byte[] nullByte = [0];
-        var nullByteCount = 0;
-        string hash;
 
-        do
+        while (!addHashIfUnknown(hash))
         {
             incrementalHash.AppendData(nullByte);
             nullByteCount++;
             hash = Convert.ToHexString(incrementalHash.GetCurrentHash());
-        } while (!addHashIfUnknown(hash));
+        }
 
         return new NullByteSuffixHash(NullByteCount: nullByteCount, Md5Hash: hash);
     }

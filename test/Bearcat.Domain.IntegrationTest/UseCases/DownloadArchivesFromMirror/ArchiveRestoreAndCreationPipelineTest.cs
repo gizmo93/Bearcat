@@ -183,7 +183,10 @@ public class ArchiveRestoreAndCreationPipelineTest(DatabaseProvider databaseProv
             NullLogger<ArchiveFileHashService>.Instance,
             configurationProvider,
             progressTracker
-        );
+        )
+        {
+            MaximumInitialNullByteCount = 1,
+        };
 
         return new ArchiveCreationService(
             repository,

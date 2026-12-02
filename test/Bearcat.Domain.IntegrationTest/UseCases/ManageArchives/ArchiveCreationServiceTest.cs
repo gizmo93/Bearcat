@@ -120,7 +120,10 @@ public class ArchiveCreationServiceTest(DatabaseProvider databaseProvider)
             Mock.Of<ILogger<ArchiveFileHashService>>(),
             configurationProviderMock.Object,
             progressTracker
-        );
+        )
+        {
+            MaximumInitialNullByteCount = 1,
+        };
 
         var localArchiveSizeLimitService = new LocalArchiveSizeLimitService(
             new ArchiveCleanupRepository(DbContext),
