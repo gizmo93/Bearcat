@@ -12,11 +12,15 @@ Click **Select all on page** to select every release on the current page. If you
 the bar then offers an option to select every result (for example, **Select all 120 hits**). Click it to select
 all matching releases across every page. Without an active filter, that includes all releases.
 
+![bulk-actions-select-all-hits.png](images/bulk-actions-select-all-hits.png)
+
 While this selection is active, the bar shows something like **All 120 hits**. Changing the search, deselecting a
 single release, or clicking **Deselect all** ends this selection. Moving to another page keeps it active.
 
 When all hits are selected, only **Add link crypter** and **Add image hoster** (under **Change**) and **Post queue**
 remain available.
+
+![bulk-actions-all-hits-selected.png](images/bulk-actions-all-hits-selected.png)
 
 ## Change
 
@@ -27,6 +31,8 @@ Click **Change** to update the selected releases:
 - **Add link crypter**: adds an additional link crypter to the releases (see [Add link crypter](#add-link-crypter)).
 - **Add image hoster**: adds an additional image hoster to the releases (see [Add image hoster](#add-image-hoster)).
 
+![bulk-actions-change-menu.png](images/bulk-actions-change-menu.png)
+
 For **Release group** and **Primary language**, just pick the new value in the next step.
 
 ## Add link crypter
@@ -34,6 +40,8 @@ For **Release group** and **Primary language**, just pick the new value in the n
 Use this dialog to add a link crypter to the upload configurations of the selected releases, for example after
 registering a new crypter. Pick the link crypter, set **Create container for** to either **Each release
 separately** or **Release (all hosters as mirrors)**, and set the password and crypter options.
+
+![bulk-actions-add-link-crypter.png](images/bulk-actions-add-link-crypter.png)
 
 There are also two optional settings:
 
@@ -62,6 +70,8 @@ selected releases, for example after registering a new image hoster. Pick the im
 optional name, and choose which images to upload. If you leave the name empty, Bearcat uses the name of the
 registration.
 
+![bulk-actions-add-image-hoster.png](images/bulk-actions-add-image-hoster.png)
+
 Enable **Put affected releases back into the post queue** if you want the updated releases to show up in the post
 queue again (using the rules under [Post queue](#post-queue)).
 
@@ -84,6 +94,8 @@ The dialog shows how many releases will be queued again and how many will be ski
 - **No completed upload**: the release has no completed upload on an active account outside collection slots, so it
   would not show up in the queue anyway.
 
+![bulk-actions-post-queue.png](images/bulk-actions-post-queue.png)
+
 A release only appears in the queue once all pending image uploads and link crypter containers are done (see also
 [When something enters the queue](/post-queue/#when-something-enters-the-queue)).
 
@@ -92,6 +104,8 @@ A release only appears in the queue once all pending image uploads and link cryp
 Open **Release collections** and tick the checkboxes of the collections you want to edit. Selection in the bottom
 bar works the same way as for releases, including selecting all search hits. While all hits are selected,
 **Delete** is not available.
+
+![bulk-actions-release-collections.png](images/bulk-actions-release-collections.png)
 
 ### Add link crypter
 

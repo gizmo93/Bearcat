@@ -12,12 +12,16 @@ Mit **Alle auf der Seite auswählen** markierst du alle Releases der aktuellen S
 als auf eine Seite passen, erscheint danach zum Beispiel **Alle 120 Treffer auswählen**. Ein Klick darauf wählt
 alle Treffer deiner aktuellen Suche über sämtliche Seiten aus. Ohne aktiven Filter sind das alle Releases.
 
+![bulk-actions-select-all-hits.png](../images/bulk-actions-select-all-hits.png)
+
 Solange diese Auswahl aktiv ist, zeigt die Leiste etwa **Alle 120 Treffer** an. Wenn du die Suche änderst, ein
 einzelnes Release abwählst oder auf **Auswahl aufheben** klickst, wird diese Auswahl aufgehoben. Beim Blättern auf
 eine andere Seite bleibt sie bestehen.
 
 Sind alle Treffer ausgewählt, stehen nur noch **Linkcrypter hinzufügen** und **Bildhoster hinzufügen** (unter
 **Ändern**) sowie **Postwarteschlange** zur Verfügung.
+
+![bulk-actions-all-hits-selected.png](../images/bulk-actions-all-hits-selected.png)
 
 ## Ändern
 
@@ -30,6 +34,8 @@ Sind alle Treffer ausgewählt, stehen nur noch **Linkcrypter hinzufügen** und *
 - **Bildhoster hinzufügen**: fügt den Releases einen zusätzlichen Bildhoster hinzu (siehe
   [Bildhoster hinzufügen](#bildhoster-hinzufügen)).
 
+![bulk-actions-change-menu.png](../images/bulk-actions-change-menu.png)
+
 Bei **Releasegruppe** und **Primärsprache** wählst du im nächsten Schritt direkt den neuen Wert aus.
 
 ## Linkcrypter hinzufügen
@@ -37,6 +43,8 @@ Bei **Releasegruppe** und **Primärsprache** wählst du im nächsten Schritt dir
 Hier fügst du den Uploadkonfigurationen der ausgewählten Releases einen Linkcrypter hinzu, zum Beispiel nachdem du
 einen neuen Crypter registriert hast. Wähle den Linkcrypter, stelle unter **Container erstellen für** entweder
 **Jedes Release einzeln** oder **Release (alle Hoster als Mirrors)** ein und lege Passwort sowie Optionen fest.
+
+![bulk-actions-add-link-crypter.png](../images/bulk-actions-add-link-crypter.png)
 
 Zusätzlich gibt es zwei optionale Einstellungen:
 
@@ -69,6 +77,8 @@ Hier fügst du den ausgewählten Releases eine
 Bildhoster registriert hast. Wähle die Bildhosterregistrierung, vergib bei Bedarf einen Namen und lege fest, welche
 Bilder hochgeladen werden sollen. Lässt du den Namen leer, verwendet Bearcat den Namen der Registrierung.
 
+![bulk-actions-add-image-hoster.png](../images/bulk-actions-add-image-hoster.png)
+
 Aktiviere **Betroffene Releases wieder in die Postwarteschlange stellen**, wenn die angepassten Releases wieder in
 der Postwarteschlange erscheinen sollen (nach denselben Regeln wie unter [Postwarteschlange](#postwarteschlange)).
 
@@ -93,6 +103,8 @@ landen und wie viele übersprungen werden:
 - **Kein abgeschlossener Upload**: Das Release hat ausserhalb von Collectionslots keinen abgeschlossenen Upload auf
   einem aktiven Konto und würde deshalb gar nicht in der Warteschlange erscheinen.
 
+![bulk-actions-post-queue.png](../images/bulk-actions-post-queue.png)
+
 Ein Release erscheint in der Warteschlange erst, wenn alle ausstehenden Bilduploads und Linkcryptercontainer fertig
 sind (siehe auch [Wann etwas in die Warteschlange kommt](/de/post-queue/#wann-etwas-in-die-warteschlange-kommt)).
 
@@ -101,6 +113,8 @@ sind (siehe auch [Wann etwas in die Warteschlange kommt](/de/post-queue/#wann-et
 Öffne **Releasecollections** und setze die Häkchen bei den Collections, die du bearbeiten willst. Die Leiste unten
 funktioniert bei der Auswahl genauso wie bei den Releases, inklusive der Auswahl aller Suchtreffer. Solange alle
 Treffer ausgewählt sind, steht **Löschen** nicht zur Verfügung.
+
+![bulk-actions-release-collections.png](../images/bulk-actions-release-collections.png)
 
 ### Linkcrypter hinzufügen
 
