@@ -451,6 +451,7 @@
   <data name="SelectImageHosterRequired" xml:space="preserve"><value>Du musst einen Bildhoster auswählen.</value></data>
   <data name="SelectLinkCrypter" xml:space="preserve"><value>Linkcrypter auswählen</value></data>
   <data name="SelectLinkCrypterRequired" xml:space="preserve"><value>Du musst einen Linkcrypter auswählen.</value></data>
+  <data name="LinkCrypterRegistrationAlreadyUsed" xml:space="preserve"><value>Diese Uploadkonfiguration verwendet diesen Linkcrypter bereits. Jeder Linkcrypter kann einmal für den Collectioncontainer und einmal für Releasecontainer verwendet werden.</value></data>
   <data name="SelectNfoDatabase" xml:space="preserve"><value>NFO-Datenbank auswählen</value></data>
   <data name="SelectNfoDatabaseRequired" xml:space="preserve"><value>Du musst eine NFO-Datenbank auswählen.</value></data>
   <data name="SelectReleaseFolder" xml:space="preserve"><value>Releaseordner auswählen</value></data>
@@ -995,6 +996,52 @@
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Zeigt das Banner für fehlende Einrichtungsschritte und die optionalen nächsten Schritte auf der Aktivitätsseite. Ausblenden auf der Aktivitätsseite schaltet das aus.</value></data>
   <data name="PostQueueWorkflowTitle" xml:space="preserve"><value>Posten</value></data>
   <data name="PostQueueProgress" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="PostQueueRequeue" xml:space="preserve"><value>Wieder in die Postwarteschlange stellen</value></data>
+  <data name="PostQueueRequeueDescription" xml:space="preserve"><value>Bereits als gepostet markierte Releases erscheinen wieder in der Postwarteschlange.</value></data>
+  <data name="ReleaseBulkActionScopeSelectedReleases" xml:space="preserve"><value>Gilt für {0} ausgewählte(s) Release(s).</value></data>
+  <data name="BulkActionScopeAllSearchHits" xml:space="preserve"><value>Gilt für alle {0} Treffer der aktuellen Suche.</value></data>
+  <data name="ReleaseBulkActionScopeAllReleases" xml:space="preserve"><value>Kein Filter aktiv. Gilt für alle {0} Releases.</value></data>
+  <data name="PostQueueRequeueCount" xml:space="preserve"><value>Wieder in die Postwarteschlange</value></data>
+  <data name="PostQueueRequeueSkippedNeverPosted" xml:space="preserve"><value>Übersprungen, nie als gepostet markiert</value></data>
+  <data name="PostQueueRequeueSkippedWithoutCompletedUpload" xml:space="preserve"><value>Übersprungen, kein abgeschlossener Upload</value></data>
+  <data name="PostQueueRequeuedReleases" xml:space="preserve"><value>{0} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseLinkCrypterAdditionDescription" xml:space="preserve"><value>Fügt den Uploadkonfigurationen der Releases einen Linkcrypter hinzu. Container für bereits abgeschlossene Uploads werden im Hintergrund erstellt.</value></data>
+  <data name="ReleaseLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Nur Uploadkonfigurationen des Hosters</value></data>
+  <data name="LinkCrypterAdditionAllHosters" xml:space="preserve"><value>Alle Hoster</value></data>
+  <data name="ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Releasetemplates werden nicht geändert. Füge den Linkcrypter dort von Hand hinzu, damit neue Releases ihn auch erhalten.</value></data>
+  <data name="ReleaseBulkActionRequeueAffectedReleases" xml:space="preserve"><value>Betroffene Releases wieder in die Postwarteschlange stellen</value></data>
+  <data name="LinkCrypterAdditionSelectLinkCrypterForPreview" xml:space="preserve"><value>Wähle einen Linkcrypter, um zu sehen, was sich ändert.</value></data>
+  <data name="ReleaseLinkCrypterAdditionReleaseCount" xml:space="preserve"><value>Releases, die den Linkcrypter erhalten</value></data>
+  <data name="ReleaseLinkCrypterAdditionUploadConfigCount" xml:space="preserve"><value>Uploadkonfigurationen, die den Linkcrypter erhalten</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedVideo" xml:space="preserve"><value>Übersprungen, Videoupload</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedCollectionSlot" xml:space="preserve"><value>Übersprungen, Uploadslot einer Collection</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Übersprungen, Linkcrypter bereits vorhanden</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedDifferentSettings" xml:space="preserve"><value>Übersprungen, Linkcrypter für alle Hoster bereits mit anderen Einstellungen verwendet</value></data>
+  <data name="ReleaseLinkCrypterAdditionApplied" xml:space="preserve"><value>Linkcrypter zu {0} Uploadkonfiguration(en) hinzugefügt. {1} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseImageHosterAdditionDescription" xml:space="preserve"><value>Fügt den Releases eine Bilduploadkonfiguration hinzu. Die Bilder werden im Hintergrund hochgeladen.</value></data>
+  <data name="ReleaseImageHosterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Releasetemplates werden nicht geändert. Füge den Bildhoster dort von Hand hinzu, damit neue Releases ihn auch erhalten.</value></data>
+  <data name="ImageHosterAdditionSelectImageHosterForPreview" xml:space="preserve"><value>Wähle eine Bildhosterregistrierung, um zu sehen, was sich ändert.</value></data>
+  <data name="ReleaseImageHosterAdditionReleaseCount" xml:space="preserve"><value>Releases, die den Bildhoster erhalten</value></data>
+  <data name="ImageHosterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Übersprungen, Bildhoster bereits vorhanden</value></data>
+  <data name="ReleaseImageHosterAdditionApplied" xml:space="preserve"><value>Bildhoster zu {0} Release(s) hinzugefügt. {1} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseCollectionBulkActionScopeSelectedReleaseCollections" xml:space="preserve"><value>Gilt für {0} ausgewählte Releasecollection(s).</value></data>
+  <data name="ReleaseCollectionBulkActionScopeAllReleaseCollections" xml:space="preserve"><value>Kein Filter aktiv. Gilt für alle {0} Releasecollections.</value></data>
+  <data name="ReleaseCollectionBulkActionRequeueAffectedReleaseCollections" xml:space="preserve"><value>Betroffene Releasecollections wieder in die Postwarteschlange stellen</value></data>
+  <data name="ReleaseCollectionPostQueueRequeueDescription" xml:space="preserve"><value>Bereits als gepostet markierte Releasecollections erscheinen wieder in der Postwarteschlange.</value></data>
+  <data name="PostQueueRequeuedReleaseCollections" xml:space="preserve"><value>{0} Releasecollection(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionDescription" xml:space="preserve"><value>Fügt den Uploadslots der Releasecollections einen Linkcrypter hinzu. Container für bereits abgeschlossene Uploads werden im Hintergrund erstellt.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Nur Uploadslots mit Hoster</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionUploadSlotSettingsHint" xml:space="preserve"><value>Der Linkcrypter wird allen Uploadkonfigurationen des Uploadslots hinzugefügt. Releases, die später zur Releasecollection hinzukommen, erhalten ihn über ihren Uploadslot.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionReleaseCollectionCount" xml:space="preserve"><value>Releasecollections, die den Linkcrypter erhalten</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionUploadSlotCount" xml:space="preserve"><value>Uploadslots, die den Linkcrypter erhalten</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Übersprungene Uploadslots, Linkcrypter bereits vorhanden</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionSkippedVideo" xml:space="preserve"><value>Übersprungene Uploadkonfigurationen, Videoupload</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionApplied" xml:space="preserve"><value>Linkcrypter zu {0} Uploadslot(s) hinzugefügt. {1} Releasecollection(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionDescription" xml:space="preserve"><value>Fügt den Releasecollections eine Bilduploadkonfiguration für das Cover hinzu. Das Cover wird im Hintergrund hochgeladen.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Releasetemplates werden nicht geändert. Füge den Bildhoster dort von Hand bei den Bilduploadkonfigurationen für Releasecollections hinzu, damit neue Releasecollections ihn auch erhalten.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionReleaseCollectionCount" xml:space="preserve"><value>Releasecollections, die den Bildhoster erhalten</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionApplied" xml:space="preserve"><value>Bildhoster zu {0} Releasecollection(s) hinzugefügt. {1} Releasecollection(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="NoImageHosterRegistrationsFound" xml:space="preserve"><value>Keine Bildhosterregistrierungen gefunden</value></data>
   <data name="Skip" xml:space="preserve"><value>Überspringen</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Erledigt &amp; weiter</value></data>
   <data name="LeaveWorkflow" xml:space="preserve"><value>Verlassen</value></data>
@@ -1812,6 +1859,9 @@
   <data name="NoReleasesMatchHint" xml:space="preserve"><value>Entferne einen Filter oder suche nach einem kürzeren Teil des Namens.</value></data>
   <data name="SelectedCount" xml:space="preserve"><value>{0} ausgewählt</value></data>
   <data name="SelectAllOnPage" xml:space="preserve"><value>Alle auf der Seite auswählen</value></data>
+  <data name="SelectAllSearchHits" xml:space="preserve"><value>Alle {0} Treffer auswählen</value></data>
+  <data name="AllSearchHitsSelectedCount" xml:space="preserve"><value>Alle {0} Treffer</value></data>
+  <data name="Change" xml:space="preserve"><value>Ändern</value></data>
   <data name="SelectRelease" xml:space="preserve"><value>{0} auswählen</value></data>
   <data name="CopyReleaseName" xml:space="preserve"><value>Releasenamen kopieren</value></data>
   <data name="QuickLook" xml:space="preserve"><value>Schnellansicht</value></data>

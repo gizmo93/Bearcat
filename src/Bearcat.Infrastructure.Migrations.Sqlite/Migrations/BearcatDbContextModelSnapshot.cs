@@ -2800,6 +2800,16 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
 
                     b.HasIndex("UploadConfigId");
 
+                    b.HasIndex(new[] { "UploadConfigId", "LinkCrypterRegistrationId" }, "IX_UploadConfigLinkCrypters_CollectionRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UploadConfigLinkCrypters_CollectionRegistration")
+                        .HasFilter("\"ContainerScope\" = 2");
+
+                    b.HasIndex(new[] { "UploadConfigId", "LinkCrypterRegistrationId" }, "IX_UploadConfigLinkCrypters_NonCollectionRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UploadConfigLinkCrypters_NonCollectionRegistration")
+                        .HasFilter("\"ContainerScope\" <> 2");
+
                     b.ToTable("UploadConfigLinkCrypters");
                 });
 
@@ -2836,6 +2846,16 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.HasIndex("LinkCrypterRegistrationId");
 
                     b.HasIndex("UploadConfigTemplateId");
+
+                    b.HasIndex(new[] { "UploadConfigTemplateId", "LinkCrypterRegistrationId" }, "IX_UploadConfigLinkCrypterTemplates_CollectionRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UploadConfigLinkCrypterTemplates_CollectionRegistration")
+                        .HasFilter("\"ContainerScope\" = 2");
+
+                    b.HasIndex(new[] { "UploadConfigTemplateId", "LinkCrypterRegistrationId" }, "IX_UploadConfigLinkCrypterTemplates_NonCollectionRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UploadConfigLinkCrypterTemplates_NonCollectionRegistration")
+                        .HasFilter("\"ContainerScope\" <> 2");
 
                     b.ToTable("UploadConfigLinkCrypterTemplates");
                 });

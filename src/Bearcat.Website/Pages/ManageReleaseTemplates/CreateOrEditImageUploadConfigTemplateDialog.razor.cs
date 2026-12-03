@@ -1,8 +1,8 @@
 using Bearcat.Domain.UseCases.ManageImageUploadConfigs.Repositories;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.ImageUploadConfigTemplates;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.ImageUploadConfigSettings;
 using BlazorBlueprint.Components;
-using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -13,7 +13,7 @@ public partial class CreateOrEditImageUploadConfigTemplateDialog(
 ) : ComponentBase
 {
     [Parameter]
-    public ImageUploadConfigTemplateFormModel FormModel { get; set; } = null!;
+    public ImageUploadConfigSettingsFormModel FormModel { get; set; } = null!;
 
     [Parameter]
     public int ReleaseTemplateId { get; set; }
@@ -30,12 +30,6 @@ public partial class CreateOrEditImageUploadConfigTemplateDialog(
     private bool isInitialized;
 
     private bool IsEdit => ImageUploadConfigTemplateId is not null;
-
-    private IReadOnlyList<SelectOption<int?>> ImageHosterRegistrationOptions =>
-        imageHosterRegistrationOptions
-            .OrderBy(kvp => kvp.Value)
-            .Select(kvp => new SelectOption<int?>(kvp.Key, kvp.Value))
-            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -91,11 +85,7 @@ public partial class CreateOrEditImageUploadConfigTemplateDialog(
             );
         }
 
-        if (
-            !FormModel.UploadCover
-            && !FormModel.UploadScreenshots
-            && !FormModel.UploadScreenshotGrid
-        )
+        if (!FormModel.HasUploadContent)
         {
             messageStore.Add(() => FormModel.UploadCover, L["ImageUploadContentRequired"]);
         }

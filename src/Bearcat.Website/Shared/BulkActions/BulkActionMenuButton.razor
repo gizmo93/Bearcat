@@ -1,0 +1,57 @@
+<BbPopover Open="@isOpen" OpenChanged="HandleOpenChanged">
+    <BbPopoverTrigger>
+        <BbButton Variant="ButtonVariant.Ghost"
+                  Size="ButtonSize.Small"
+                  Class="shrink-0"
+                  AriaLabel="@Label"
+                  title="@Label"
+                  OnClick="HandleTriggerClick">
+            <LucideIcon Name="@Icon" class="h-4 w-4" />
+            <span class="hidden sm:inline">@Label</span>
+        </BbButton>
+    </BbPopoverTrigger>
+    <BbPopoverContent Side="PopoverSide.Top"
+                      Align="PopoverAlign.Start"
+                      Offset="8"
+                      Class="bearcat-option-menu"
+                      AutoFocusId="@searchInputId">
+        @if (openedSubmenu is not null)
+        {
+            <div class="flex items-center gap-1 border-b border-border p-1">
+                <BbButton Variant="ButtonVariant.Ghost"
+                          Size="ButtonSize.IconSmall"
+                          Class="shrink-0"
+                          AriaLabel="@L["Back"]"
+                          title="@L["Back"]"
+                          OnClick="ShowTopLevelEntries">
+                    <LucideIcon Name="chevron-left" class="h-4 w-4" />
+                </BbButton>
+                <span class="truncate text-sm font-medium">@openedSubmenu.Text</span>
+            </div>
+        }
+        <BbCommand @key="openedSubmenu?.Text" FilterFunction="MatchesSearchQuery">
+            <BbCommandInput Id="@searchInputId"
+                            Placeholder="@L["FilterOptionsSearchPlaceholder"]"
+                            DisableDebounce="true"
+                            AutoFocus="openedSubmenu is not null" />
+            <BbCommandList>
+                <BbCommandEmpty>@L["NoFilterOptionsFound"]</BbCommandEmpty>
+                <BbCommandGroup>
+                    @for (var entryIndex = 0; entryIndex < VisibleEntries.Count; entryIndex++)
+                    {
+                        var entry = VisibleEntries[entryIndex];
+                        <BbCommandItem Value="@entryIndex.ToString(CultureInfo.InvariantCulture)"
+                                       SearchText="@entry.Text"
+                                       OnSelect="@(() => SelectAsync(entry))">
+                            <span class="truncate">@entry.Text</span>
+                            @if (entry.Options is not null)
+                            {
+                                <LucideIcon Name="chevron-right" class="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+                            }
+                        </BbCommandItem>
+                    }
+                </BbCommandGroup>
+            </BbCommandList>
+        </BbCommand>
+    </BbPopoverContent>
+</BbPopover>

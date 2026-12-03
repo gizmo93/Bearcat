@@ -99,6 +99,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Release types', translations: { de: 'Releasetypen' }, slug: 'release-types' },
 						{ label: 'Release detail page', translations: { de: 'Releasedetailseite' }, slug: 'release-detail-page' },
+						{ label: 'Bulk actions on releases', translations: { de: 'Massenaktionen für Releases' }, slug: 'bulk-release-actions' },
 						{ label: 'Accounts and reuploads', translations: { de: 'Konten und Reuploads' }, slug: 'account-settings' },
 						{ label: 'Account pools', translations: { de: 'Accountpools' }, slug: 'account-pools' },
 						{ label: 'Replace hosters', translations: { de: 'Hoster ersetzen' }, slug: 'replace-hosters' },

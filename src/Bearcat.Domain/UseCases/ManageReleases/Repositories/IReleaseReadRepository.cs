@@ -23,6 +23,11 @@ public interface IReleaseReadRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<int>> GetReleaseIdsOfSearchAsync(
+        ReleaseSearchQuery query,
+        CancellationToken cancellationToken = default
+    );
+
     IReadOnlyList<ArchiverDto> GetArchiverFilterOptions();
 
     Task<ReleaseReadModel?> GetReleaseAsync(

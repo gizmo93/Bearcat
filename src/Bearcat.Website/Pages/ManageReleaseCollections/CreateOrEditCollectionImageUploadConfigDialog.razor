@@ -1,3 +1,4 @@
+@using Bearcat.Website.Shared.ImageUploadConfigSettings
 
 @if (!isInitialized)
 {
@@ -9,17 +10,10 @@
 
     <div class="space-y-6">
         <div class="space-y-4">
-            <BbFormFieldInput TValue="string"
-                              @bind-Value="formModel.Name"
-                              Label="@L["Name"]"
-                              Placeholder="@L["NameImageUploadConfigPlaceholder"]" />
-
-            <BbFormFieldSelect TValue="int?"
-                               @bind-Value="formModel.ImageHosterRegistrationId"
-                               Label="@L["ImageHosterRegistration"]"
-                               Placeholder="@L["SelectImageHosterRegistration"]"
-                               Options="ImageHosterRegistrationOptions"
-                               Disabled="@IsEdit" />
+            <ImageUploadConfigSettingsFields FormModel="formModel"
+                                             ImageHosterRegistrationOptions="imageHosterRegistrationOptions"
+                                             IsImageHosterSelectionDisabled="IsEdit"
+                                             ShowUploadContentFields="false" />
         </div>
 
         <div class="flex justify-end gap-2">

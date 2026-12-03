@@ -1,9 +1,8 @@
 using Bearcat.Domain.UseCases.ManageImageUploadConfigs;
 using Bearcat.Domain.UseCases.ManageImageUploadConfigs.Repositories;
-using Bearcat.Website.Pages.ManageImageUploadConfigs;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.ImageUploadConfigSettings;
 using BlazorBlueprint.Components;
-using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -23,17 +22,11 @@ public partial class CreateOrEditCollectionImageUploadConfigDialog(
     public IDialogReference DialogRef { get; set; } = null!;
 
     private bool IsEdit => ImageUploadConfigId.HasValue;
-    private ImageUploadConfigFormModel formModel = null!;
+    private ImageUploadConfigSettingsFormModel formModel = null!;
     private EditContext editContext = null!;
     private ValidationMessageStore messageStore = null!;
     private IReadOnlyDictionary<int, string> imageHosterRegistrationOptions = null!;
     private bool isInitialized;
-
-    private IReadOnlyList<SelectOption<int?>> ImageHosterRegistrationOptions =>
-        imageHosterRegistrationOptions
-            .OrderBy(kvp => kvp.Value)
-            .Select(kvp => new SelectOption<int?>(kvp.Key, kvp.Value))
-            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -90,7 +83,7 @@ public partial class CreateOrEditCollectionImageUploadConfigDialog(
     {
         if (!IsEdit)
         {
-            formModel = new ImageUploadConfigFormModel();
+            formModel = new ImageUploadConfigSettingsFormModel();
             return;
         }
 
@@ -99,7 +92,7 @@ public partial class CreateOrEditCollectionImageUploadConfigDialog(
                 repository.GetReadModelByIdAsync(ImageUploadConfigId!.Value)
         );
 
-        formModel = new ImageUploadConfigFormModel
+        formModel = new ImageUploadConfigSettingsFormModel
         {
             Name = config.Name,
             ImageHosterRegistrationId = config.ImageHosterRegistrationId,

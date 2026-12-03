@@ -1,7 +1,9 @@
-@if (Selection.Count > 0)
+@using Bearcat.Website.Shared.BulkActions
+
+@if (Selection.HasSelection)
 {
     <div class="bearcat-release-bulk-action-bar">
-        <span class="shrink-0 px-1.5 text-sm font-medium tabular-nums">@L["SelectedCount", Selection.Count]</span>
+        <span class="shrink-0 px-1.5 text-sm font-medium tabular-nums">@SelectionCountText</span>
         @if (!Selection.AreAllSelected(VisibleReleaseCollectionIds))
         {
             <BbButton Variant="ButtonVariant.Ghost"
@@ -14,16 +16,43 @@
                 <span class="hidden sm:inline">@L["SelectAllOnPage"]</span>
             </BbButton>
         }
+        else if (CanSelectAllSearchHits)
+        {
+            <BbButton Variant="ButtonVariant.Ghost"
+                      Size="ButtonSize.Small"
+                      Class="shrink-0"
+                      AriaLabel="@L["SelectAllSearchHits", TotalCount]"
+                      title="@L["SelectAllSearchHits", TotalCount]"
+                      OnClick="SelectAllSearchHitsAsync">
+                <LucideIcon Name="list-checks" class="h-4 w-4" />
+                <span class="hidden sm:inline">@L["SelectAllSearchHits", TotalCount]</span>
+            </BbButton>
+        }
         <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+        <BulkActionMenuButton Label="@L["Change"]"
+                              Icon="pencil"
+                              Entries="ChangeMenuEntries" />
         <BbButton Variant="ButtonVariant.Ghost"
                   Size="ButtonSize.Small"
-                  Class="shrink-0 text-destructive hover:text-destructive"
-                  AriaLabel="@L["DeleteSelectedReleaseCollections"]"
-                  title="@L["DeleteSelectedReleaseCollections"]"
-                  OnClick="DeleteSelectedReleaseCollectionsAsync">
-            <LucideIcon Name="trash-2" class="h-4 w-4" />
-            <span class="hidden sm:inline">@L["Delete"]</span>
+                  Class="shrink-0"
+                  AriaLabel="@L["PostQueueRequeue"]"
+                  title="@L["PostQueueRequeue"]"
+                  OnClick="RequeueInPostQueueAsync">
+            <LucideIcon Name="list-restart" class="h-4 w-4" />
+            <span class="hidden sm:inline">@L["PostQueue"]</span>
         </BbButton>
+        @if (!Selection.AreAllSearchHitsSelected)
+        {
+            <BbButton Variant="ButtonVariant.Ghost"
+                      Size="ButtonSize.Small"
+                      Class="shrink-0 text-destructive hover:text-destructive"
+                      AriaLabel="@L["DeleteSelectedReleaseCollections"]"
+                      title="@L["DeleteSelectedReleaseCollections"]"
+                      OnClick="DeleteSelectedReleaseCollectionsAsync">
+                <LucideIcon Name="trash-2" class="h-4 w-4" />
+                <span class="hidden sm:inline">@L["Delete"]</span>
+            </BbButton>
+        }
         <BbButton Variant="ButtonVariant.Ghost"
                   Size="ButtonSize.IconSmall"
                   Class="shrink-0"

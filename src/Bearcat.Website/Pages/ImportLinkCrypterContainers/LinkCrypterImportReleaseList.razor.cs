@@ -8,6 +8,7 @@ using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.BulkActions;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
@@ -67,14 +68,25 @@ public partial class LinkCrypterImportReleaseList(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count();
 
-    private IReadOnlyList<SelectOption<int>> ReleaseTemplateOptions =>
+    private IReadOnlyList<BulkActionMenuEntry> ReleaseTemplateMenuEntries =>
         [
-            new(Detail.ReleaseTemplateId, Detail.ReleaseTemplateName),
-            new(Detail.SeriesReleaseTemplateId!.Value, Detail.SeriesReleaseTemplateName!),
+            CreateReleaseTemplateMenuEntry(Detail.ReleaseTemplateId, Detail.ReleaseTemplateName),
+            CreateReleaseTemplateMenuEntry(
+                Detail.SeriesReleaseTemplateId!.Value,
+                Detail.SeriesReleaseTemplateName!
+            ),
         ];
 
-    private IReadOnlyList<SelectOption<string>> PrimaryLanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["NotSet"]);
+    private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
+        PrimaryLanguageSelectOptions
+            .Create(L["NotSet"])
+            .Select(option =>
+                BulkActionMenuEntry.CreateAction(
+                    option.Text,
+                    EventCallback.Factory.Create(this, () => SetPrimaryLanguageAsync(option.Value))
+                )
+            )
+            .ToList();
 
     private int CurrentPage => pageIndex + 1;
     private int TotalPages => Math.Max(1, (int)Math.Ceiling((double)totalCount / PageSize));
@@ -215,6 +227,17 @@ public partial class LinkCrypterImportReleaseList(
         }
 
         await OnReleasesChanged.InvokeAsync();
+    }
+
+    private BulkActionMenuEntry CreateReleaseTemplateMenuEntry(
+        int releaseTemplateId,
+        string releaseTemplateName
+    )
+    {
+        return BulkActionMenuEntry.CreateAction(
+            releaseTemplateName,
+            EventCallback.Factory.Create(this, () => StartSettingReleaseTemplate(releaseTemplateId))
+        );
     }
 
     private void StartSettingReleaseTemplate(int releaseTemplateId)

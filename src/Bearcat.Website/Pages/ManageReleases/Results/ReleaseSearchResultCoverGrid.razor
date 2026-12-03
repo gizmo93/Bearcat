@@ -23,7 +23,7 @@
                                           Release="release"
                                           SearchTerm="@SearchTerm"
                                           IsSelected="Selection.IsSelected(release.ReleaseId)"
-                                          IsSelectionActive="Selection.Count > 0"
+                                          IsSelectionActive="Selection.HasSelection"
                                           IsKeyboardFocused="release.ReleaseId == FocusedReleaseId"
                                           OnSelectionToggled="@(extendRange => ToggleReleaseAsync(release.ReleaseId, extendRange))"
                                           OnQuickLook="@(() => OnQuickLook.InvokeAsync(release))" />

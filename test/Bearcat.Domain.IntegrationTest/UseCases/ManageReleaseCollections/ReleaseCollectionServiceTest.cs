@@ -578,6 +578,84 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task AssignFromTemplateAsync_UploadConfigHasReleaseAndCollectionLinkCrypterOfSameRegistration_KeepsReleaseLinkCrypter()
+    {
+        // Arrange
+        var seed = await AddReleaseCollectionWithUploadSlotAsync("collection-secret");
+        var releaseTemplate = new ReleaseTemplate
+        {
+            ReleaseGroupId = seed.ReleaseGroupId,
+            ReleaseCollectionDetectionMode = ReleaseCollectionDetectionMode.SeriesEpisodePattern,
+            UploadConfigTemplates =
+            [
+                new UploadConfigTemplate
+                {
+                    UploadSource = UploadSource.ArchiveFiles,
+                    CollectionUploadSlotKey = "rapidgator",
+                },
+            ],
+        };
+        var release = new Release
+        {
+            Name = "Hostage.S01E02.German.AC3.DL.1080p.Web.x265-FuN.mkv",
+            UploadConfigs =
+            [
+                new UploadConfig
+                {
+                    UploadSource = UploadSource.ArchiveFiles,
+                    LinkCrypters =
+                    [
+                        new UploadConfigLinkCrypter
+                        {
+                            LinkCrypterRegistrationId = seed.LinkCrypterRegistrationId,
+                            ContainerScope = LinkCrypterContainerScope.Release,
+                            Password = "release-secret",
+                            LinkCrypterContainers = [],
+                        },
+                        new UploadConfigLinkCrypter
+                        {
+                            LinkCrypterRegistrationId = seed.LinkCrypterRegistrationId,
+                            ContainerScope = LinkCrypterContainerScope.ReleaseCollection,
+                            Password = "template-secret",
+                            LinkCrypterContainers = [],
+                        },
+                    ],
+                },
+            ],
+        };
+        var assignmentService = new ReleaseCollectionAssignmentService(
+            repository,
+            CreateTimeProvider()
+        );
+
+        // Act
+        await assignmentService.AssignFromTemplateAsync(
+            release,
+            releaseTemplate,
+            [
+                new ReleaseUploadConfigMatch(
+                    releaseTemplate.UploadConfigTemplates.Single(),
+                    release.UploadConfigs.Single()
+                ),
+            ],
+            CancellationToken.None
+        );
+
+        // Assert
+        var linkCrypters = release.UploadConfigs.Single().LinkCrypters;
+
+        linkCrypters.Count.ShouldBe(2);
+        linkCrypters
+            .Single(linkCrypter => linkCrypter.ContainerScope == LinkCrypterContainerScope.Release)
+            .Password.ShouldBe("release-secret");
+        linkCrypters
+            .Single(linkCrypter =>
+                linkCrypter.ContainerScope == LinkCrypterContainerScope.ReleaseCollection
+            )
+            .Password.ShouldBe("collection-secret");
+    }
+
+    [Test]
     public async Task AddReleaseAsync_CollectionHasSlots_CreatesUploadConfigsForNewRelease()
     {
         // Arrange

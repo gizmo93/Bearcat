@@ -1,0 +1,43 @@
+<BbFormFieldSelect TValue="int?"
+                   @bind-Value="FormModel.LinkCrypterRegistrationId"
+                   @bind-Value:after="ApplyLinkCrypterRegistrationChangeAsync"
+                   Label="@L["LinkCrypter"]"
+                   Placeholder="@L["SelectLinkCrypter"]"
+                   Disabled="IsLinkCrypterSelectionDisabled"
+                   Options="LinkCrypterSelectOptions" />
+
+@if (ShowContainerScopeField)
+{
+    <BbFormFieldSelect TValue="LinkCrypterContainerScope"
+                       @bind-Value="FormModel.ContainerScope"
+                       @bind-Value:after="NotifySettingsChangedAsync"
+                       Label="@L["ContainerScope"]"
+                       Options="ContainerScopeSelectOptions" />
+}
+
+<BbFormFieldInput TValue="string"
+                  @bind-Value="FormModel.Password"
+                  @bind-Value:after="NotifySettingsChangedAsync"
+                  Label="@L["ContainerPassword"]"
+                  Placeholder="@L["ContainerPasswordPlaceholder"]" />
+
+@if (SelectedLinkCrypterOption?.SupportsCaptcha is true)
+{
+    <BbFormFieldSwitch @bind-Checked="FormModel.EnableCaptcha"
+                       @bind-Checked:after="NotifySettingsChangedAsync"
+                       Label="@L["Captcha"]" />
+}
+
+@if (SelectedLinkCrypterOption?.SupportsContainerDownload is true)
+{
+    <BbFormFieldSwitch @bind-Checked="FormModel.EnableContainerDownload"
+                       @bind-Checked:after="NotifySettingsChangedAsync"
+                       Label="@L["ContainerDownload"]" />
+}
+
+@if (SelectedLinkCrypterOption?.SupportsClickAndLoad is true)
+{
+    <BbFormFieldSwitch @bind-Checked="FormModel.EnableClickAndLoad"
+                       @bind-Checked:after="NotifySettingsChangedAsync"
+                       Label="@L["ClickAndLoad"]" />
+}

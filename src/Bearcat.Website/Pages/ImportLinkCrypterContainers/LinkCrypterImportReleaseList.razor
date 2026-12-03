@@ -1,5 +1,5 @@
 @using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Preview
-@using Bearcat.Website.Pages.ManageReleases.Results
+@using Bearcat.Website.Shared.BulkActions
 
 @{
     RenderFragment<LinkCrypterImportMirror> mirrorSummary = mirror =>
@@ -71,17 +71,13 @@
                 {
                     @if (Detail.SeriesReleaseTemplateId is not null)
                     {
-                        <ReleaseBulkActionMenuButton TValue="int"
-                                                     Label="@L["SetReleaseTemplateForReleases", SelectedReleaseCount]"
-                                                     Icon="layout-template"
-                                                     Options="ReleaseTemplateOptions"
-                                                     OnSelect="StartSettingReleaseTemplate" />
+                        <BulkActionMenuButton Label="@L["SetReleaseTemplateForReleases", SelectedReleaseCount]"
+                                              Icon="layout-template"
+                                              Entries="ReleaseTemplateMenuEntries" />
                     }
-                    <ReleaseBulkActionMenuButton TValue="string"
-                                                 Label="@L["SetPrimaryLanguageForReleases", SelectedReleaseCount]"
-                                                 Icon="languages"
-                                                 Options="PrimaryLanguageOptions"
-                                                 OnSelect="SetPrimaryLanguageAsync" />
+                    <BulkActionMenuButton Label="@L["SetPrimaryLanguageForReleases", SelectedReleaseCount]"
+                                          Icon="languages"
+                                          Entries="PrimaryLanguageMenuEntries" />
                 }
             </div>
         }

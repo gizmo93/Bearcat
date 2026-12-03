@@ -8,6 +8,12 @@ using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.RawFiles.Rep
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.ReleaseCreation.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.Scanning.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.VerificationAndExtraction.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.ImageHosterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.LinkCrypterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.PostQueueRequeue.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.Repositories;
 using Bearcat.Domain.UseCases.CompactDatabase.Repositories;
 using Bearcat.Domain.UseCases.Dashboard.Repositories;
 using Bearcat.Domain.UseCases.DetectUnreadableSecrets.Repositories;
@@ -284,6 +290,30 @@ public static class ServiceProviderConfig
             >();
             services.AddScoped<IArchiveConfigWriteRepository, ArchiveConfigWriteRepository>();
             services.AddScoped<IArchivePartSizeChangeRepository, ArchivePartSizeChangeRepository>();
+            services.AddScoped<
+                IReleasePostQueueRequeueRepository,
+                ReleasePostQueueRequeueRepository
+            >();
+            services.AddScoped<
+                IReleaseLinkCrypterAdditionRepository,
+                ReleaseLinkCrypterAdditionRepository
+            >();
+            services.AddScoped<
+                IReleaseImageHosterAdditionRepository,
+                ReleaseImageHosterAdditionRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionPostQueueRequeueRepository,
+                ReleaseCollectionPostQueueRequeueRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionLinkCrypterAdditionRepository,
+                ReleaseCollectionLinkCrypterAdditionRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionImageHosterAdditionRepository,
+                ReleaseCollectionImageHosterAdditionRepository
+            >();
             services.AddScoped<IArchiveReadRepository, ArchiveReadRepository>();
             services.AddScoped<
                 IApplicationConfigurationOverrideReadRepository,

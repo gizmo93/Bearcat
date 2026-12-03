@@ -1,0 +1,67 @@
+@using Bearcat.Website.Shared.ImageUploadConfigSettings
+
+<div class="space-y-6">
+    <p class="text-sm text-muted-foreground">@ScopeDescription</p>
+
+    @if (!isInitialized)
+    {
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            <span>@L["Loading"]</span>
+        </div>
+    }
+    else if (imageHosterRegistrationOptions.Count == 0)
+    {
+        <div class="rounded-lg border border-dashed border-border/70 px-4 py-6 text-sm text-muted-foreground">
+            @L["NoImageHosterRegistrationsFound"]
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            <ImageUploadConfigSettingsFields FormModel="formModel"
+                                             ImageHosterRegistrationOptions="imageHosterRegistrationOptions"
+                                             ShowUploadContentFields="ShowUploadContentFields"
+                                             SettingsChanged="ReloadPreviewAsync" />
+
+            @if (!formModel.HasUploadContent)
+            {
+                <p class="text-sm text-destructive">@L["ImageUploadContentRequired"]</p>
+            }
+
+            <p class="text-sm text-muted-foreground">@HintText</p>
+
+            <BbFormFieldSwitch @bind-Checked="requeueAffectedEntries"
+                               Label="@RequeueAffectedEntriesLabel" />
+        </div>
+
+        @if (formModel.ImageHosterRegistrationId is null)
+        {
+            <p class="text-sm text-muted-foreground">@L["ImageHosterAdditionSelectImageHosterForPreview"]</p>
+        }
+        else if (preview is null || isLoadingPreview)
+        {
+            <div class="flex items-center gap-2 text-sm text-muted-foreground">
+                <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+                <span>@L["Loading"]</span>
+            </div>
+        }
+        else
+        {
+            <BulkActionPreviewList Preview="preview" />
+        }
+    }
+
+    <div class="flex justify-end gap-2">
+        <BbButton Variant="ButtonVariant.Outline" Disabled="isExecuting" OnClick="CancelAsync">
+            @L["Cancel"]
+        </BbButton>
+        <BbButton Disabled="!CanExecute" OnClick="ExecuteAsync">
+            @if (isExecuting)
+            {
+                <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            }
+            @L["AddImageHoster"]
+        </BbButton>
+    </div>
+</div>

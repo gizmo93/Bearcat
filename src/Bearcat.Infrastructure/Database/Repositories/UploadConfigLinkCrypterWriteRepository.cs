@@ -30,6 +30,25 @@ public class UploadConfigLinkCrypterWriteRepository(IBearcatWriteDbContext dbWri
             .FirstAsync(cancellationToken);
     }
 
+    public async Task<bool> HasLinkCrypterOfSameScopeKindAsync(
+        int uploadConfigId,
+        int linkCrypterRegistrationId,
+        LinkCrypterContainerScope containerScope,
+        CancellationToken cancellationToken
+    )
+    {
+        var isCollectionScope = containerScope == LinkCrypterContainerScope.ReleaseCollection;
+
+        return await dbWrite.UploadConfigLinkCrypters.AnyAsync(
+            linkCrypter =>
+                linkCrypter.UploadConfigId == uploadConfigId
+                && linkCrypter.LinkCrypterRegistrationId == linkCrypterRegistrationId
+                && (linkCrypter.ContainerScope == LinkCrypterContainerScope.ReleaseCollection)
+                    == isCollectionScope,
+            cancellationToken
+        );
+    }
+
     public void Add(UploadConfigLinkCrypter uploadConfigLinkCrypter)
     {
         dbWrite.UploadConfigLinkCrypters.Add(uploadConfigLinkCrypter);

@@ -106,7 +106,7 @@ public class ImageUploadConfigService(IImageUploadConfigWriteRepository writeRep
         await writeRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<string> ResolveNameAsync(
+    public async Task<string> ResolveNameAsync(
         string? name,
         int imageHosterRegistrationId,
         CancellationToken cancellationToken

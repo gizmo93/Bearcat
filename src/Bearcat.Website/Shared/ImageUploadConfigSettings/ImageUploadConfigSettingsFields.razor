@@ -1,0 +1,33 @@
+<BbFormFieldInput TValue="string"
+                  @bind-Value="FormModel.Name"
+                  @bind-Value:after="NotifySettingsChangedAsync"
+                  Label="@L["Name"]"
+                  Placeholder="@L["NameImageUploadConfigPlaceholder"]" />
+
+<BbFormFieldSelect TValue="int?"
+                   @bind-Value="FormModel.ImageHosterRegistrationId"
+                   @bind-Value:after="NotifySettingsChangedAsync"
+                   Label="@L["ImageHosterRegistration"]"
+                   Placeholder="@L["SelectImageHosterRegistration"]"
+                   Disabled="IsImageHosterSelectionDisabled"
+                   Options="ImageHosterRegistrationSelectOptions" />
+
+@if (ShowUploadContentFields)
+{
+    <div class="space-y-4 rounded-md border border-border/70 p-4">
+        <p class="text-sm font-semibold">@L["ImageUploadContent"]</p>
+
+        <BbFormFieldSwitch @bind-Checked="FormModel.UploadCover"
+                           @bind-Checked:after="NotifySettingsChangedAsync"
+                           Label="@L["UploadCover"]" />
+
+        <BbFormFieldSwitch @bind-Checked="FormModel.UploadScreenshots"
+                           @bind-Checked:after="NotifySettingsChangedAsync"
+                           Label="@L["UploadScreenshots"]" />
+
+        <BbFormFieldSwitch @bind-Checked="FormModel.UploadScreenshotGrid"
+                           @bind-Checked:after="NotifySettingsChangedAsync"
+                           Label="@L["UploadScreenshotGrid"]"
+                           HelperText="@L["UploadScreenshotsHelp"]" />
+    </div>
+}

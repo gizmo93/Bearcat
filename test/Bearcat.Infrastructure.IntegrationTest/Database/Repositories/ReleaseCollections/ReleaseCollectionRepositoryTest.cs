@@ -121,6 +121,43 @@ public class ReleaseCollectionRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetReleaseCollectionIdsOfSearchAsync_FiltersAndPageSize_ReturnsIdsOfAllMatchingCollectionsAcrossPages()
+    {
+        // Arrange
+        var seriesGroup = await AddReleaseGroupAsync("Series");
+        var otherGroup = await AddReleaseGroupAsync("Other");
+
+        var matchingCollections = Enumerable
+            .Range(1, 7)
+            .Select(number =>
+                AddCollection(seriesGroup, $"Match {number:00}", $"match.{number:00}")
+            )
+            .ToList();
+
+        AddCollection(seriesGroup, "Different name", "different.name");
+        AddCollection(otherGroup, "Match other group", "match.other.group");
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetReleaseCollectionIdsOfSearchAsync(
+            new ReleaseCollectionSearchQuery(
+                SearchTerm: "match",
+                ReleaseGroupId: seriesGroup.Id,
+                PageIndex: 0,
+                PageSize: 5
+            ),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.ShouldBe(
+            matchingCollections.Select(collection => collection.Id).ToList(),
+            ignoreOrder: true
+        );
+    }
+
+    [Test]
     public async Task CountByOnlineStateAsync_OnlineStateAndReleaseGroupFilter_CountsCollectionsOfReleaseGroupPerOnlineState()
     {
         // Arrange
