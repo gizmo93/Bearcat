@@ -1,89 +1,97 @@
 ---
 title: "Massenaktionen für Releases"
-description: "Viele Releases auf einmal ändern, erweitern oder wieder in die Postwarteschlange stellen."
+description: "Mehrere Releases auf einmal ändern, Linkcrypter oder Bildhoster hinzufügen oder Releases wieder in die Postwarteschlange stellen."
 ---
 
-Öffne **Releases** und setze die Häkchen bei den Releases, die du ändern willst. Unten auf der Seite erscheint
+Öffne **Releases** und setze die Häkchen bei den Releases, die du bearbeiten willst. Unten auf der Seite erscheint
 eine Leiste mit den Massenaktionen.
 
 ## Alle Treffer auswählen
 
-**Alle auf der Seite auswählen** wählt alle Releases der aktuellen Seite aus. Sind alle ausgewählt und hat
-die Suche mehr Treffer als eine Seite, zeigt die Leiste **Alle N Treffer auswählen**. Ein Klick wählt alle
-Treffer der aktuellen Suche über alle Seiten aus. Ohne Filter sind das alle Releases.
+Mit **Alle auf der Seite auswählen** markierst du alle Releases der aktuellen Seite. Hat deine Suche mehr Treffer,
+als auf eine Seite passen, erscheint danach zum Beispiel **Alle 120 Treffer auswählen**. Ein Klick darauf wählt
+alle Treffer deiner aktuellen Suche über sämtliche Seiten aus. Ohne aktiven Filter sind das alle Releases.
 
-Die Leiste zeigt dann **Alle N Treffer**. Eine geänderte Suche, das Umschalten eines einzelnen Releases oder
-**Auswahl aufheben** beendet diesen Modus. Ein Seitenwechsel behält ihn bei.
+Solange diese Auswahl aktiv ist, zeigt die Leiste etwa **Alle 120 Treffer** an. Wenn du die Suche änderst, ein
+einzelnes Release abwählst oder auf **Auswahl aufheben** klickst, wird diese Auswahl aufgehoben. Beim Blättern auf
+eine andere Seite bleibt sie bestehen.
 
-Mit allen Treffern sind nur **Ändern** mit **Linkcrypter hinzufügen** und **Bildhoster hinzufügen** sowie
-**Postwarteschlange** verfügbar.
+Sind alle Treffer ausgewählt, stehen nur noch **Linkcrypter hinzufügen** und **Bildhoster hinzufügen** (unter
+**Ändern**) sowie **Postwarteschlange** zur Verfügung.
 
 ## Ändern
 
-**Ändern** öffnet eine durchsuchbare Liste:
+Über **Ändern** kannst du die ausgewählten Releases anpassen:
 
-- **Releasegruppe**: verschiebt die ausgewählten Releases in eine andere Releasegruppe.
-- **Primärsprache**: setzt die Primärsprache der ausgewählten Releases.
-- **Linkcrypter hinzufügen**: öffnet einen Dialog, siehe [Linkcrypter hinzufügen](#linkcrypter-hinzufügen).
-  Auch mit allen Treffern verfügbar.
-- **Bildhoster hinzufügen**: öffnet einen Dialog, siehe [Bildhoster hinzufügen](#bildhoster-hinzufügen).
-  Auch mit allen Treffern verfügbar.
+- **Releasegruppe**: verschiebt die Releases in eine andere Releasegruppe.
+- **Primärsprache**: setzt die Primärsprache der Releases.
+- **Linkcrypter hinzufügen**: fügt den Releases einen zusätzlichen Linkcrypter hinzu (siehe
+  [Linkcrypter hinzufügen](#linkcrypter-hinzufügen)).
+- **Bildhoster hinzufügen**: fügt den Releases einen zusätzlichen Bildhoster hinzu (siehe
+  [Bildhoster hinzufügen](#bildhoster-hinzufügen)).
 
-Bei Releasegruppe und Primärsprache wählst du danach den neuen Wert. Der Pfeil oben führt zurück zur Liste.
+Bei **Releasegruppe** und **Primärsprache** wählst du im nächsten Schritt direkt den neuen Wert aus.
 
 ## Linkcrypter hinzufügen
 
-Fügt den Uploadkonfigurationen der ausgewählten Releases einen Linkcrypter hinzu, zum Beispiel nach dem
-Registrieren eines neuen Crypters. Wähle den Linkcrypter, **Container erstellen für** (**Jedes Release
-einzeln** oder **Release (alle Hoster als Mirrors)**), das Passwort und die Optionen des Crypters. Optional:
+Hier fügst du den Uploadkonfigurationen der ausgewählten Releases einen Linkcrypter hinzu, zum Beispiel nachdem du
+einen neuen Crypter registriert hast. Wähle den Linkcrypter, stelle unter **Container erstellen für** entweder
+**Jedes Release einzeln** oder **Release (alle Hoster als Mirrors)** ein und lege Passwort sowie Optionen fest.
 
-- **Nur Uploadkonfigurationen des Hosters**: beschränkt die Änderung auf einen Hoster, inklusive seiner
+Zusätzlich gibt es zwei optionale Einstellungen:
+
+- **Nur Uploadkonfigurationen des Hosters**: beschränkt die Änderung auf einen einzelnen Hoster inklusive seiner
   Accountpools.
-- **Betroffene Releases wieder in die Postwarteschlange stellen**: stellt die Releases, die den Linkcrypter
-  erhalten haben, nach den Regeln von [Postwarteschlange](#postwarteschlange) wieder in die Warteschlange.
+- **Betroffene Releases wieder in die Postwarteschlange stellen**: stellt alle Releases, die den Linkcrypter
+  erhalten haben, wieder in die Warteschlange. Dabei gelten dieselben Regeln wie unter
+  [Postwarteschlange](#postwarteschlange).
 
-Releasetemplates werden nicht geändert. Füge den Linkcrypter dort von Hand hinzu, damit neue Releases ihn
-auch erhalten.
+Releasetemplates werden dabei nicht geändert. Füge den Linkcrypter dort von Hand hinzu, damit ihn auch künftige
+Releases bekommen.
 
-Die Vorschau zählt, was sich ändert. Übersprungen werden Videouploads, Uploadslots von Collections und
-Uploadkonfigurationen, die diesen Linkcrypter bereits mit **Jedes Release einzeln** oder **Release (alle Hoster
-als Mirrors)** haben. Ein Linkcrypter, der nur für **Die ganze Releasecollection** verwendet wird, zählt nicht. Bei **Release (alle Hoster
-als Mirrors)** werden auch Releases übersprungen, die diesen Linkcrypter für alle Hoster
-bereits mit anderen Einstellungen verwenden, weil alle Mitglieder dieses Containers dieselben Einstellungen
-brauchen.
+Die Vorschau zeigt dir vorab, wie viele Releases und Uploadkonfigurationen angepasst werden und was übersprungen
+wird:
 
-Die Container für bereits abgeschlossene Uploads entstehen im Hintergrund, wie unter
-[Linkcryptercontainer](/de/upload-lifecycle/#5-linkcryptercontainer) beschrieben. Bei **Jedes Release einzeln**
-erhalten nur Uploads, die online sind, einen Container.
+- Videouploads und Uploadslots von Collections.
+- Uploadkonfigurationen, die diesen Linkcrypter bereits mit **Jedes Release einzeln** oder **Release (alle Hoster
+  als Mirrors)** nutzen. Ein Linkcrypter, der nur für **Die ganze Releasecollection** aktiv ist, zählt dabei nicht.
+- Bei **Release (alle Hoster als Mirrors)**: Releases, die diesen Linkcrypter für alle Hoster bereits mit anderen
+  Einstellungen verwenden. Ein gemeinsamer Container braucht für alle Hoster dieselben Einstellungen.
+
+Für bereits abgeschlossene Uploads erstellt Bearcat die Container automatisch im Hintergrund (siehe
+[Linkcryptercontainer](/de/upload-lifecycle/#5-linkcryptercontainer)). Bei **Jedes Release einzeln** bekommen nur
+Uploads einen Container, die online sind.
 
 ## Bildhoster hinzufügen
 
-Fügt den ausgewählten Releases eine [Bilduploadkonfiguration](/de/account-settings/#bilduploadkonfiguration)
-hinzu, zum Beispiel nach dem Registrieren eines neuen Bildhosters. Wähle die Bildhosterregistrierung, einen
-optionalen Namen und was hochgeladen wird. Ohne Namen wird der Name der Registrierung verwendet. Optional:
+Hier fügst du den ausgewählten Releases eine
+[Bilduploadkonfiguration](/de/account-settings/#bilduploadkonfiguration) hinzu, zum Beispiel nachdem du einen neuen
+Bildhoster registriert hast. Wähle die Bildhosterregistrierung, vergib bei Bedarf einen Namen und lege fest, welche
+Bilder hochgeladen werden sollen. Lässt du den Namen leer, verwendet Bearcat den Namen der Registrierung.
 
-- **Betroffene Releases wieder in die Postwarteschlange stellen**: stellt die Releases, die den Bildhoster
-  erhalten haben, nach den Regeln von [Postwarteschlange](#postwarteschlange) wieder in die Warteschlange.
+Aktiviere **Betroffene Releases wieder in die Postwarteschlange stellen**, wenn die angepassten Releases wieder in
+der Postwarteschlange erscheinen sollen (nach denselben Regeln wie unter [Postwarteschlange](#postwarteschlange)).
 
-Releasetemplates werden nicht geändert. Füge den Bildhoster dort von Hand hinzu, damit neue Releases ihn
-auch erhalten.
+Releasetemplates werden dabei nicht geändert. Füge den Bildhoster dort von Hand hinzu, damit ihn auch künftige
+Releases bekommen.
 
-Die Vorschau zählt, was sich ändert. Releases, die bereits eine Bilduploadkonfiguration mit dieser
-Registrierung haben, werden übersprungen. Bilduploadkonfigurationen von Releasecollections zählen nicht.
+Die Vorschau zeigt dir vorab, wie viele Releases angepasst und wie viele übersprungen werden. Releases, die bereits
+eine Bilduploadkonfiguration für diese Registrierung haben, werden übersprungen. Bilduploadkonfigurationen von
+Releasecollections zählen dabei nicht.
 
-Die Bilder werden automatisch im Hintergrund hochgeladen: das Cover, falls die Metadaten des Releases eines
-haben, sowie vorhandene Screenshots und das Screenshotraster. Will das Release Screenshots und hat noch
-keine, werden sie zuerst erstellt.
+Bearcat lädt die gewählten Bilder automatisch im Hintergrund hoch: das Cover (falls die Metadaten des Releases eines
+enthalten) sowie vorhandene Screenshots und das Screenshotraster. Sind für das Release Screenshots aktiviert, aber
+noch nicht vorhanden, erstellt Bearcat sie zuerst.
 
 ## Postwarteschlange
 
-**Postwarteschlange** stellt Releases, die bereits als gepostet markiert sind, wieder in die
-[Postwarteschlange](/de/post-queue/). Der Dialog zeigt, wie viele Releases sich ändern und wie viele
-übersprungen werden:
+Mit **Postwarteschlange** holst du Releases, die schon als gepostet markiert waren, zurück in die
+[Postwarteschlange](/de/post-queue/). Der Dialog zeigt dir vorab, wie viele Releases wieder in der Warteschlange
+landen und wie viele übersprungen werden:
 
-- **Nie als gepostet markiert**: Es gibt nichts zurückzusetzen.
-- **Kein abgeschlossener Upload**: Das Release hat ausserhalb von Collectionslots keinen abgeschlossenen
-  Upload auf einem aktiven Konto und würde nie in der Warteschlange erscheinen.
+- **Nie als gepostet markiert**: Das Release war noch nie als gepostet markiert, es gibt also nichts zurückzusetzen.
+- **Kein abgeschlossener Upload**: Das Release hat ausserhalb von Collectionslots keinen abgeschlossenen Upload auf
+  einem aktiven Konto und würde deshalb gar nicht in der Warteschlange erscheinen.
 
-Die Warteschlange wartet weiterhin auf Bilduploads und Linkcryptercontainer, wie unter
-[Wann etwas in die Warteschlange kommt](/de/post-queue/#wann-etwas-in-die-warteschlange-kommt) beschrieben.
+Ein Release erscheint in der Warteschlange erst, wenn alle ausstehenden Bilduploads und Linkcryptercontainer fertig
+sind (siehe auch [Wann etwas in die Warteschlange kommt](/de/post-queue/#wann-etwas-in-die-warteschlange-kommt)).

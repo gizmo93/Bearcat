@@ -1,84 +1,88 @@
 ---
 title: "Bulk Actions on Releases"
-description: "Change, extend or re-queue many releases at once from the release list."
+description: "Update multiple releases at once, add link crypters or image hosters, or put releases back into the post queue."
 ---
 
-Open **Releases** and tick the checkboxes of the releases you want to change. A bar with the bulk actions
-appears at the bottom of the page.
+Open **Releases** and tick the checkboxes of the releases you want to edit. A bar with the bulk actions appears at
+the bottom of the page.
 
 ## Selecting all hits
 
-**Select all on page** selects every release on the current page. Once all of them are selected and the
-search has more hits than one page, the bar shows **Select all N hits**. Click it to select every hit of
-the current search across all pages. Without a filter, that is every release.
+Click **Select all on page** to select every release on the current page. If your search spans more than one page,
+the bar then offers an option to select every result (for example, **Select all 120 hits**). Click it to select
+all matching releases across every page. Without an active filter, that includes all releases.
 
-The bar then shows **All N hits**. Changing the search, toggling a single release, or **Deselect all**
-ends this mode. Changing the page keeps it.
+While this selection is active, the bar shows something like **All 120 hits**. Changing the search, deselecting a
+single release, or clicking **Deselect all** ends this selection. Moving to another page keeps it active.
 
-With all hits selected, only **Change** with **Add link crypter** and **Add image hoster**, and **Post queue**
-are available.
+When all hits are selected, only **Add link crypter** and **Add image hoster** (under **Change**) and **Post queue**
+remain available.
 
 ## Change
 
-**Change** opens a searchable list:
+Click **Change** to update the selected releases:
 
-- **Release group**: moves the selected releases to another release group.
-- **Primary language**: sets the primary language of the selected releases.
-- **Add link crypter**: opens a dialog, see [Add link crypter](#add-link-crypter). Also available with all
-  hits selected.
-- **Add image hoster**: opens a dialog, see [Add image hoster](#add-image-hoster). Also available with all
-  hits selected.
+- **Release group**: moves the releases to another release group.
+- **Primary language**: sets the primary language of the releases.
+- **Add link crypter**: adds an additional link crypter to the releases (see [Add link crypter](#add-link-crypter)).
+- **Add image hoster**: adds an additional image hoster to the releases (see [Add image hoster](#add-image-hoster)).
 
-For release group and primary language, choose the new value next. The arrow at the top goes back to the
-list.
+For **Release group** and **Primary language**, just pick the new value in the next step.
 
 ## Add link crypter
 
-Adds a link crypter to the upload configurations of the selected releases, for example after registering
-a new crypter. Choose the link crypter, **Create container for** (**Each release separately** or **Release
-(all hosters as mirrors)**), the password and the crypter options. Optional:
+Use this dialog to add a link crypter to the upload configurations of the selected releases, for example after
+registering a new crypter. Pick the link crypter, set **Create container for** to either **Each release
+separately** or **Release (all hosters as mirrors)**, and set the password and crypter options.
+
+There are also two optional settings:
 
 - **Only upload configurations of hoster**: limits the change to one hoster, including its account pools.
-- **Put affected releases back into the post queue**: re-queues the releases that received the link
-  crypter, with the rules of [Post queue](#post-queue).
+- **Put affected releases back into the post queue**: puts the updated releases back into the post queue using the
+  rules under [Post queue](#post-queue).
 
-Release templates are not changed. Add the link crypter there manually so new releases get it too.
+Release templates are not changed. Add the link crypter there manually so future releases get it as well.
 
-The preview counts what changes. Skipped are video uploads, collection upload slots, and upload
-configurations that already have this link crypter with **Each release separately** or **Release (all hosters as
-mirrors)**. A link crypter used only for **The whole release collection** does not count. With **Release (all hosters as mirrors)**, releases that already use this link crypter for all hosters with other settings
-are skipped too, because all members of that container need the same settings.
+The preview shows how many releases and upload configurations will be updated and what will be skipped:
 
-The containers for already completed uploads are created in the background as described in
-[Link crypter containers](/upload-lifecycle/#5-link-crypter-containers). With **Each release separately**,
-only uploads that are online get a container.
+- Video uploads and collection upload slots.
+- Upload configurations that already use this link crypter for **Each release separately** or **Release (all hosters
+  as mirrors)**. Using it only for **The whole release collection** does not count.
+- When using **Release (all hosters as mirrors)**: releases that already use this link crypter for all hosters with
+  different settings, because a shared container requires the same settings across all hosters.
+
+Bearcat creates containers for already completed uploads automatically in the background (see
+[Link crypter containers](/upload-lifecycle/#5-link-crypter-containers)). With **Each release separately**, only
+uploads that are currently online get a container.
 
 ## Add image hoster
 
-Adds an [image upload configuration](/account-settings/#image-upload-configuration) to the selected
-releases, for example after registering a new image hoster. Choose the image hoster registration, an
-optional name and what to upload. Without a name, the name of the registration is used. Optional:
+Use this dialog to add an [image upload configuration](/account-settings/#image-upload-configuration) to the
+selected releases, for example after registering a new image hoster. Pick the image hoster registration, enter an
+optional name, and choose which images to upload. If you leave the name empty, Bearcat uses the name of the
+registration.
 
-- **Put affected releases back into the post queue**: re-queues the releases that received the image
-  hoster, with the rules of [Post queue](#post-queue).
+Enable **Put affected releases back into the post queue** if you want the updated releases to show up in the post
+queue again (using the rules under [Post queue](#post-queue)).
 
-Release templates are not changed. Add the image hoster there manually so new releases get it too.
+Release templates are not changed. Add the image hoster there manually so future releases get it as well.
 
-The preview counts what changes. Releases that already have an image upload configuration with this
-registration are skipped. Image upload configurations of release collections do not count.
+The preview shows how many releases will be updated and how many will be skipped. Releases that already have an
+image upload configuration for this registration are skipped. Image upload configurations on release collections do
+not count.
 
-The images are uploaded automatically in the background: the cover if the release metadata has one, and
-existing screenshots and the screenshot grid. If the release wants screenshots and has none yet, they are
-generated first.
+Bearcat uploads the selected images automatically in the background: the cover (if the release metadata includes
+one) as well as existing screenshots and the screenshot grid. If screenshots are enabled for the release but have
+not been created yet, Bearcat generates them first.
 
 ## Post queue
 
-**Post queue** puts releases that were already marked as posted back into the
-[post queue](/post-queue/). The dialog shows how many releases change and how many are skipped:
+Click **Post queue** to bring releases that were already marked as posted back into the [post queue](/post-queue/).
+The dialog shows how many releases will be queued again and how many will be skipped:
 
-- **Never marked as posted**: there is nothing to reset.
-- **No completed upload**: the release has no completed upload on an active account outside collection
-  slots, so it would never show up in the queue.
+- **Never marked as posted**: the release was never marked as posted, so there is nothing to reset.
+- **No completed upload**: the release has no completed upload on an active account outside collection slots, so it
+  would not show up in the queue anyway.
 
-The queue still waits for image uploads and link crypter containers as described in
-[When something enters the queue](/post-queue/#when-something-enters-the-queue).
+A release only appears in the queue once all pending image uploads and link crypter containers are done (see also
+[When something enters the queue](/post-queue/#when-something-enters-the-queue)).
