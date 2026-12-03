@@ -121,8 +121,8 @@ public class RuleFieldValuesTest
     {
         // Arrange
         var collection = CollectionWith(
-            MemberWith(Classified(episode: 1)),
-            MemberWith(Classified(episode: 2))
+            CreateMemberRelease(Classified(episode: 1)),
+            CreateMemberRelease(Classified(episode: 2))
         );
 
         // Act
@@ -148,8 +148,8 @@ public class RuleFieldValuesTest
     {
         // Arrange
         var collection = CollectionWith(
-            MemberWith(Classified(episode: 1)),
-            MemberWith(
+            CreateMemberRelease(Classified(episode: 1)),
+            CreateMemberRelease(
                 new ReleaseClassification
                 {
                     Title = "Some Show",
@@ -185,7 +185,10 @@ public class RuleFieldValuesTest
     public void FromReleaseCollection_UnclassifiedMembers_AreIgnored()
     {
         // Arrange
-        var collection = CollectionWith(MemberWith(Classified(episode: 1)), MemberWith(null));
+        var collection = CollectionWith(
+            CreateMemberRelease(Classified(episode: 1)),
+            CreateMemberRelease(null)
+        );
 
         // Act
         var fieldValues = RuleFieldValues.FromReleaseCollection(collection);
@@ -201,7 +204,7 @@ public class RuleFieldValuesTest
     public void FromReleaseCollection_NoClassifiedMembers_UsesSafeDefaults()
     {
         // Arrange
-        var collection = CollectionWith(MemberWith(null), MemberWith(null));
+        var collection = CollectionWith(CreateMemberRelease(null), CreateMemberRelease(null));
 
         // Act
         var fieldValues = RuleFieldValues.FromReleaseCollection(collection);
@@ -220,8 +223,8 @@ public class RuleFieldValuesTest
     {
         // Arrange
         var collection = CollectionWith(
-            MemberWith(Classified(episode: 1)),
-            MemberWith(Classified(episode: 2))
+            CreateMemberRelease(Classified(episode: 1)),
+            CreateMemberRelease(Classified(episode: 2))
         );
         collection.PrimaryLanguageCode = "fr";
         collection.ReleaseContentType = ReleaseContentType.Movie;
@@ -244,7 +247,7 @@ public class RuleFieldValuesTest
         };
     }
 
-    private static Release MemberWith(ReleaseClassification? classification)
+    private static Release CreateMemberRelease(ReleaseClassification? classification)
     {
         return new Release
         {

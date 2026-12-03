@@ -26,10 +26,10 @@ public partial class PageNavigation : ComponentBase
         {
             if (TotalPages <= MaximumPageCountWithoutGaps)
             {
-                return Enumerable.Range(1, TotalPages).Select(PageLink.ForPage).ToList();
+                return Enumerable.Range(1, TotalPages).Select(PageLink.CreatePageLink).ToList();
             }
 
-            var pageLinks = new List<PageLink> { PageLink.ForPage(1) };
+            var pageLinks = new List<PageLink> { PageLink.CreatePageLink(1) };
             var firstNeighbourPage = Math.Max(2, CurrentPage - 1);
             var lastNeighbourPage = Math.Min(TotalPages - 1, CurrentPage + 1);
 
@@ -41,7 +41,7 @@ public partial class PageNavigation : ComponentBase
             pageLinks.AddRange(
                 Enumerable
                     .Range(firstNeighbourPage, lastNeighbourPage - firstNeighbourPage + 1)
-                    .Select(PageLink.ForPage)
+                    .Select(PageLink.CreatePageLink)
             );
 
             if (lastNeighbourPage < TotalPages - 1)
@@ -49,7 +49,7 @@ public partial class PageNavigation : ComponentBase
                 pageLinks.Add(PageLink.Gap);
             }
 
-            pageLinks.Add(PageLink.ForPage(TotalPages));
+            pageLinks.Add(PageLink.CreatePageLink(TotalPages));
             return pageLinks;
         }
     }
@@ -73,6 +73,6 @@ public partial class PageNavigation : ComponentBase
     {
         public static readonly PageLink Gap = new((int?)null);
 
-        public static PageLink ForPage(int pageNumber) => new(pageNumber);
+        public static PageLink CreatePageLink(int pageNumber) => new(pageNumber);
     }
 }

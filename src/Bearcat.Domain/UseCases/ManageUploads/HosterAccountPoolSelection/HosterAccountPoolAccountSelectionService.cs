@@ -163,7 +163,7 @@ public class HosterAccountPoolAccountSelectionService(
                 StorageQuotaCacheDuration
             );
 
-            storageAvailability = HosterStorageAvailability.ForFailedQuotaRequest(expiresAt);
+            storageAvailability = HosterStorageAvailability.CreateFailedQuotaRequest(expiresAt);
         }
 
         storageAvailabilityCache.Set(registration.Id, storageAvailability);

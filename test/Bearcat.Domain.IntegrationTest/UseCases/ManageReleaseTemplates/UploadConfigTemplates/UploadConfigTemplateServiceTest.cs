@@ -63,7 +63,7 @@ public class UploadConfigTemplateServiceTest(DatabaseProvider databaseProvider)
                 UploadSource.VideoFiles,
                 new UploadConfigTemplateSettings(
                     Name: null,
-                    UploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                    UploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                     ArchiveConfigTemplateId: null,
                     PremiumOnlyDownload: false,
                     CollectionUploadSlotKey: "video",
@@ -111,7 +111,7 @@ public class UploadConfigTemplateServiceTest(DatabaseProvider databaseProvider)
             UploadSource.ArchiveFiles,
             new UploadConfigTemplateSettings(
                 Name: " ",
-                UploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 ArchiveConfigTemplateId: archiveConfigTemplateId,
                 PremiumOnlyDownload: true
             ),
@@ -180,7 +180,7 @@ public class UploadConfigTemplateServiceTest(DatabaseProvider databaseProvider)
             UploadSource.ArchiveFiles,
             new UploadConfigTemplateSettings(
                 Name: null,
-                UploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 ArchiveConfigTemplateId: 12345,
                 PremiumOnlyDownload: true
             ),

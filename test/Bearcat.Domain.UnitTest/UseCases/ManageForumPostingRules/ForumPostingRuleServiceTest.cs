@@ -36,7 +36,7 @@ public class ForumPostingRuleServiceTest
     public async Task CreateAsync_CollectionTemplateWithSeasonCondition_AddsRule()
     {
         // Arrange
-        var input = InputWith("Season");
+        var input = CreateRuleInput("Season");
 
         // Act
         await service.CreateAsync(distributionSiteRegistrationId: 5, input);
@@ -57,7 +57,7 @@ public class ForumPostingRuleServiceTest
     public async Task CreateAsync_CollectionTemplateWithEpisodeCondition_Throws()
     {
         // Arrange
-        var input = InputWith("Episode");
+        var input = CreateRuleInput("Episode");
 
         // Act
         var exception = await Should.ThrowAsync<ArgumentException>(() =>
@@ -72,7 +72,7 @@ public class ForumPostingRuleServiceTest
         );
     }
 
-    private static ForumPostingRuleInput InputWith(string field)
+    private static ForumPostingRuleInput CreateRuleInput(string field)
     {
         return new ForumPostingRuleInput(
             Name: "Seasons",

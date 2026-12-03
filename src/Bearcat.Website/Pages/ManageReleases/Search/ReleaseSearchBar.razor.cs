@@ -188,12 +188,12 @@ public sealed partial class ReleaseSearchBar : ComponentBase, IDisposable
         highlightedEntryIndex = 0;
 
         await OnQueryChanged.InvokeAsync(
-            WithScopeValue(Query with { SearchTerm = null }, scope, scopeValue)
+            ApplyScopeValue(Query with { SearchTerm = null }, scope, scopeValue)
         );
     }
 
     private Task RemoveChipAsync(ReleaseSearchScope scope) =>
-        OnQueryChanged.InvokeAsync(WithScopeValue(Query, scope, null));
+        OnQueryChanged.InvokeAsync(ApplyScopeValue(Query, scope, null));
 
     private string GetScopeLabel(ReleaseSearchScope? scope) =>
         scope switch
@@ -235,7 +235,7 @@ public sealed partial class ReleaseSearchBar : ComponentBase, IDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, null),
         };
 
-    private static ReleaseSearchQuery WithScopeValue(
+    private static ReleaseSearchQuery ApplyScopeValue(
         ReleaseSearchQuery query,
         ReleaseSearchScope scope,
         string? value

@@ -20,7 +20,7 @@ public sealed record FtpServerDefinition(
 
     private const string VsftpdPassword = "ftppass";
 
-    public static FtpServerDefinition For(FtpTestServer server)
+    public static FtpServerDefinition Create(FtpTestServer server)
     {
         return server switch
         {

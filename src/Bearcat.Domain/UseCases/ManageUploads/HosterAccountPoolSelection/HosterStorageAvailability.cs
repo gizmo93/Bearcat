@@ -24,6 +24,6 @@ public record HosterStorageAvailability(
             ExpiresAt: expiresAt
         );
 
-    public static HosterStorageAvailability ForFailedQuotaRequest(DateTime expiresAt) =>
+    public static HosterStorageAvailability CreateFailedQuotaRequest(DateTime expiresAt) =>
         new(QuotaRequestFailed: true, IsUnlimited: false, AvailableBytes: 0, ExpiresAt: expiresAt);
 }

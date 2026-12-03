@@ -261,7 +261,7 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
         var slotId = await service.CreateUploadSlotAsync(
             releaseCollectionId: seed.CollectionId,
             name: "  Rapidgator  ",
-            uploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+            uploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
             archiveConfigName: "Main",
             premiumOnlyDownload: false,
             isRequired: true,
@@ -306,7 +306,7 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
         var slotId = await service.CreateUploadSlotAsync(
             seed.CollectionId,
             "Rapidgator",
-            UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+            UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
             "Main",
             premiumOnlyDownload: false,
             isRequired: true,
@@ -350,7 +350,7 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
             service.CreateUploadSlotAsync(
                 seed.CollectionId,
                 "Rapidgator",
-                UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 "Main",
                 false,
                 true,
@@ -380,7 +380,7 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
             service.CreateUploadSlotAsync(
                 seed.CollectionId,
                 "Rapidgator",
-                UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 "WrongArchiveName",
                 false,
                 true,

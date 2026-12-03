@@ -301,7 +301,7 @@ public partial class FirstStartSetupReleaseTemplateStep(
         {
             var uploadConfigTemplateSettings = new UploadConfigTemplateSettings(
                 Name: null,
-                UploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 ArchiveConfigTemplateId: archiveConfigTemplateId,
                 PremiumOnlyDownload: false
             );

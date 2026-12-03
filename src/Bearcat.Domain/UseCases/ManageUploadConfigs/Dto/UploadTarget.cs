@@ -12,14 +12,14 @@ public sealed record UploadTarget
 
     public int? HosterAccountPoolId { get; }
 
-    public static UploadTarget ForHosterRegistration(int hosterRegistrationId) =>
+    public static UploadTarget CreateForHosterRegistration(int hosterRegistrationId) =>
         new(hosterRegistrationId, null);
 
-    public static UploadTarget ForHosterAccountPool(int hosterAccountPoolId) =>
+    public static UploadTarget CreateForHosterAccountPool(int hosterAccountPoolId) =>
         new(null, hosterAccountPoolId);
 
     public static UploadTarget FromIds(int? hosterRegistrationId, int? hosterAccountPoolId) =>
         hosterAccountPoolId is { } existingHosterAccountPoolId
-            ? ForHosterAccountPool(existingHosterAccountPoolId)
-            : ForHosterRegistration(hosterRegistrationId!.Value);
+            ? CreateForHosterAccountPool(existingHosterAccountPoolId)
+            : CreateForHosterRegistration(hosterRegistrationId!.Value);
 }

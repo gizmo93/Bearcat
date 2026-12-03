@@ -13,9 +13,13 @@ public class ForumPostingRuleMatcherTest
         // Arrange
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 2, condition: ResolutionIn("R1080p")),
-            RuleWith(id: 2, sortOrder: 0, condition: ResolutionIn("R1080p", "R720p")),
-            RuleWith(id: 3, sortOrder: 1, condition: ResolutionIn("R1080p")),
+            CreateRule(id: 1, sortOrder: 2, condition: CreateResolutionCondition("R1080p")),
+            CreateRule(
+                id: 2,
+                sortOrder: 0,
+                condition: CreateResolutionCondition("R1080p", "R720p")
+            ),
+            CreateRule(id: 3, sortOrder: 1, condition: CreateResolutionCondition("R1080p")),
         };
 
         // Act
@@ -35,8 +39,13 @@ public class ForumPostingRuleMatcherTest
         // Arrange
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 0, condition: ResolutionIn("R1080p"), isEnabled: false),
-            RuleWith(id: 2, sortOrder: 1, condition: ResolutionIn("R1080p")),
+            CreateRule(
+                id: 1,
+                sortOrder: 0,
+                condition: CreateResolutionCondition("R1080p"),
+                isEnabled: false
+            ),
+            CreateRule(id: 2, sortOrder: 1, condition: CreateResolutionCondition("R1080p")),
         };
 
         // Act
@@ -66,7 +75,7 @@ public class ForumPostingRuleMatcherTest
             """;
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 0, conditionJson: conditionJson),
+            CreateRule(id: 1, sortOrder: 0, conditionJson: conditionJson),
         };
 
         // Act
@@ -86,8 +95,8 @@ public class ForumPostingRuleMatcherTest
         // Arrange
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 0, condition: ResolutionIn("R720p")),
-            RuleWith(id: 2, sortOrder: 1, condition: ResolutionIn("Sd")),
+            CreateRule(id: 1, sortOrder: 0, condition: CreateResolutionCondition("R720p")),
+            CreateRule(id: 2, sortOrder: 1, condition: CreateResolutionCondition("Sd")),
         };
 
         // Act
@@ -121,8 +130,8 @@ public class ForumPostingRuleMatcherTest
         // Arrange
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 0, templateType: ForumPostTemplateType.ReleaseCollection),
-            RuleWith(id: 2, sortOrder: 1, templateType: ForumPostTemplateType.Release),
+            CreateRule(id: 1, sortOrder: 0, templateType: ForumPostTemplateType.ReleaseCollection),
+            CreateRule(id: 2, sortOrder: 1, templateType: ForumPostTemplateType.Release),
         };
 
         // Act
@@ -142,8 +151,8 @@ public class ForumPostingRuleMatcherTest
         // Arrange
         var rules = new List<ForumPostingRule>
         {
-            RuleWith(id: 1, sortOrder: 0, templateType: ForumPostTemplateType.Release),
-            RuleWith(id: 2, sortOrder: 1, templateType: ForumPostTemplateType.ReleaseCollection),
+            CreateRule(id: 1, sortOrder: 0, templateType: ForumPostTemplateType.Release),
+            CreateRule(id: 2, sortOrder: 1, templateType: ForumPostTemplateType.ReleaseCollection),
         };
 
         // Act
@@ -157,7 +166,7 @@ public class ForumPostingRuleMatcherTest
         match.ShouldNotBeNull().Id.ShouldBe(2);
     }
 
-    private static RuleCondition ResolutionIn(params string[] resolutions)
+    private static RuleCondition CreateResolutionCondition(params string[] resolutions)
     {
         return RuleConditionFactory.CreateMultiValueComparison(
             "Resolution",
@@ -166,7 +175,7 @@ public class ForumPostingRuleMatcherTest
         );
     }
 
-    private static ForumPostingRule RuleWith(
+    private static ForumPostingRule CreateRule(
         int id,
         int sortOrder,
         RuleCondition? condition = null,
@@ -181,7 +190,9 @@ public class ForumPostingRuleMatcherTest
             SortOrder = sortOrder,
             Name = $"Rule {id}",
             ConditionJson = conditionJson
-                ?? RuleConditionSerializer.Serialize(condition ?? ResolutionIn("R1080p")),
+                ?? RuleConditionSerializer.Serialize(
+                    condition ?? CreateResolutionCondition("R1080p")
+                ),
             TargetNodeId = "42",
             TargetPathSnapshot = "Board > Movies > HD",
             ForumPostTemplateId = 1,
