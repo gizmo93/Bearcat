@@ -1,5 +1,8 @@
 <div class="space-y-4">
-    <p class="text-sm text-muted-foreground">@ScopeText</p>
+    <ReleaseBulkActionScopeText SelectedReleaseCount="SelectedReleaseIds.Count"
+                                AreAllSearchHitsSelected="AllHitsOfSearchQuery is not null"
+                                AllHitsCount="AllHitsCount"
+                                HasActiveFilters="HasActiveFilters" />
 
     @if (preview is null)
     {

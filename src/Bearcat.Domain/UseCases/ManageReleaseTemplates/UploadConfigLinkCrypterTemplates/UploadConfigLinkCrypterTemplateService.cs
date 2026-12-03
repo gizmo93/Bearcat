@@ -1,6 +1,7 @@
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.Repositories;
+using Bearcat.Domain.UseCases.ManageUploadConfigLinkCrypters;
 using Bearcat.Domain.UseCases.ManageUploadConfigs.UploadSources;
 using Bearcat.Domain.ValueObjects;
 
@@ -30,6 +31,13 @@ public class UploadConfigLinkCrypterTemplateService(IReleaseTemplateWriteReposit
                 "Link crypters cannot be added to video upload configuration templates."
             );
         }
+
+        EnsureLinkCrypterIsUnusedInSameScopeKind(
+            uploadConfigTemplate: uploadConfigTemplate,
+            linkCrypterRegistrationId: linkCrypterRegistrationId,
+            containerScope: containerScope,
+            excludedLinkCrypterTemplate: null
+        );
 
         var linkCrypterTemplate = new UploadConfigLinkCrypterTemplate
         {
@@ -63,6 +71,18 @@ public class UploadConfigLinkCrypterTemplateService(IReleaseTemplateWriteReposit
             cancellationToken
         );
 
+        var uploadConfigTemplate = await writeRepository.GetUploadConfigTemplateAsync(
+            linkCrypterTemplate.UploadConfigTemplateId,
+            cancellationToken
+        );
+
+        EnsureLinkCrypterIsUnusedInSameScopeKind(
+            uploadConfigTemplate: uploadConfigTemplate,
+            linkCrypterRegistrationId: linkCrypterTemplate.LinkCrypterRegistrationId,
+            containerScope: containerScope,
+            excludedLinkCrypterTemplate: linkCrypterTemplate
+        );
+
         linkCrypterTemplate.Password = password.TrimOrNullWhenWhitespace();
         linkCrypterTemplate.ContainerScope = containerScope;
         linkCrypterTemplate.EnableCaptcha = enableCaptcha;
@@ -84,5 +104,31 @@ public class UploadConfigLinkCrypterTemplateService(IReleaseTemplateWriteReposit
 
         writeRepository.Remove(linkCrypterTemplate);
         await writeRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void EnsureLinkCrypterIsUnusedInSameScopeKind(
+        UploadConfigTemplate uploadConfigTemplate,
+        int linkCrypterRegistrationId,
+        LinkCrypterContainerScope containerScope,
+        UploadConfigLinkCrypterTemplate? excludedLinkCrypterTemplate
+    )
+    {
+        var isCollectionScope = containerScope == LinkCrypterContainerScope.ReleaseCollection;
+
+        if (
+            uploadConfigTemplate.LinkCrypterTemplates.Any(linkCrypterTemplate =>
+                linkCrypterTemplate != excludedLinkCrypterTemplate
+                && linkCrypterTemplate.LinkCrypterRegistrationId == linkCrypterRegistrationId
+                && (
+                    linkCrypterTemplate.ContainerScope
+                    == LinkCrypterContainerScope.ReleaseCollection
+                ) == isCollectionScope
+            )
+        )
+        {
+            throw new LinkCrypterRegistrationAlreadyUsedException(
+                "The upload configuration template already uses this link crypter for this kind of container scope."
+            );
+        }
     }
 }

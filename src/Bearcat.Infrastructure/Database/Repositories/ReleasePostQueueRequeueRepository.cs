@@ -44,6 +44,7 @@ public class ReleasePostQueueRequeueRepository(
 
             matchingReleaseCount += neverPostedFlags.Count;
             neverPostedReleaseCount += neverPostedFlags.Count(isNeverPosted => isNeverPosted);
+
             releaseCountToRequeue += await releasesInChunk.CountAsync(
                 CanBeRequeued,
                 cancellationToken

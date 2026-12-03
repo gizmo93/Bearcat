@@ -8,6 +8,7 @@ using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.RawFiles.Rep
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.ReleaseCreation.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.Scanning.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.VerificationAndExtraction.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Repositories;
 using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.Repositories;
 using Bearcat.Domain.UseCases.CompactDatabase.Repositories;
 using Bearcat.Domain.UseCases.Dashboard.Repositories;
@@ -288,6 +289,10 @@ public static class ServiceProviderConfig
             services.AddScoped<
                 IReleasePostQueueRequeueRepository,
                 ReleasePostQueueRequeueRepository
+            >();
+            services.AddScoped<
+                IReleaseLinkCrypterAdditionRepository,
+                ReleaseLinkCrypterAdditionRepository
             >();
             services.AddScoped<IArchiveReadRepository, ArchiveReadRepository>();
             services.AddScoped<

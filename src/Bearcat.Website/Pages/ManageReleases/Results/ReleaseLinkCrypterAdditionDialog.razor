@@ -1,0 +1,99 @@
+@using Bearcat.Website.Shared.LinkCrypterSettings
+
+<div class="space-y-6">
+    <ReleaseBulkActionScopeText SelectedReleaseCount="SelectedReleaseIds.Count"
+                                AreAllSearchHitsSelected="AllHitsOfSearchQuery is not null"
+                                AllHitsCount="AllHitsCount"
+                                HasActiveFilters="HasActiveFilters" />
+
+    @if (!isInitialized)
+    {
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            <span>@L["Loading"]</span>
+        </div>
+    }
+    else if (linkCrypterOptions.Count == 0)
+    {
+        <div class="rounded-lg border border-dashed border-border/70 px-4 py-6 text-sm text-muted-foreground">
+            @L["NoLinkCryptersFound"]
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            <LinkCrypterSettingsFields FormModel="formModel"
+                                       LinkCrypterOptions="linkCrypterOptions"
+                                       ContainerScopes="ContainerScopes"
+                                       SettingsChanged="ReloadPreviewAsync" />
+
+            <BbFormFieldSelect TValue="string"
+                               Value="@(hosterClassName ?? string.Empty)"
+                               ValueChanged="SetHosterClassNameAsync"
+                               Label="@L["ReleaseLinkCrypterAdditionHosterFilter"]"
+                               Options="HosterSelectOptions" />
+
+            <p class="text-sm text-muted-foreground">@L["ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged"]</p>
+
+            <BbFormFieldSwitch @bind-Checked="requeueAffectedReleases"
+                               Label="@L["ReleaseLinkCrypterAdditionRequeueAffectedReleases"]" />
+        </div>
+
+        @if (formModel.LinkCrypterRegistrationId is null)
+        {
+            <p class="text-sm text-muted-foreground">@L["ReleaseLinkCrypterAdditionSelectLinkCrypterForPreview"]</p>
+        }
+        else if (preview is null || isLoadingPreview)
+        {
+            <div class="flex items-center gap-2 text-sm text-muted-foreground">
+                <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+                <span>@L["Loading"]</span>
+            </div>
+        }
+        else
+        {
+            <dl class="space-y-2 text-sm">
+                <div class="flex items-center justify-between gap-4">
+                    <dt>@L["ReleaseLinkCrypterAdditionReleaseCount"]</dt>
+                    <dd class="font-medium tabular-nums">@preview.AffectedReleaseCount</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                    <dt>@L["ReleaseLinkCrypterAdditionUploadConfigCount"]</dt>
+                    <dd class="font-medium tabular-nums">@preview.UploadConfigCountToExtend</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 text-muted-foreground">
+                    <dt>@L["ReleaseLinkCrypterAdditionSkippedVideo"]</dt>
+                    <dd class="tabular-nums">@preview.SkippedVideoUploadConfigCount</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 text-muted-foreground">
+                    <dt>@L["ReleaseLinkCrypterAdditionSkippedCollectionSlot"]</dt>
+                    <dd class="tabular-nums">@preview.SkippedCollectionSlotUploadConfigCount</dd>
+                </div>
+                <div class="flex items-center justify-between gap-4 text-muted-foreground">
+                    <dt>@L["ReleaseLinkCrypterAdditionSkippedAlreadyPresent"]</dt>
+                    <dd class="tabular-nums">@preview.SkippedAlreadyPresentUploadConfigCount</dd>
+                </div>
+                @if (IsReleaseAllHostersScope)
+                {
+                    <div class="flex items-center justify-between gap-4 text-muted-foreground">
+                        <dt>@L["ReleaseLinkCrypterAdditionSkippedDifferentSettings"]</dt>
+                        <dd class="tabular-nums">@preview.SkippedDifferentSettingsUploadConfigCount</dd>
+                    </div>
+                }
+            </dl>
+        }
+    }
+
+    <div class="flex justify-end gap-2">
+        <BbButton Variant="ButtonVariant.Outline" Disabled="isExecuting" OnClick="CancelAsync">
+            @L["Cancel"]
+        </BbButton>
+        <BbButton Disabled="!CanExecute" OnClick="ExecuteAsync">
+            @if (isExecuting)
+            {
+                <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            }
+            @L["AddLinkCrypter"]
+        </BbButton>
+    </div>
+</div>

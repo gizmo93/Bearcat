@@ -30,21 +30,6 @@ public partial class ReleasePostQueueRequeueDialog(IScopedOperationRunner operat
 
     private bool CanRequeue => preview is { ReleaseCountToRequeue: > 0 } && !isRequeueing;
 
-    private string ScopeText
-    {
-        get
-        {
-            if (AllHitsOfSearchQuery is null)
-            {
-                return L["PostQueueRequeueScopeSelectedReleases", SelectedReleaseIds.Count];
-            }
-
-            return HasActiveFilters
-                ? L["PostQueueRequeueScopeAllSearchHits", AllHitsCount]
-                : L["PostQueueRequeueScopeAllReleases", AllHitsCount];
-        }
-    }
-
     protected override async Task OnInitializedAsync()
     {
         preview = AllHitsOfSearchQuery is { } query

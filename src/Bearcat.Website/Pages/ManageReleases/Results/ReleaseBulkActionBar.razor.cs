@@ -1,3 +1,4 @@
+using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Dto;
 using Bearcat.Domain.UseCases.ManageReleaseGroups.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
@@ -51,14 +52,34 @@ public partial class ReleaseBulkActionBar(
     private bool CanSelectAllSearchHits =>
         !Selection.AreAllSearchHitsSelected && TotalCount > VisibleReleaseIds.Count;
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> ChangeMenuEntries =>
-        [
-            ReleaseBulkActionMenuEntry.CreateSubmenu(L["ReleaseGroup"], ReleaseGroupMenuEntries),
-            ReleaseBulkActionMenuEntry.CreateSubmenu(
-                L["PrimaryLanguage"],
-                PrimaryLanguageMenuEntries
-            ),
-        ];
+    private IReadOnlyList<ReleaseBulkActionMenuEntry> ChangeMenuEntries
+    {
+        get
+        {
+            var linkCrypterAdditionEntry = ReleaseBulkActionMenuEntry.CreateAction(
+                L["AddLinkCrypter"],
+                EventCallback.Factory.Create(this, AddLinkCrypterAsync)
+            );
+
+            if (Selection.AreAllSearchHitsSelected)
+            {
+                return [linkCrypterAdditionEntry];
+            }
+
+            return
+            [
+                ReleaseBulkActionMenuEntry.CreateSubmenu(
+                    L["ReleaseGroup"],
+                    ReleaseGroupMenuEntries
+                ),
+                ReleaseBulkActionMenuEntry.CreateSubmenu(
+                    L["PrimaryLanguage"],
+                    PrimaryLanguageMenuEntries
+                ),
+                linkCrypterAdditionEntry,
+            ];
+        }
+    }
 
     private IReadOnlyList<ReleaseBulkActionMenuEntry> ReleaseGroupMenuEntries =>
         ReleaseGroups
@@ -189,6 +210,47 @@ public partial class ReleaseBulkActionBar(
         }
 
         toastService.Success(L["PostQueueRequeuedReleases", dialog.GetData<int>()]);
+        Selection.Clear();
+        await OnReleasesUpdated.InvokeAsync();
+    }
+
+    private async Task AddLinkCrypterAsync()
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(ReleaseLinkCrypterAdditionDialog.SelectedReleaseIds)] = Selection.SelectedIds,
+            [nameof(ReleaseLinkCrypterAdditionDialog.AllHitsOfSearchQuery)] =
+                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
+            [nameof(ReleaseLinkCrypterAdditionDialog.AllHitsCount)] = TotalCount,
+            [nameof(ReleaseLinkCrypterAdditionDialog.HasActiveFilters)] = HasActiveFilters,
+        };
+
+        var dialog = await dialogService.OpenAsync<ReleaseLinkCrypterAdditionDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["AddLinkCrypter"],
+                Description = L["ReleaseLinkCrypterAdditionDescription"],
+                Size = DialogSize.Large,
+                ShowClose = true,
+            }
+        );
+
+        if (dialog.Cancelled)
+        {
+            return;
+        }
+
+        var result = dialog.GetData<ReleaseLinkCrypterAdditionResult>()!;
+
+        toastService.Success(
+            L[
+                "ReleaseLinkCrypterAdditionApplied",
+                result.AddedUploadConfigLinkCrypterCount,
+                result.RequeuedReleaseCount
+            ]
+        );
+
         Selection.Clear();
         await OnReleasesUpdated.InvokeAsync();
     }

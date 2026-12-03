@@ -69,6 +69,7 @@ public class CollectionContainerImportService(
             .First()
             .UploadConfig.LinkCrypters.Single(linkCrypter =>
                 linkCrypter.LinkCrypterRegistrationId == linkCrypterRegistrationId
+                && linkCrypter.ContainerScope == LinkCrypterContainerScope.ReleaseCollection
             );
 
         await AddLinkCrypterContainerUnlessSlotHasItAsync(
@@ -186,23 +187,29 @@ public class CollectionContainerImportService(
         CollectionUploadSlotLinkCrypterSettings? settings
     )
     {
-        var linkCrypter = uploadConfig.LinkCrypters.FirstOrDefault(linkCrypter =>
-            linkCrypter.LinkCrypterRegistrationId == linkCrypterRegistrationId
-        );
+        var linkCryptersOfRegistration = uploadConfig
+            .LinkCrypters.Where(linkCrypter =>
+                linkCrypter.LinkCrypterRegistrationId == linkCrypterRegistrationId
+            )
+            .ToList();
 
-        if (linkCrypter?.ContainerScope is LinkCrypterContainerScope.ReleaseCollection)
+        if (
+            linkCryptersOfRegistration.Any(linkCrypter =>
+                linkCrypter.ContainerScope is LinkCrypterContainerScope.ReleaseCollection
+            )
+        )
         {
             return;
         }
 
-        if (linkCrypter is not null)
+        if (linkCryptersOfRegistration.Count > 0)
         {
             throw new InvalidLinkCrypterImportException(
                 $"Upload config {uploadConfig.Name} of release {uploadConfig.ReleaseId} uses this link crypter account for release containers. Change it to the collection container before importing this container."
             );
         }
 
-        linkCrypter = new UploadConfigLinkCrypter
+        var linkCrypter = new UploadConfigLinkCrypter
         {
             LinkCrypterRegistrationId = linkCrypterRegistrationId,
             ContainerScope = LinkCrypterContainerScope.ReleaseCollection,

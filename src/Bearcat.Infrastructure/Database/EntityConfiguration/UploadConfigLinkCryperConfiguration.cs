@@ -1,4 +1,5 @@
 using Bearcat.Domain.Entities;
+using Bearcat.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,5 +25,25 @@ public class UploadConfigLinkCryperConfiguration : IEntityTypeConfiguration<Uplo
             .HasPrincipalKey(l => l.Id)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(u => u.UploadConfigId);
+
+        builder
+            .HasIndex(
+                u => new { u.UploadConfigId, u.LinkCrypterRegistrationId },
+                "IX_UploadConfigLinkCrypters_CollectionRegistration"
+            )
+            .HasDatabaseName("IX_UploadConfigLinkCrypters_CollectionRegistration")
+            .IsUnique()
+            .HasFilter($"\"ContainerScope\" = {(int)LinkCrypterContainerScope.ReleaseCollection}");
+
+        builder
+            .HasIndex(
+                u => new { u.UploadConfigId, u.LinkCrypterRegistrationId },
+                "IX_UploadConfigLinkCrypters_NonCollectionRegistration"
+            )
+            .HasDatabaseName("IX_UploadConfigLinkCrypters_NonCollectionRegistration")
+            .IsUnique()
+            .HasFilter($"\"ContainerScope\" <> {(int)LinkCrypterContainerScope.ReleaseCollection}");
     }
 }

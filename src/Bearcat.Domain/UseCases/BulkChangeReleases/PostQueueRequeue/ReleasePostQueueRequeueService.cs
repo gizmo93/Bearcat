@@ -21,6 +21,7 @@ public class ReleasePostQueueRequeueService(
             query,
             cancellationToken
         );
+
         return await repository.GetPreviewAsync(releaseIds, cancellationToken);
     }
 
@@ -41,6 +42,7 @@ public class ReleasePostQueueRequeueService(
             query,
             cancellationToken
         );
+
         return await ExecuteAsync(releaseIds, cancellationToken);
     }
 

@@ -1,6 +1,6 @@
 ---
 title: "Bulk Actions on Releases"
-description: "Change or re-queue many releases at once from the release list."
+description: "Change, extend or re-queue many releases at once from the release list."
 ---
 
 Open **Releases** and tick the checkboxes of the releases you want to change. A bar with the bulk actions
@@ -15,7 +15,7 @@ the current search across all pages. Without a filter, that is every release.
 The bar then shows **All N hits**. Changing the search, toggling a single release, or **Deselect all**
 ends this mode. Changing the page keeps it.
 
-With all hits selected, only **Post queue** is available.
+With all hits selected, only **Change** with **Add link crypter** and **Post queue** are available.
 
 ## Change
 
@@ -23,8 +23,32 @@ With all hits selected, only **Post queue** is available.
 
 - **Release group**: moves the selected releases to another release group.
 - **Primary language**: sets the primary language of the selected releases.
+- **Add link crypter**: opens a dialog, see [Add link crypter](#add-link-crypter). Also available with all
+  hits selected.
 
-Choose an entry, then choose the new value. The arrow at the top goes back to the list.
+For release group and primary language, choose the new value next. The arrow at the top goes back to the
+list.
+
+## Add link crypter
+
+Adds a link crypter to the upload configurations of the selected releases, for example after registering
+a new crypter. Choose the link crypter, **Create container for** (**Each release separately** or **Release
+(all hosters as mirrors)**), the password and the crypter options. Optional:
+
+- **Only upload configurations of hoster**: limits the change to one hoster, including its account pools.
+- **Put affected releases back into the post queue**: re-queues the releases that received the link
+  crypter, with the rules of [Post queue](#post-queue).
+
+Release templates are not changed. Add the link crypter there manually so new releases get it too.
+
+The preview counts what changes. Skipped are video uploads, collection upload slots, and upload
+configurations that already have this link crypter with **Each release separately** or **Release (all hosters as
+mirrors)**. A link crypter used only for **The whole release collection** does not count. With **Release (all hosters as mirrors)**, releases that already use this link crypter for all hosters with other settings
+are skipped too, because all members of that container need the same settings.
+
+The containers for already completed uploads are created in the background as described in
+[Link crypter containers](/upload-lifecycle/#5-link-crypter-containers). With **Each release separately**,
+only uploads that are online get a container.
 
 ## Post queue
 

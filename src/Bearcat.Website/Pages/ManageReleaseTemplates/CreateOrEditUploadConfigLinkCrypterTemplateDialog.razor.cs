@@ -1,9 +1,10 @@
-using Bearcat.Domain.UseCases.ManageLinkCrypters.ReadModels;
 using Bearcat.Domain.UseCases.ManageLinkCrypters.Repositories;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.UploadConfigLinkCrypterTemplates;
+using Bearcat.Domain.UseCases.ManageUploadConfigLinkCrypters;
+using Bearcat.Domain.UseCases.ManageUploadConfigLinkCrypters.ReadModels;
 using Bearcat.Domain.ValueObjects;
-using Bearcat.Website.Localization;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.LinkCrypterSettings;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
@@ -16,7 +17,7 @@ public partial class CreateOrEditUploadConfigLinkCrypterTemplateDialog(
 ) : ComponentBase
 {
     [Parameter]
-    public UploadConfigLinkCrypterTemplateFormModel FormModel { get; set; } = null!;
+    public LinkCrypterSettingsFormModel FormModel { get; set; } = null!;
 
     [Parameter]
     public int UploadConfigTemplateId { get; set; }
@@ -27,38 +28,14 @@ public partial class CreateOrEditUploadConfigLinkCrypterTemplateDialog(
     [CascadingParameter]
     public IDialogReference DialogRef { get; set; } = null!;
 
-    private IReadOnlyList<LinkCrypterRegistrationReadModel> linkCrypterRegistrations = [];
+    private static readonly IReadOnlyList<LinkCrypterContainerScope> ContainerScopes =
+        Enum.GetValues<LinkCrypterContainerScope>();
+
+    private IReadOnlyList<LinkCrypterOptionReadModel> linkCrypterOptions = [];
     private EditContext editContext = null!;
     private ValidationMessageStore messageStore = null!;
     private bool isInitialized;
     private bool isEdit;
-
-    private LinkCrypterRegistrationReadModel? SelectedLinkCrypterRegistration =>
-        FormModel.LinkCrypterRegistrationId is null
-            ? null
-            : linkCrypterRegistrations.FirstOrDefault(linkCrypter =>
-                linkCrypter.LinkCrypterRegistrationId == FormModel.LinkCrypterRegistrationId.Value
-            );
-
-    private bool CanUseCaptcha => SelectedLinkCrypterRegistration?.SupportsCaptcha is true;
-    private bool CanUseContainerDownload =>
-        SelectedLinkCrypterRegistration?.SupportsContainerDownload is true;
-    private bool CanUseClickAndLoad =>
-        SelectedLinkCrypterRegistration?.SupportsClickAndLoad is true;
-
-    private IReadOnlyList<SelectOption<int?>> LinkCrypterOptions =>
-        linkCrypterRegistrations
-            .OrderBy(linkCrypter => linkCrypter.Name)
-            .Select(linkCrypter => new SelectOption<int?>(
-                linkCrypter.LinkCrypterRegistrationId,
-                linkCrypter.Name
-            ))
-            .ToList();
-
-    private IReadOnlyList<SelectOption<LinkCrypterContainerScope>> ContainerScopeOptions =>
-        Enum.GetValues<LinkCrypterContainerScope>()
-            .Select(scope => new SelectOption<LinkCrypterContainerScope>(scope, L.Localize(scope)))
-            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,39 +44,64 @@ public partial class CreateOrEditUploadConfigLinkCrypterTemplateDialog(
         editContext.OnValidationRequested += HandleValidationRequested;
         isEdit = UploadConfigLinkCrypterTemplateId is not null;
 
-        linkCrypterRegistrations = await operationRunner.RunAsync(
+        var linkCrypterRegistrations = await operationRunner.RunAsync(
             (ILinkCrypterRegistrationReadRepository repository) => repository.GetAllAsync()
         );
+
+        linkCrypterOptions = linkCrypterRegistrations
+            .Select(linkCrypter => new LinkCrypterOptionReadModel(
+                LinkCrypterRegistrationId: linkCrypter.LinkCrypterRegistrationId,
+                Name: linkCrypter.Name,
+                SupportsCaptcha: linkCrypter.SupportsCaptcha,
+                SupportsContainerDownload: linkCrypter.SupportsContainerDownload,
+                SupportsClickAndLoad: linkCrypter.SupportsClickAndLoad
+            ))
+            .ToList();
+
         isInitialized = true;
     }
 
     private async Task SaveAsync()
     {
-        await operationRunner.RunAsync<UploadConfigLinkCrypterTemplateService>(async service =>
+        var linkCrypterOption = FormModel.FindSelectedLinkCrypterOption(linkCrypterOptions);
+
+        try
         {
-            if (isEdit)
+            await operationRunner.RunAsync<UploadConfigLinkCrypterTemplateService>(async service =>
             {
-                await service.UpdateAsync(
-                    UploadConfigLinkCrypterTemplateId!.Value,
+                if (isEdit)
+                {
+                    await service.UpdateAsync(
+                        UploadConfigLinkCrypterTemplateId!.Value,
+                        FormModel.Password,
+                        FormModel.IsCaptchaEnabledFor(linkCrypterOption),
+                        FormModel.IsContainerDownloadEnabledFor(linkCrypterOption),
+                        FormModel.IsClickAndLoadEnabledFor(linkCrypterOption),
+                        FormModel.ContainerScope
+                    );
+                    return;
+                }
+
+                await service.CreateAsync(
+                    UploadConfigTemplateId,
+                    FormModel.LinkCrypterRegistrationId!.Value,
                     FormModel.Password,
-                    CanUseCaptcha && FormModel.EnableCaptcha,
-                    CanUseContainerDownload && FormModel.EnableContainerDownload,
-                    CanUseClickAndLoad && FormModel.EnableClickAndLoad,
+                    FormModel.IsCaptchaEnabledFor(linkCrypterOption),
+                    FormModel.IsContainerDownloadEnabledFor(linkCrypterOption),
+                    FormModel.IsClickAndLoadEnabledFor(linkCrypterOption),
                     FormModel.ContainerScope
                 );
-                return;
-            }
-
-            await service.CreateAsync(
-                UploadConfigTemplateId,
-                FormModel.LinkCrypterRegistrationId!.Value,
-                FormModel.Password,
-                CanUseCaptcha && FormModel.EnableCaptcha,
-                CanUseContainerDownload && FormModel.EnableContainerDownload,
-                CanUseClickAndLoad && FormModel.EnableClickAndLoad,
-                FormModel.ContainerScope
+            });
+        }
+        catch (LinkCrypterRegistrationAlreadyUsedException)
+        {
+            messageStore.Add(
+                () => FormModel.LinkCrypterRegistrationId!,
+                L["LinkCrypterRegistrationAlreadyUsed"]
             );
-        });
+            editContext.NotifyValidationStateChanged();
+            return;
+        }
 
         await DialogRef.CloseAsync(DialogResult.Ok());
     }
@@ -115,13 +117,6 @@ public partial class CreateOrEditUploadConfigLinkCrypterTemplateDialog(
                 L["SelectLinkCrypterRequired"]
             );
         }
-    }
-
-    private void OnLinkCrypterRegistrationChanged()
-    {
-        FormModel.EnableCaptcha = CanUseCaptcha;
-        FormModel.EnableContainerDownload = CanUseContainerDownload;
-        FormModel.EnableClickAndLoad = CanUseClickAndLoad;
     }
 
     private async Task CancelAsync()

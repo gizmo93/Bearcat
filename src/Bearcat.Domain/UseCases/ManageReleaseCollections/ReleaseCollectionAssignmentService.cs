@@ -71,7 +71,18 @@ public class ReleaseCollectionAssignmentService(
                 string.Equals(existingSlot.Key, slotKey, StringComparison.Ordinal)
             );
 
-            foreach (var linkCrypter in uploadConfig.LinkCrypters)
+            var linkCryptersToConvert = uploadConfig
+                .LinkCrypters.Where(linkCrypter =>
+                    !uploadConfig.LinkCrypters.Any(collectionLinkCrypter =>
+                        collectionLinkCrypter.LinkCrypterRegistrationId
+                            == linkCrypter.LinkCrypterRegistrationId
+                        && collectionLinkCrypter.ContainerScope
+                            == LinkCrypterContainerScope.ReleaseCollection
+                    )
+                )
+                .ToList();
+
+            foreach (var linkCrypter in linkCryptersToConvert)
             {
                 linkCrypter.ContainerScope = LinkCrypterContainerScope.ReleaseCollection;
             }

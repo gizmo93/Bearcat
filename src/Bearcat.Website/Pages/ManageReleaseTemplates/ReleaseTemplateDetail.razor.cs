@@ -13,6 +13,7 @@ using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleaseScreenshots;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
+using Bearcat.Website.Shared.LinkCrypterSettings;
 using BlazorBlueprint.Components;
 using Microsoft.AspNetCore.Components;
 
@@ -585,7 +586,7 @@ public partial class ReleaseTemplateDetail(
             [nameof(CreateOrEditUploadConfigLinkCrypterTemplateDialog.UploadConfigTemplateId)] =
                 uploadConfig.UploadConfigTemplateId,
             [nameof(CreateOrEditUploadConfigLinkCrypterTemplateDialog.FormModel)] =
-                new UploadConfigLinkCrypterTemplateFormModel
+                new LinkCrypterSettingsFormModel
                 {
                     ContainerScope = string.IsNullOrWhiteSpace(uploadConfig.CollectionUploadSlotKey)
                         ? LinkCrypterContainerScope.Release
@@ -627,7 +628,7 @@ public partial class ReleaseTemplateDetail(
                 )
             ] = linkCrypter.UploadConfigLinkCrypterTemplateId,
             [nameof(CreateOrEditUploadConfigLinkCrypterTemplateDialog.FormModel)] =
-                new UploadConfigLinkCrypterTemplateFormModel
+                new LinkCrypterSettingsFormModel
                 {
                     LinkCrypterRegistrationId = linkCrypter.LinkCrypterRegistrationId,
                     ContainerScope = linkCrypter.ContainerScope,
@@ -635,7 +636,6 @@ public partial class ReleaseTemplateDetail(
                     EnableCaptcha = linkCrypter.EnableCaptcha,
                     EnableContainerDownload = linkCrypter.EnableContainerDownload,
                     EnableClickAndLoad = linkCrypter.EnableClickAndLoad,
-                    IsEdit = true,
                 },
         };
 

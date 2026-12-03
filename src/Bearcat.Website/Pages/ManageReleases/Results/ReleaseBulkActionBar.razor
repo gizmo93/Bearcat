@@ -29,11 +29,11 @@
             </BbButton>
         }
         <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+        <ReleaseBulkActionMenuButton Label="@L["Change"]"
+                                     Icon="pencil"
+                                     Entries="ChangeMenuEntries" />
         @if (!Selection.AreAllSearchHitsSelected)
         {
-            <ReleaseBulkActionMenuButton Label="@L["Change"]"
-                                         Icon="pencil"
-                                         Entries="ChangeMenuEntries" />
             <BbButton Variant="ButtonVariant.Ghost"
                       Size="ButtonSize.Small"
                       Class="shrink-0"

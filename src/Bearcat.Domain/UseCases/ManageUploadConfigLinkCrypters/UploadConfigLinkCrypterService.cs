@@ -32,6 +32,20 @@ public class UploadConfigLinkCrypterService(IUploadConfigLinkCrypterWriteReposit
             );
         }
 
+        if (
+            await repository.HasLinkCrypterOfSameScopeKindAsync(
+                uploadConfigId: uploadConfigId,
+                linkCrypterRegistrationId: linkCrypterRegistrationId,
+                containerScope: containerScope,
+                cancellationToken: cancellationToken
+            )
+        )
+        {
+            throw new LinkCrypterRegistrationAlreadyUsedException(
+                "The upload configuration already uses this link crypter for this kind of container scope."
+            );
+        }
+
         var uploadConfigLinkCrypter = new UploadConfigLinkCrypter
         {
             UploadConfigId = uploadConfigId,
@@ -76,7 +90,7 @@ public class UploadConfigLinkCrypterService(IUploadConfigLinkCrypterWriteReposit
         await repository.SaveChangesAsync(cancellationToken);
     }
 
-    private static string? CleanPassword(string? password)
+    public static string? CleanPassword(string? password)
     {
         return string.IsNullOrWhiteSpace(password) ? null : password;
     }

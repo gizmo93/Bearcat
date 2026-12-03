@@ -451,6 +451,7 @@
   <data name="SelectImageHosterRequired" xml:space="preserve"><value>You need to select an image hoster.</value></data>
   <data name="SelectLinkCrypter" xml:space="preserve"><value>Select a link crypter</value></data>
   <data name="SelectLinkCrypterRequired" xml:space="preserve"><value>You need to select a link crypter.</value></data>
+  <data name="LinkCrypterRegistrationAlreadyUsed" xml:space="preserve"><value>This upload configuration already uses this link crypter. Each link crypter can be used once for the collection container and once for release containers.</value></data>
   <data name="SelectNfoDatabase" xml:space="preserve"><value>Select an NFO database</value></data>
   <data name="SelectNfoDatabaseRequired" xml:space="preserve"><value>You must select an NFO database.</value></data>
   <data name="SelectReleaseFolder" xml:space="preserve"><value>Select release folder</value></data>
@@ -997,13 +998,26 @@
   <data name="PostQueueProgress" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="PostQueueRequeue" xml:space="preserve"><value>Put back into post queue</value></data>
   <data name="PostQueueRequeueDescription" xml:space="preserve"><value>Releases already marked as posted show up in the post queue again.</value></data>
-  <data name="PostQueueRequeueScopeSelectedReleases" xml:space="preserve"><value>Applies to {0} selected release(s).</value></data>
-  <data name="PostQueueRequeueScopeAllSearchHits" xml:space="preserve"><value>Applies to all {0} hits of the current search.</value></data>
-  <data name="PostQueueRequeueScopeAllReleases" xml:space="preserve"><value>No filter is active. Applies to all {0} releases.</value></data>
+  <data name="ReleaseBulkActionScopeSelectedReleases" xml:space="preserve"><value>Applies to {0} selected release(s).</value></data>
+  <data name="ReleaseBulkActionScopeAllSearchHits" xml:space="preserve"><value>Applies to all {0} hits of the current search.</value></data>
+  <data name="ReleaseBulkActionScopeAllReleases" xml:space="preserve"><value>No filter is active. Applies to all {0} releases.</value></data>
   <data name="PostQueueRequeueReleaseCount" xml:space="preserve"><value>Put back into the post queue</value></data>
   <data name="PostQueueRequeueSkippedNeverPosted" xml:space="preserve"><value>Skipped, never marked as posted</value></data>
   <data name="PostQueueRequeueSkippedWithoutCompletedUpload" xml:space="preserve"><value>Skipped, no completed upload</value></data>
   <data name="PostQueueRequeuedReleases" xml:space="preserve"><value>{0} release(s) put back into the post queue.</value></data>
+  <data name="ReleaseLinkCrypterAdditionDescription" xml:space="preserve"><value>Adds a link crypter to the upload configurations of the releases. Containers for already completed uploads are created in the background.</value></data>
+  <data name="ReleaseLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Only upload configurations of hoster</value></data>
+  <data name="ReleaseLinkCrypterAdditionAllHosters" xml:space="preserve"><value>All hosters</value></data>
+  <data name="ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Release templates are not changed. Add the link crypter there manually so new releases get it too.</value></data>
+  <data name="ReleaseLinkCrypterAdditionRequeueAffectedReleases" xml:space="preserve"><value>Put affected releases back into the post queue</value></data>
+  <data name="ReleaseLinkCrypterAdditionSelectLinkCrypterForPreview" xml:space="preserve"><value>Select a link crypter to see what will change.</value></data>
+  <data name="ReleaseLinkCrypterAdditionReleaseCount" xml:space="preserve"><value>Releases that get the link crypter</value></data>
+  <data name="ReleaseLinkCrypterAdditionUploadConfigCount" xml:space="preserve"><value>Upload configurations that get the link crypter</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedVideo" xml:space="preserve"><value>Skipped, video upload</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedCollectionSlot" xml:space="preserve"><value>Skipped, collection upload slot</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Skipped, link crypter already present</value></data>
+  <data name="ReleaseLinkCrypterAdditionSkippedDifferentSettings" xml:space="preserve"><value>Skipped, link crypter already used with other settings for all hosters</value></data>
+  <data name="ReleaseLinkCrypterAdditionApplied" xml:space="preserve"><value>Link crypter added to {0} upload configuration(s). {1} release(s) put back into the post queue.</value></data>
   <data name="Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Done &amp; next</value></data>
   <data name="LeaveWorkflow" xml:space="preserve"><value>Leave</value></data>
