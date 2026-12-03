@@ -120,6 +120,20 @@ public class ReleaseCollectionForumPostRenderSource(
         var tmdbId = FindIdentifierValue(releaseExternalIdentifiers, ExternalIdentifierType.Tmdb);
         var tvdbId = FindIdentifierValue(releaseExternalIdentifiers, ExternalIdentifierType.Tvdb);
 
+        var memberReleaseModels = collection
+            .ReleaseIds.Select(releaseId => renderDataByReleaseId[releaseId].RenderModel.Release)
+            .ToList();
+
+        var audioLanguageCodes = ForumPostTemplateLanguageListBuilder.BuildLanguageCodes(
+            memberReleaseModels.SelectMany(release => release.AudioLanguageCodes).ToList(),
+            collection.PrimaryLanguageCode
+        );
+
+        var subtitleLanguageCodes = ForumPostTemplateLanguageListBuilder.BuildLanguageCodes(
+            memberReleaseModels.SelectMany(release => release.SubtitleLanguageCodes).ToList(),
+            collection.PrimaryLanguageCode
+        );
+
         var releaseScriptObjects = new ScriptArray();
 
         foreach (var releaseId in collection.ReleaseIds)
@@ -159,6 +173,16 @@ public class ReleaseCollectionForumPostRenderSource(
                         : $"https://www.thetvdb.com/dereferrer/series/{tvdbId}",
                 MainVideoTotalSizeBytes = renderDataByReleaseId.Values.Sum(renderData =>
                     renderData.RenderModel.Release.MainVideo.SizeBytes
+                ),
+                AudioLanguageCodes = audioLanguageCodes,
+                AudioLanguages = ForumPostTemplateLanguageListBuilder.BuildLanguageNames(
+                    audioLanguageCodes,
+                    collection.PrimaryLanguageCode
+                ),
+                SubtitleLanguageCodes = subtitleLanguageCodes,
+                SubtitleLanguages = ForumPostTemplateLanguageListBuilder.BuildLanguageNames(
+                    subtitleLanguageCodes,
+                    collection.PrimaryLanguageCode
                 ),
             },
             [SeriesVariableName] = ToSeriesModel(collection.Series),
@@ -230,6 +254,10 @@ public class ReleaseCollectionForumPostRenderSource(
             TmdbUrl = release.TmdbUrl,
             MainVideo = release.MainVideo,
             MediaFiles = release.MediaFiles,
+            AudioLanguageCodes = release.AudioLanguageCodes,
+            AudioLanguages = release.AudioLanguages,
+            SubtitleLanguageCodes = release.SubtitleLanguageCodes,
+            SubtitleLanguages = release.SubtitleLanguages,
             ReleaseInfo = renderModel.ReleaseInfo,
             Classification = renderModel.Classification,
             Uploads = renderModel.Uploads,
