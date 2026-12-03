@@ -89,23 +89,37 @@ A release only appears in the queue once all pending image uploads and link cryp
 
 ## Release collections
 
-Open **Release collections** and tick the checkboxes of the collections you want to edit. The bar at the bottom
-offers the same selection options as above, including **Select all N hits**. While all hits are selected,
+Open **Release collections** and tick the checkboxes of the collections you want to edit. Selection in the bottom
+bar works the same way as for releases, including selecting all search hits. While all hits are selected,
 **Delete** is not available.
 
-- **Post queue**: puts collections that were already marked as posted back into the [post queue](/post-queue/).
-  Collections that were never marked as posted, or that have no completed upload in an upload slot on an active
-  account, are skipped.
-- **Add link crypter** (under **Change**): adds the link crypter with the chosen password and options to every
-  upload slot of the selected collections. There is no **Create container for** option, the crypter always creates
-  one container per upload slot. **Only upload slots with hoster** limits the change to slots where at least one
-  upload configuration uses that hoster or one of its account pools. Slots that already use this link crypter are
-  skipped as a whole, and video upload configurations are skipped. Releases added to the collection later get the
-  link crypter through their upload slot. Bearcat creates the containers for already completed uploads in the
-  background.
-- **Add image hoster** (under **Change**): adds an image upload configuration for the collection cover. Collections
-  that already have an image upload configuration for this registration are skipped. Image upload configurations
-  of the releases in the collection do not count. Release templates are not changed.
+### Add link crypter
 
-**Add link crypter** and **Add image hoster** can put the affected collections back into the post queue, using
-the same rules as **Post queue**.
+Use **Change > Add link crypter** to add a link crypter with your chosen password and options to every upload slot
+of the selected collections. There is no **Create container for** setting here, because Bearcat always creates one
+container per upload slot.
+
+**Only upload slots with hoster** limits the change to slots where at least one upload configuration uses that
+hoster or one of its account pools. Upload slots that already use this link crypter are skipped as a whole.
+Individual video uploads inside a slot are skipped as well.
+
+Releases added to the collection later get the link crypter automatically through their upload slot. Bearcat
+creates containers for already completed uploads in the background.
+
+### Add image hoster
+
+Use **Change > Add image hoster** to add an image upload configuration for the collection cover. Bearcat uploads
+the cover automatically in the background.
+
+Collections that already have an image upload configuration for this registration are skipped. Image upload
+configurations on the individual releases in the collection do not count. Release templates are not changed: add
+the image hoster to their collection image upload configurations manually so future collections get it as well.
+
+### Post queue
+
+Click **Post queue** to bring collections that were already marked as posted back into the
+[post queue](/post-queue/). Collections that were never marked as posted, or that have no completed upload in an
+upload slot on an active account, are skipped.
+
+You can also put the affected collections back into the post queue right from **Add link crypter** and
+**Add image hoster**, using the same rules.
