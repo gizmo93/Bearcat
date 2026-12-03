@@ -1,7 +1,3 @@
-using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition;
-using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Dto;
-using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.ReadModels;
-using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageUploadConfigLinkCrypters.ReadModels;
 using Bearcat.Domain.UseCases.ManageUploadConfigLinkCrypters.Repositories;
 using Bearcat.Domain.ValueObjects;
@@ -12,28 +8,41 @@ using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 
-namespace Bearcat.Website.Pages.ManageReleases.Results;
+namespace Bearcat.Website.Shared.BulkActions;
 
-public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner operationRunner)
+public partial class LinkCrypterAdditionDialog(IScopedOperationRunner operationRunner)
     : ComponentBase
 {
-    private static readonly IReadOnlyList<LinkCrypterContainerScope> ContainerScopes =
-    [
-        LinkCrypterContainerScope.Release,
-        LinkCrypterContainerScope.ReleaseAllHosters,
-    ];
+    [Parameter]
+    [EditorRequired]
+    public string ScopeDescription { get; set; } = string.Empty;
 
     [Parameter]
-    public IReadOnlyList<int> SelectedReleaseIds { get; set; } = [];
+    [EditorRequired]
+    public IReadOnlyList<LinkCrypterContainerScope> ContainerScopes { get; set; } = [];
 
     [Parameter]
-    public ReleaseSearchQuery? AllHitsOfSearchQuery { get; set; }
+    [EditorRequired]
+    public string HosterFilterLabel { get; set; } = string.Empty;
 
     [Parameter]
-    public int AllHitsCount { get; set; }
+    [EditorRequired]
+    public string HintText { get; set; } = string.Empty;
 
     [Parameter]
-    public bool HasActiveFilters { get; set; }
+    [EditorRequired]
+    public string RequeueAffectedEntriesLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    [EditorRequired]
+    public Func<
+        LinkCrypterAdditionSettings,
+        Task<BulkActionPreview>
+    > LoadPreviewAsync { get; set; } = null!;
+
+    [Parameter]
+    [EditorRequired]
+    public Func<LinkCrypterAdditionSettings, Task<string>> ApplyChangeAsync { get; set; } = null!;
 
     [CascadingParameter]
     public IDialogReference DialogRef { get; set; } = null!;
@@ -42,24 +51,18 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
     private IReadOnlyList<LinkCrypterOptionReadModel> linkCrypterOptions = [];
     private IReadOnlyList<UploadTargetHoster> hosters = [];
     private string? hosterClassName;
-    private bool requeueAffectedReleases = true;
-    private ReleaseLinkCrypterAdditionPreview? preview;
+    private bool requeueAffectedEntries = true;
+    private BulkActionPreview? preview;
     private int latestPreviewRequestNumber;
     private bool isInitialized;
     private bool isLoadingPreview;
     private bool isExecuting;
 
-    private bool IsReleaseAllHostersScope =>
-        formModel.ContainerScope == LinkCrypterContainerScope.ReleaseAllHosters;
-
     private bool CanExecute =>
-        preview is not null
-        && !isLoadingPreview
-        && !isExecuting
-        && preview.UploadConfigCountToExtend > 0;
+        preview is not null && !isLoadingPreview && !isExecuting && preview.ChangeCount > 0;
 
     private IReadOnlyList<SelectOption<string>> HosterSelectOptions =>
-        new[] { new SelectOption<string>(string.Empty, L["ReleaseLinkCrypterAdditionAllHosters"]) }
+        new[] { new SelectOption<string>(string.Empty, L["LinkCrypterAdditionAllHosters"]) }
             .Concat(
                 hosters.Select(hoster => new SelectOption<string>(
                     hoster.HosterClassName,
@@ -70,6 +73,8 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
 
     protected override async Task OnInitializedAsync()
     {
+        formModel.ContainerScope = ContainerScopes[0];
+
         linkCrypterOptions = await operationRunner.RunAsync(
             (IUploadConfigLinkCrypterReadRepository repository) =>
                 repository.GetLinkCrypterOptionsAsync()
@@ -104,17 +109,7 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
 
         isLoadingPreview = true;
 
-        var request = CreateRequest();
-
-        var loadedPreview = AllHitsOfSearchQuery is { } query
-            ? await operationRunner.RunAsync(
-                (ReleaseLinkCrypterAdditionService service) =>
-                    service.GetPreviewAsync(query, request, CancellationToken.None)
-            )
-            : await operationRunner.RunAsync(
-                (ReleaseLinkCrypterAdditionService service) =>
-                    service.GetPreviewAsync(SelectedReleaseIds, request, CancellationToken.None)
-            );
+        var loadedPreview = await LoadPreviewAsync(CreateSettings());
 
         if (previewRequestNumber != latestPreviewRequestNumber)
         {
@@ -125,11 +120,11 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
         isLoadingPreview = false;
     }
 
-    private ReleaseLinkCrypterAdditionRequest CreateRequest()
+    private LinkCrypterAdditionSettings CreateSettings()
     {
         var linkCrypterOption = formModel.FindSelectedLinkCrypterOption(linkCrypterOptions);
 
-        return new ReleaseLinkCrypterAdditionRequest(
+        return new LinkCrypterAdditionSettings(
             LinkCrypterRegistrationId: formModel.LinkCrypterRegistrationId!.Value,
             ContainerScope: formModel.ContainerScope,
             Password: formModel.Password,
@@ -137,7 +132,7 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
             EnableContainerDownload: formModel.IsContainerDownloadEnabledFor(linkCrypterOption),
             EnableClickAndLoad: formModel.IsClickAndLoadEnabledFor(linkCrypterOption),
             HosterClassName: hosterClassName,
-            RequeueAffectedReleases: requeueAffectedReleases
+            RequeueAffectedEntries: requeueAffectedEntries
         );
     }
 
@@ -147,19 +142,8 @@ public partial class ReleaseLinkCrypterAdditionDialog(IScopedOperationRunner ope
 
         try
         {
-            var request = CreateRequest();
-
-            var result = AllHitsOfSearchQuery is { } query
-                ? await operationRunner.RunAsync(
-                    (ReleaseLinkCrypterAdditionService service) =>
-                        service.ExecuteAsync(query, request, CancellationToken.None)
-                )
-                : await operationRunner.RunAsync(
-                    (ReleaseLinkCrypterAdditionService service) =>
-                        service.ExecuteAsync(SelectedReleaseIds, request, CancellationToken.None)
-                );
-
-            await DialogRef.CloseAsync(DialogResult.Ok(result));
+            var successMessage = await ApplyChangeAsync(CreateSettings());
+            await DialogRef.CloseAsync(DialogResult.Ok(successMessage));
         }
         finally
         {

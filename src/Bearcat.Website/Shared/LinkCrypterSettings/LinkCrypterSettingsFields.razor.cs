@@ -24,6 +24,9 @@ public partial class LinkCrypterSettingsFields : ComponentBase
     public bool IsLinkCrypterSelectionDisabled { get; set; }
 
     [Parameter]
+    public bool ShowContainerScopeField { get; set; } = true;
+
+    [Parameter]
     public EventCallback SettingsChanged { get; set; }
 
     private LinkCrypterOptionReadModel? SelectedLinkCrypterOption =>

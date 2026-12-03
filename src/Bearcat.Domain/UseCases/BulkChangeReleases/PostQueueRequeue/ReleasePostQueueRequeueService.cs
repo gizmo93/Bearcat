@@ -22,7 +22,7 @@ public class ReleasePostQueueRequeueService(
             cancellationToken
         );
 
-        return await repository.GetPreviewAsync(releaseIds, cancellationToken);
+        return await GetPreviewAsync(releaseIds, cancellationToken);
     }
 
     public async Task<ReleasePostQueueRequeuePreview> GetPreviewAsync(
@@ -30,7 +30,9 @@ public class ReleasePostQueueRequeueService(
         CancellationToken cancellationToken
     )
     {
-        return await repository.GetPreviewAsync(releaseIds, cancellationToken);
+        var candidates = await repository.GetCandidatesAsync(releaseIds, cancellationToken);
+
+        return ReleasePostQueueRequeuePreview.Create(candidates);
     }
 
     public async Task<int> ExecuteAsync(
@@ -51,17 +53,21 @@ public class ReleasePostQueueRequeueService(
         CancellationToken cancellationToken
     )
     {
-        var requeuedReleaseCount = await repository.RequeueReleasesAsync(
-            releaseIds,
-            cancellationToken
-        );
+        var candidates = await repository.GetCandidatesAsync(releaseIds, cancellationToken);
+
+        var releaseIdsToRequeue = candidates
+            .Where(candidate => candidate.GetSkipReason() is null)
+            .Select(candidate => candidate.ReleaseId)
+            .ToList();
+
+        await repository.ClearUploadsPostedAtAsync(releaseIdsToRequeue, cancellationToken);
 
         logger.LogInformation(
             "Put {RequeuedReleaseCount} of {SelectedReleaseCount} selected releases back into the post queue",
-            requeuedReleaseCount,
+            releaseIdsToRequeue.Count,
             releaseIds.Count
         );
 
-        return requeuedReleaseCount;
+        return releaseIdsToRequeue.Count;
     }
 }

@@ -162,6 +162,16 @@ public class ReleaseCollectionRepository(
         );
     }
 
+    public async Task<IReadOnlyList<int>> GetReleaseCollectionIdsOfSearchAsync(
+        ReleaseCollectionSearchQuery query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await ApplyReleaseCollectionSearch(dbRead.ReleaseCollections, query)
+            .Select(collection => collection.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<ReleaseOnlineStateCounts> CountByOnlineStateAsync(
         ReleaseCollectionSearchQuery query,
         CancellationToken cancellationToken = default

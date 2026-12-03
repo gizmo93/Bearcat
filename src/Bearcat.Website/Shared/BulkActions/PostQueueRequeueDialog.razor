@@ -1,0 +1,28 @@
+<div class="space-y-4">
+    <p class="text-sm text-muted-foreground">@ScopeDescription</p>
+
+    @if (preview is null)
+    {
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            <span>@L["Loading"]</span>
+        </div>
+    }
+    else
+    {
+        <BulkActionPreviewList Preview="preview" />
+    }
+
+    <div class="flex justify-end gap-2">
+        <BbButton Variant="ButtonVariant.Outline" Disabled="isRequeueing" OnClick="CancelAsync">
+            @L["Cancel"]
+        </BbButton>
+        <BbButton Disabled="!CanRequeue" OnClick="RequeueAsync">
+            @if (isRequeueing)
+            {
+                <LucideIcon Name="loader-circle" class="h-4 w-4 animate-spin" />
+            }
+            @L["PostQueueRequeue"]
+        </BbButton>
+    </div>
+</div>

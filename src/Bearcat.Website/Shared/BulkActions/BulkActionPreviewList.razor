@@ -1,0 +1,9 @@
+<dl class="space-y-2 text-sm">
+    @foreach (var row in Preview.Rows)
+    {
+        <div class="@(row.IsSkipped ? "flex items-center justify-between gap-4 text-muted-foreground" : "flex items-center justify-between gap-4")">
+            <dt>@row.Label</dt>
+            <dd class="@(row.IsSkipped ? "tabular-nums" : "font-medium tabular-nums")">@row.Count</dd>
+        </div>
+    }
+</dl>

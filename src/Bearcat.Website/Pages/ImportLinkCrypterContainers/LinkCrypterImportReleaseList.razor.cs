@@ -7,8 +7,8 @@ using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.ReadModels;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleases;
-using Bearcat.Website.Pages.ManageReleases.Results;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.BulkActions;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
@@ -68,7 +68,7 @@ public partial class LinkCrypterImportReleaseList(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count();
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> ReleaseTemplateMenuEntries =>
+    private IReadOnlyList<BulkActionMenuEntry> ReleaseTemplateMenuEntries =>
         [
             CreateReleaseTemplateMenuEntry(Detail.ReleaseTemplateId, Detail.ReleaseTemplateName),
             CreateReleaseTemplateMenuEntry(
@@ -77,11 +77,11 @@ public partial class LinkCrypterImportReleaseList(
             ),
         ];
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> PrimaryLanguageMenuEntries =>
+    private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
         PrimaryLanguageSelectOptions
             .Create(L["NotSet"])
             .Select(option =>
-                ReleaseBulkActionMenuEntry.CreateAction(
+                BulkActionMenuEntry.CreateAction(
                     option.Text,
                     EventCallback.Factory.Create(this, () => SetPrimaryLanguageAsync(option.Value))
                 )
@@ -229,12 +229,12 @@ public partial class LinkCrypterImportReleaseList(
         await OnReleasesChanged.InvokeAsync();
     }
 
-    private ReleaseBulkActionMenuEntry CreateReleaseTemplateMenuEntry(
+    private BulkActionMenuEntry CreateReleaseTemplateMenuEntry(
         int releaseTemplateId,
         string releaseTemplateName
     )
     {
-        return ReleaseBulkActionMenuEntry.CreateAction(
+        return BulkActionMenuEntry.CreateAction(
             releaseTemplateName,
             EventCallback.Factory.Create(this, () => StartSettingReleaseTemplate(releaseTemplateId))
         );

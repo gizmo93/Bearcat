@@ -4,12 +4,12 @@ namespace Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.Repositori
 
 public interface IReleasePostQueueRequeueRepository
 {
-    Task<ReleasePostQueueRequeuePreview> GetPreviewAsync(
+    Task<IReadOnlyList<ReleasePostQueueRequeueCandidate>> GetCandidatesAsync(
         IReadOnlyList<int> releaseIds,
         CancellationToken cancellationToken
     );
 
-    Task<int> RequeueReleasesAsync(
+    Task ClearUploadsPostedAtAsync(
         IReadOnlyList<int> releaseIds,
         CancellationToken cancellationToken
     );

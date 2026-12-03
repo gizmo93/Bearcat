@@ -1,10 +1,7 @@
 @using Bearcat.Website.Shared.ImageUploadConfigSettings
 
 <div class="space-y-6">
-    <ReleaseBulkActionScopeText SelectedReleaseCount="SelectedReleaseIds.Count"
-                                AreAllSearchHitsSelected="AllHitsOfSearchQuery is not null"
-                                AllHitsCount="AllHitsCount"
-                                HasActiveFilters="HasActiveFilters" />
+    <p class="text-sm text-muted-foreground">@ScopeDescription</p>
 
     @if (!isInitialized)
     {
@@ -24,6 +21,7 @@
         <div class="space-y-4">
             <ImageUploadConfigSettingsFields FormModel="formModel"
                                              ImageHosterRegistrationOptions="imageHosterRegistrationOptions"
+                                             ShowUploadContentFields="ShowUploadContentFields"
                                              SettingsChanged="ReloadPreviewAsync" />
 
             @if (!formModel.HasUploadContent)
@@ -31,15 +29,15 @@
                 <p class="text-sm text-destructive">@L["ImageUploadContentRequired"]</p>
             }
 
-            <p class="text-sm text-muted-foreground">@L["ReleaseImageHosterAdditionReleaseTemplatesNotChanged"]</p>
+            <p class="text-sm text-muted-foreground">@HintText</p>
 
-            <BbFormFieldSwitch @bind-Checked="requeueAffectedReleases"
-                               Label="@L["ReleaseBulkActionRequeueAffectedReleases"]" />
+            <BbFormFieldSwitch @bind-Checked="requeueAffectedEntries"
+                               Label="@RequeueAffectedEntriesLabel" />
         </div>
 
         @if (formModel.ImageHosterRegistrationId is null)
         {
-            <p class="text-sm text-muted-foreground">@L["ReleaseImageHosterAdditionSelectImageHosterForPreview"]</p>
+            <p class="text-sm text-muted-foreground">@L["ImageHosterAdditionSelectImageHosterForPreview"]</p>
         }
         else if (preview is null || isLoadingPreview)
         {
@@ -50,16 +48,7 @@
         }
         else
         {
-            <dl class="space-y-2 text-sm">
-                <div class="flex items-center justify-between gap-4">
-                    <dt>@L["ReleaseImageHosterAdditionReleaseCount"]</dt>
-                    <dd class="font-medium tabular-nums">@preview.ReleaseCountToExtend</dd>
-                </div>
-                <div class="flex items-center justify-between gap-4 text-muted-foreground">
-                    <dt>@L["ReleaseImageHosterAdditionSkippedAlreadyPresent"]</dt>
-                    <dd class="tabular-nums">@preview.SkippedAlreadyPresentReleaseCount</dd>
-                </div>
-            </dl>
+            <BulkActionPreviewList Preview="preview" />
         }
     }
 

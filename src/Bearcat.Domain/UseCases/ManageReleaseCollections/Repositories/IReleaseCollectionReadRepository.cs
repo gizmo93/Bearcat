@@ -12,6 +12,11 @@ public interface IReleaseCollectionReadRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<int>> GetReleaseCollectionIdsOfSearchAsync(
+        ReleaseCollectionSearchQuery query,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ReleaseOnlineStateCounts> CountByOnlineStateAsync(
         ReleaseCollectionSearchQuery query,
         CancellationToken cancellationToken = default

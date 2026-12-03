@@ -1,6 +1,6 @@
 ---
 title: "Massenaktionen für Releases"
-description: "Mehrere Releases auf einmal ändern, Linkcrypter oder Bildhoster hinzufügen oder Releases wieder in die Postwarteschlange stellen."
+description: "Mehrere Releases oder Releasecollections auf einmal ändern, Linkcrypter oder Bildhoster hinzufügen oder sie wieder in die Postwarteschlange stellen."
 ---
 
 Öffne **Releases** und setze die Häkchen bei den Releases, die du bearbeiten willst. Unten auf der Seite erscheint
@@ -95,3 +95,27 @@ landen und wie viele übersprungen werden:
 
 Ein Release erscheint in der Warteschlange erst, wenn alle ausstehenden Bilduploads und Linkcryptercontainer fertig
 sind (siehe auch [Wann etwas in die Warteschlange kommt](/de/post-queue/#wann-etwas-in-die-warteschlange-kommt)).
+
+## Releasecollections
+
+Öffne **Releasecollections** und setze die Häkchen bei den Collections, die du bearbeiten willst. Die Leiste unten
+bietet dieselben Auswahlmöglichkeiten wie oben, inklusive **Alle N Treffer auswählen**. Solange alle Treffer
+ausgewählt sind, steht **Löschen** nicht zur Verfügung.
+
+- **Postwarteschlange**: holt Collections, die schon als gepostet markiert waren, zurück in die
+  [Postwarteschlange](/de/post-queue/). Collections, die nie als gepostet markiert waren oder in keinem Uploadslot
+  einen abgeschlossenen Upload auf einem aktiven Konto haben, werden übersprungen.
+- **Linkcrypter hinzufügen** (unter **Ändern**): fügt allen Uploadslots der ausgewählten Collections den
+  Linkcrypter mit dem gewählten Passwort und den Optionen hinzu. Die Einstellung **Container erstellen für** gibt es
+  hier nicht, der Crypter erstellt immer einen Container pro Uploadslot. **Nur Uploadslots mit Hoster** beschränkt
+  die Änderung auf Slots, in denen mindestens eine Uploadkonfiguration diesen Hoster oder einen seiner Accountpools
+  nutzt. Slots, die diesen Linkcrypter bereits verwenden, werden als Ganzes übersprungen, Videouploadkonfigurationen
+  ebenfalls. Releases, die später zur Collection hinzukommen, erhalten den Linkcrypter über ihren Uploadslot. Die
+  Container für bereits abgeschlossene Uploads erstellt Bearcat im Hintergrund.
+- **Bildhoster hinzufügen** (unter **Ändern**): fügt eine Bilduploadkonfiguration für das Cover der Collection
+  hinzu. Collections, die bereits eine Bilduploadkonfiguration für diese Registrierung haben, werden übersprungen.
+  Bilduploadkonfigurationen der Releases in der Collection zählen dabei nicht. Releasetemplates werden nicht
+  geändert.
+
+**Linkcrypter hinzufügen** und **Bildhoster hinzufügen** können die betroffenen Collections wieder in die
+Postwarteschlange stellen. Dabei gelten dieselben Regeln wie bei **Postwarteschlange**.

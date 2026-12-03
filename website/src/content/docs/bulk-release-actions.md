@@ -1,6 +1,6 @@
 ---
 title: "Bulk Actions on Releases"
-description: "Update multiple releases at once, add link crypters or image hosters, or put releases back into the post queue."
+description: "Update multiple releases or release collections at once, add link crypters or image hosters, or put them back into the post queue."
 ---
 
 Open **Releases** and tick the checkboxes of the releases you want to edit. A bar with the bulk actions appears at
@@ -86,3 +86,26 @@ The dialog shows how many releases will be queued again and how many will be ski
 
 A release only appears in the queue once all pending image uploads and link crypter containers are done (see also
 [When something enters the queue](/post-queue/#when-something-enters-the-queue)).
+
+## Release collections
+
+Open **Release collections** and tick the checkboxes of the collections you want to edit. The bar at the bottom
+offers the same selection options as above, including **Select all N hits**. While all hits are selected,
+**Delete** is not available.
+
+- **Post queue**: puts collections that were already marked as posted back into the [post queue](/post-queue/).
+  Collections that were never marked as posted, or that have no completed upload in an upload slot on an active
+  account, are skipped.
+- **Add link crypter** (under **Change**): adds the link crypter with the chosen password and options to every
+  upload slot of the selected collections. There is no **Create container for** option, the crypter always creates
+  one container per upload slot. **Only upload slots with hoster** limits the change to slots where at least one
+  upload configuration uses that hoster or one of its account pools. Slots that already use this link crypter are
+  skipped as a whole, and video upload configurations are skipped. Releases added to the collection later get the
+  link crypter through their upload slot. Bearcat creates the containers for already completed uploads in the
+  background.
+- **Add image hoster** (under **Change**): adds an image upload configuration for the collection cover. Collections
+  that already have an image upload configuration for this registration are skipped. Image upload configurations
+  of the releases in the collection do not count. Release templates are not changed.
+
+**Add link crypter** and **Add image hoster** can put the affected collections back into the post queue, using
+the same rules as **Post queue**.

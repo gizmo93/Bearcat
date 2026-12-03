@@ -1,5 +1,3 @@
-using System.Linq.Expressions;
-using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.ReadModels;
 using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.Repositories;
 using Bearcat.Domain.ValueObjects;
@@ -14,54 +12,38 @@ public class ReleasePostQueueRequeueRepository(
 {
     private const int MaximumIdsPerQuery = 1000;
 
-    private static readonly Expression<Func<Release, bool>> CanBeRequeued = r =>
-        r.UploadsPostedAt != null
-        && r.UploadConfigs.AsQueryable()
-            .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
-            .Any(uc =>
-                uc.CollectionUploadSlotId == null
-                && uc.Uploads.Any(u =>
-                    u.UploadState == UploadState.Completed && u.UploadedAt != null
-                )
-            );
-
-    public async Task<ReleasePostQueueRequeuePreview> GetPreviewAsync(
+    public async Task<IReadOnlyList<ReleasePostQueueRequeueCandidate>> GetCandidatesAsync(
         IReadOnlyList<int> releaseIds,
         CancellationToken cancellationToken
     )
     {
-        var matchingReleaseCount = 0;
-        var neverPostedReleaseCount = 0;
-        var releaseCountToRequeue = 0;
+        var candidates = new List<ReleasePostQueueRequeueCandidate>();
 
         foreach (var releaseIdChunk in releaseIds.Chunk(MaximumIdsPerQuery))
         {
-            var releasesInChunk = dbRead.Releases.Where(r => releaseIdChunk.Contains(r.Id));
-
-            var neverPostedFlags = await releasesInChunk
-                .Select(r => r.UploadsPostedAt == null)
-                .ToListAsync(cancellationToken);
-
-            matchingReleaseCount += neverPostedFlags.Count;
-            neverPostedReleaseCount += neverPostedFlags.Count(isNeverPosted => isNeverPosted);
-
-            releaseCountToRequeue += await releasesInChunk.CountAsync(
-                CanBeRequeued,
-                cancellationToken
+            candidates.AddRange(
+                await dbRead
+                    .Releases.Where(r => releaseIdChunk.Contains(r.Id))
+                    .Select(r => new ReleasePostQueueRequeueCandidate(
+                        ReleaseId: r.Id,
+                        IsPosted: r.UploadsPostedAt != null,
+                        HasCompletedUpload: r.UploadConfigs.AsQueryable()
+                            .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
+                            .Any(uc =>
+                                uc.CollectionUploadSlotId == null
+                                && uc.Uploads.Any(u =>
+                                    u.UploadState == UploadState.Completed && u.UploadedAt != null
+                                )
+                            )
+                    ))
+                    .ToListAsync(cancellationToken)
             );
         }
 
-        return new ReleasePostQueueRequeuePreview(
-            MatchingReleaseCount: matchingReleaseCount,
-            ReleaseCountToRequeue: releaseCountToRequeue,
-            SkippedNeverPostedReleaseCount: neverPostedReleaseCount,
-            SkippedWithoutCompletedUploadReleaseCount: matchingReleaseCount
-                - neverPostedReleaseCount
-                - releaseCountToRequeue
-        );
+        return candidates;
     }
 
-    public async Task<int> RequeueReleasesAsync(
+    public async Task ClearUploadsPostedAtAsync(
         IReadOnlyList<int> releaseIds,
         CancellationToken cancellationToken
     )
@@ -70,13 +52,10 @@ public class ReleasePostQueueRequeueRepository(
             cancellationToken
         );
 
-        var requeuedReleaseCount = 0;
-
         foreach (var releaseIdChunk in releaseIds.Chunk(MaximumIdsPerQuery))
         {
-            requeuedReleaseCount += await dbWrite
+            await dbWrite
                 .Releases.Where(r => releaseIdChunk.Contains(r.Id))
-                .Where(CanBeRequeued)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(r => r.UploadsPostedAt, (DateTime?)null),
                     cancellationToken
@@ -84,7 +63,5 @@ public class ReleasePostQueueRequeueRepository(
         }
 
         await transaction.CommitAsync(cancellationToken);
-
-        return requeuedReleaseCount;
     }
 }

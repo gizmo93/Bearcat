@@ -24,12 +24,14 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
     public async Task Setup()
     {
         repository = new ReleasePostQueueRequeueRepository(ReadDbContext, DbContext);
+
         releaseGroup = new ReleaseGroup
         {
             Name = "Requeue group",
             EnableAutomaticReuploads = false,
             NumberOfHoursUntilReupload = 24,
         };
+
         activeRegistration = CreateHosterRegistration("Active", isActive: true);
         inactiveRegistration = CreateHosterRegistration("Inactive", isActive: false);
 
@@ -38,60 +40,70 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
     }
 
     [Test]
-    public async Task GetPreviewAsync_ReleasesInEveryState_ReturnsCountsPerSkipReason()
+    public async Task GetCandidatesAsync_ReleasesInEveryState_ReturnsPostedStateAndCompletedUploadPerRelease()
     {
         // Arrange
         var releases = await AddReleasesInEveryStateAsync();
 
         // Act
-        var result = await repository.GetPreviewAsync(
+        var result = await repository.GetCandidatesAsync(
             releases.All.Select(release => release.Id).ToList(),
             CancellationToken.None
         );
 
         // Assert
         result.ShouldBe(
-            new ReleasePostQueueRequeuePreview(
-                MatchingReleaseCount: 6,
-                ReleaseCountToRequeue: 1,
-                SkippedNeverPostedReleaseCount: 1,
-                SkippedWithoutCompletedUploadReleaseCount: 4
-            )
+            [
+                CreateCandidate(releases.Requeueable, isPosted: true, hasCompletedUpload: true),
+                CreateCandidate(releases.NeverPosted, isPosted: false, hasCompletedUpload: true),
+                CreateCandidate(
+                    releases.WithFailedUpload,
+                    isPosted: true,
+                    hasCompletedUpload: false
+                ),
+                CreateCandidate(
+                    releases.WithInactiveRegistrationUpload,
+                    isPosted: true,
+                    hasCompletedUpload: false
+                ),
+                CreateCandidate(
+                    releases.WithCollectionSlotUpload,
+                    isPosted: true,
+                    hasCompletedUpload: false
+                ),
+                CreateCandidate(
+                    releases.WithoutUploadConfig,
+                    isPosted: true,
+                    hasCompletedUpload: false
+                ),
+            ],
+            ignoreOrder: true
         );
     }
 
     [Test]
-    public async Task RequeueReleasesAsync_ReleasesInEveryState_ResetsUploadsPostedAtOfRequeueableSelectedReleasesOnly()
+    public async Task ClearUploadsPostedAtAsync_SelectedReleases_ClearsUploadsPostedAtOfSelectedReleasesOnly()
     {
         // Arrange
         var releases = await AddReleasesInEveryStateAsync();
-        var unselectedRequeueableRelease = await AddPostedReleaseWithUploadAsync(
-            name: "Unselected",
-            hosterRegistration: activeRegistration,
-            uploadState: UploadState.Completed
-        );
 
         // Act
-        var result = await repository.RequeueReleasesAsync(
-            releases.All.Select(release => release.Id).ToList(),
+        await repository.ClearUploadsPostedAtAsync(
+            [releases.Requeueable.Id, releases.WithFailedUpload.Id],
             CancellationToken.None
         );
 
         // Assert
-        result.ShouldBe(1);
-
         var uploadsPostedAtByReleaseId = await ReadDbContext.Releases.ToDictionaryAsync(
             release => release.Id,
             release => release.UploadsPostedAt
         );
 
         uploadsPostedAtByReleaseId[releases.Requeueable.Id].ShouldBeNull();
-        uploadsPostedAtByReleaseId[releases.NeverPosted.Id].ShouldBeNull();
-        uploadsPostedAtByReleaseId[releases.WithFailedUpload.Id].ShouldBe(PostedAt);
+        uploadsPostedAtByReleaseId[releases.WithFailedUpload.Id].ShouldBeNull();
         uploadsPostedAtByReleaseId[releases.WithInactiveRegistrationUpload.Id].ShouldBe(PostedAt);
         uploadsPostedAtByReleaseId[releases.WithCollectionSlotUpload.Id].ShouldBe(PostedAt);
         uploadsPostedAtByReleaseId[releases.WithoutUploadConfig.Id].ShouldBe(PostedAt);
-        uploadsPostedAtByReleaseId[unselectedRequeueableRelease.Id].ShouldBe(PostedAt);
     }
 
     private async Task<ReleasesInEveryState> AddReleasesInEveryStateAsync()
@@ -107,6 +119,7 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
             hosterRegistration: activeRegistration,
             uploadState: UploadState.Completed
         );
+
         neverPosted.UploadsPostedAt = null;
         await DbContext.SaveChangesAsync();
 
@@ -127,6 +140,7 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
             hosterRegistration: activeRegistration,
             uploadState: UploadState.Completed
         );
+
         withCollectionSlotUpload.UploadConfigs.Single().CollectionUploadSlot =
             new CollectionUploadSlot
             {
@@ -140,6 +154,7 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
                 Key = "slot",
                 Name = "Slot",
             };
+
         await DbContext.SaveChangesAsync();
 
         var withoutUploadConfig = AddRelease("WithoutUploadConfig");
@@ -180,6 +195,7 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
         };
 
         DbContext.UploadConfigs.Add(uploadConfig);
+
         DbContext.Uploads.Add(
             new Upload
             {
@@ -213,6 +229,19 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
         DbContext.Releases.Add(release);
 
         return release;
+    }
+
+    private static ReleasePostQueueRequeueCandidate CreateCandidate(
+        Release release,
+        bool isPosted,
+        bool hasCompletedUpload
+    )
+    {
+        return new ReleasePostQueueRequeueCandidate(
+            ReleaseId: release.Id,
+            IsPosted: isPosted,
+            HasCompletedUpload: hasCompletedUpload
+        );
     }
 
     private static HosterRegistration CreateHosterRegistration(string name, bool isActive)

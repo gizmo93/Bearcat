@@ -1,12 +1,20 @@
+using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition;
 using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition.Dto;
+using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition.ReadModels;
+using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition;
 using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Dto;
+using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.ReadModels;
+using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue;
+using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseGroups.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageUploads.OnlineChecks;
 using Bearcat.Domain.UseCases.ManageUploads.UploadCreation;
+using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
+using Bearcat.Website.Shared.BulkActions;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
@@ -50,19 +58,34 @@ public partial class ReleaseBulkActionBar(
             ? L["AllSearchHitsSelectedCount", TotalCount]
             : L["SelectedCount", Selection.Count];
 
-    private bool CanSelectAllSearchHits =>
-        !Selection.AreAllSearchHitsSelected && TotalCount > VisibleReleaseIds.Count;
-
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> ChangeMenuEntries
+    private string ScopeDescription
     {
         get
         {
-            var linkCrypterAdditionEntry = ReleaseBulkActionMenuEntry.CreateAction(
+            if (!Selection.AreAllSearchHitsSelected)
+            {
+                return L["ReleaseBulkActionScopeSelectedReleases", Selection.Count];
+            }
+
+            return HasActiveFilters
+                ? L["BulkActionScopeAllSearchHits", TotalCount]
+                : L["ReleaseBulkActionScopeAllReleases", TotalCount];
+        }
+    }
+
+    private bool CanSelectAllSearchHits =>
+        !Selection.AreAllSearchHitsSelected && TotalCount > VisibleReleaseIds.Count;
+
+    private IReadOnlyList<BulkActionMenuEntry> ChangeMenuEntries
+    {
+        get
+        {
+            var linkCrypterAdditionEntry = BulkActionMenuEntry.CreateAction(
                 L["AddLinkCrypter"],
                 EventCallback.Factory.Create(this, AddLinkCrypterAsync)
             );
 
-            var imageHosterAdditionEntry = ReleaseBulkActionMenuEntry.CreateAction(
+            var imageHosterAdditionEntry = BulkActionMenuEntry.CreateAction(
                 L["AddImageHoster"],
                 EventCallback.Factory.Create(this, AddImageHosterAsync)
             );
@@ -74,24 +97,18 @@ public partial class ReleaseBulkActionBar(
 
             return
             [
-                ReleaseBulkActionMenuEntry.CreateSubmenu(
-                    L["ReleaseGroup"],
-                    ReleaseGroupMenuEntries
-                ),
-                ReleaseBulkActionMenuEntry.CreateSubmenu(
-                    L["PrimaryLanguage"],
-                    PrimaryLanguageMenuEntries
-                ),
+                BulkActionMenuEntry.CreateSubmenu(L["ReleaseGroup"], ReleaseGroupMenuEntries),
+                BulkActionMenuEntry.CreateSubmenu(L["PrimaryLanguage"], PrimaryLanguageMenuEntries),
                 linkCrypterAdditionEntry,
                 imageHosterAdditionEntry,
             ];
         }
     }
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> ReleaseGroupMenuEntries =>
+    private IReadOnlyList<BulkActionMenuEntry> ReleaseGroupMenuEntries =>
         ReleaseGroups
             .Select(group =>
-                ReleaseBulkActionMenuEntry.CreateAction(
+                BulkActionMenuEntry.CreateAction(
                     group.Name,
                     EventCallback.Factory.Create(this, () =>
                         ApplyReleaseGroupAsync(group.ReleaseGroupId)
@@ -100,11 +117,11 @@ public partial class ReleaseBulkActionBar(
             )
             .ToList();
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> PrimaryLanguageMenuEntries =>
+    private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
         PrimaryLanguageSelectOptions
             .Create(L["NotSet"])
             .Select(option =>
-                ReleaseBulkActionMenuEntry.CreateAction(
+                BulkActionMenuEntry.CreateAction(
                     option.Text,
                     EventCallback.Factory.Create(this, () =>
                         ApplyPrimaryLanguageAsync(option.Value)
@@ -194,14 +211,16 @@ public partial class ReleaseBulkActionBar(
     {
         var parameters = new Dictionary<string, object?>
         {
-            [nameof(ReleasePostQueueRequeueDialog.SelectedReleaseIds)] = Selection.SelectedIds,
-            [nameof(ReleasePostQueueRequeueDialog.AllHitsOfSearchQuery)] =
-                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
-            [nameof(ReleasePostQueueRequeueDialog.AllHitsCount)] = TotalCount,
-            [nameof(ReleasePostQueueRequeueDialog.HasActiveFilters)] = HasActiveFilters,
+            [nameof(PostQueueRequeueDialog.ScopeDescription)] = ScopeDescription,
+            [nameof(PostQueueRequeueDialog.LoadPreviewAsync)] = new Func<Task<BulkActionPreview>>(
+                LoadPostQueueRequeuePreviewAsync
+            ),
+            [nameof(PostQueueRequeueDialog.ApplyChangeAsync)] = new Func<Task<string>>(
+                RequeueReleasesAsync
+            ),
         };
 
-        var dialog = await dialogService.OpenAsync<ReleasePostQueueRequeueDialog>(
+        var dialog = await dialogService.OpenAsync<PostQueueRequeueDialog>(
             parameters,
             new DialogOpenOptions
             {
@@ -211,28 +230,92 @@ public partial class ReleaseBulkActionBar(
             }
         );
 
-        if (dialog.Cancelled)
-        {
-            return;
-        }
+        await CompleteDialogAsync(dialog);
+    }
 
-        toastService.Success(L["PostQueueRequeuedReleases", dialog.GetData<int>()]);
-        Selection.Clear();
-        await OnReleasesUpdated.InvokeAsync();
+    private async Task<BulkActionPreview> LoadPostQueueRequeuePreviewAsync()
+    {
+        var preview = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleasePostQueueRequeueService service) =>
+                    service.GetPreviewAsync(SearchQuery, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleasePostQueueRequeueService service) =>
+                    service.GetPreviewAsync(Selection.SelectedIds, CancellationToken.None)
+            );
+
+        return CreatePostQueueRequeuePreview(preview);
+    }
+
+    private BulkActionPreview CreatePostQueueRequeuePreview(ReleasePostQueueRequeuePreview preview)
+    {
+        return new BulkActionPreview(
+            ChangeCount: preview.ReleaseCountToRequeue,
+            Rows:
+            [
+                BulkActionPreviewRow.CreateChange(
+                    L["PostQueueRequeueCount"],
+                    preview.ReleaseCountToRequeue
+                ),
+                BulkActionPreviewRow.CreateSkipped(
+                    L["PostQueueRequeueSkippedNeverPosted"],
+                    preview.SkippedNeverPostedReleaseCount
+                ),
+                BulkActionPreviewRow.CreateSkipped(
+                    L["PostQueueRequeueSkippedWithoutCompletedUpload"],
+                    preview.SkippedWithoutCompletedUploadReleaseCount
+                ),
+            ]
+        );
+    }
+
+    private async Task<string> RequeueReleasesAsync()
+    {
+        var requeuedReleaseCount = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleasePostQueueRequeueService service) =>
+                    service.ExecuteAsync(SearchQuery, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleasePostQueueRequeueService service) =>
+                    service.ExecuteAsync(Selection.SelectedIds, CancellationToken.None)
+            );
+
+        return L["PostQueueRequeuedReleases", requeuedReleaseCount];
     }
 
     private async Task AddLinkCrypterAsync()
     {
         var parameters = new Dictionary<string, object?>
         {
-            [nameof(ReleaseLinkCrypterAdditionDialog.SelectedReleaseIds)] = Selection.SelectedIds,
-            [nameof(ReleaseLinkCrypterAdditionDialog.AllHitsOfSearchQuery)] =
-                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
-            [nameof(ReleaseLinkCrypterAdditionDialog.AllHitsCount)] = TotalCount,
-            [nameof(ReleaseLinkCrypterAdditionDialog.HasActiveFilters)] = HasActiveFilters,
+            [nameof(LinkCrypterAdditionDialog.ScopeDescription)] = ScopeDescription,
+            [nameof(LinkCrypterAdditionDialog.ContainerScopes)] =
+                new List<LinkCrypterContainerScope>
+                {
+                    LinkCrypterContainerScope.Release,
+                    LinkCrypterContainerScope.ReleaseAllHosters,
+                },
+            [nameof(LinkCrypterAdditionDialog.HosterFilterLabel)] = L[
+                "ReleaseLinkCrypterAdditionHosterFilter"
+            ].Value,
+            [nameof(LinkCrypterAdditionDialog.HintText)] = L[
+                "ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged"
+            ].Value,
+            [nameof(LinkCrypterAdditionDialog.RequeueAffectedEntriesLabel)] = L[
+                "ReleaseBulkActionRequeueAffectedReleases"
+            ].Value,
+            [nameof(LinkCrypterAdditionDialog.LoadPreviewAsync)] = new Func<
+                LinkCrypterAdditionSettings,
+                Task<BulkActionPreview>
+            >(LoadLinkCrypterAdditionPreviewAsync),
+            [nameof(LinkCrypterAdditionDialog.ApplyChangeAsync)] = new Func<
+                LinkCrypterAdditionSettings,
+                Task<string>
+            >(AddLinkCrypterToReleasesAsync),
         };
 
-        var dialog = await dialogService.OpenAsync<ReleaseLinkCrypterAdditionDialog>(
+        var dialog = await dialogService.OpenAsync<LinkCrypterAdditionDialog>(
             parameters,
             new DialogOpenOptions
             {
@@ -243,37 +326,129 @@ public partial class ReleaseBulkActionBar(
             }
         );
 
-        if (dialog.Cancelled)
+        await CompleteDialogAsync(dialog);
+    }
+
+    private async Task<BulkActionPreview> LoadLinkCrypterAdditionPreviewAsync(
+        LinkCrypterAdditionSettings settings
+    )
+    {
+        var request = CreateLinkCrypterAdditionRequest(settings);
+
+        var preview = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleaseLinkCrypterAdditionService service) =>
+                    service.GetPreviewAsync(SearchQuery, request, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleaseLinkCrypterAdditionService service) =>
+                    service.GetPreviewAsync(Selection.SelectedIds, request, CancellationToken.None)
+            );
+
+        return CreateLinkCrypterAdditionPreview(preview, settings.ContainerScope);
+    }
+
+    private BulkActionPreview CreateLinkCrypterAdditionPreview(
+        ReleaseLinkCrypterAdditionPreview preview,
+        LinkCrypterContainerScope containerScope
+    )
+    {
+        var rows = new List<BulkActionPreviewRow>
         {
-            return;
+            BulkActionPreviewRow.CreateChange(
+                L["ReleaseLinkCrypterAdditionReleaseCount"],
+                preview.AffectedReleaseCount
+            ),
+            BulkActionPreviewRow.CreateChange(
+                L["ReleaseLinkCrypterAdditionUploadConfigCount"],
+                preview.UploadConfigCountToExtend
+            ),
+            BulkActionPreviewRow.CreateSkipped(
+                L["ReleaseLinkCrypterAdditionSkippedVideo"],
+                preview.SkippedVideoUploadConfigCount
+            ),
+            BulkActionPreviewRow.CreateSkipped(
+                L["ReleaseLinkCrypterAdditionSkippedCollectionSlot"],
+                preview.SkippedCollectionSlotUploadConfigCount
+            ),
+            BulkActionPreviewRow.CreateSkipped(
+                L["ReleaseLinkCrypterAdditionSkippedAlreadyPresent"],
+                preview.SkippedAlreadyPresentUploadConfigCount
+            ),
+        };
+
+        if (containerScope == LinkCrypterContainerScope.ReleaseAllHosters)
+        {
+            rows.Add(
+                BulkActionPreviewRow.CreateSkipped(
+                    L["ReleaseLinkCrypterAdditionSkippedDifferentSettings"],
+                    preview.SkippedDifferentSettingsUploadConfigCount
+                )
+            );
         }
 
-        var result = dialog.GetData<ReleaseLinkCrypterAdditionResult>()!;
+        return new BulkActionPreview(ChangeCount: preview.UploadConfigCountToExtend, Rows: rows);
+    }
 
-        toastService.Success(
-            L[
-                "ReleaseLinkCrypterAdditionApplied",
-                result.AddedUploadConfigLinkCrypterCount,
-                result.RequeuedReleaseCount
-            ]
+    private async Task<string> AddLinkCrypterToReleasesAsync(LinkCrypterAdditionSettings settings)
+    {
+        var request = CreateLinkCrypterAdditionRequest(settings);
+
+        var result = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleaseLinkCrypterAdditionService service) =>
+                    service.ExecuteAsync(SearchQuery, request, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleaseLinkCrypterAdditionService service) =>
+                    service.ExecuteAsync(Selection.SelectedIds, request, CancellationToken.None)
+            );
+
+        return L[
+            "ReleaseLinkCrypterAdditionApplied",
+            result.AddedUploadConfigLinkCrypterCount,
+            result.RequeuedReleaseCount
+        ];
+    }
+
+    private static ReleaseLinkCrypterAdditionRequest CreateLinkCrypterAdditionRequest(
+        LinkCrypterAdditionSettings settings
+    )
+    {
+        return new ReleaseLinkCrypterAdditionRequest(
+            LinkCrypterRegistrationId: settings.LinkCrypterRegistrationId,
+            ContainerScope: settings.ContainerScope,
+            Password: settings.Password,
+            EnableCaptcha: settings.EnableCaptcha,
+            EnableContainerDownload: settings.EnableContainerDownload,
+            EnableClickAndLoad: settings.EnableClickAndLoad,
+            HosterClassName: settings.HosterClassName,
+            RequeueAffectedReleases: settings.RequeueAffectedEntries
         );
-
-        Selection.Clear();
-        await OnReleasesUpdated.InvokeAsync();
     }
 
     private async Task AddImageHosterAsync()
     {
         var parameters = new Dictionary<string, object?>
         {
-            [nameof(ReleaseImageHosterAdditionDialog.SelectedReleaseIds)] = Selection.SelectedIds,
-            [nameof(ReleaseImageHosterAdditionDialog.AllHitsOfSearchQuery)] =
-                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
-            [nameof(ReleaseImageHosterAdditionDialog.AllHitsCount)] = TotalCount,
-            [nameof(ReleaseImageHosterAdditionDialog.HasActiveFilters)] = HasActiveFilters,
+            [nameof(ImageHosterAdditionDialog.ScopeDescription)] = ScopeDescription,
+            [nameof(ImageHosterAdditionDialog.HintText)] = L[
+                "ReleaseImageHosterAdditionReleaseTemplatesNotChanged"
+            ].Value,
+            [nameof(ImageHosterAdditionDialog.RequeueAffectedEntriesLabel)] = L[
+                "ReleaseBulkActionRequeueAffectedReleases"
+            ].Value,
+            [nameof(ImageHosterAdditionDialog.LoadPreviewAsync)] = new Func<
+                ImageHosterAdditionSettings,
+                Task<BulkActionPreview>
+            >(LoadImageHosterAdditionPreviewAsync),
+            [nameof(ImageHosterAdditionDialog.ApplyChangeAsync)] = new Func<
+                ImageHosterAdditionSettings,
+                Task<string>
+            >(AddImageHosterToReleasesAsync),
         };
 
-        var dialog = await dialogService.OpenAsync<ReleaseImageHosterAdditionDialog>(
+        var dialog = await dialogService.OpenAsync<ImageHosterAdditionDialog>(
             parameters,
             new DialogOpenOptions
             {
@@ -284,21 +459,91 @@ public partial class ReleaseBulkActionBar(
             }
         );
 
+        await CompleteDialogAsync(dialog);
+    }
+
+    private async Task<BulkActionPreview> LoadImageHosterAdditionPreviewAsync(
+        ImageHosterAdditionSettings settings
+    )
+    {
+        var request = CreateImageHosterAdditionRequest(settings);
+
+        var preview = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleaseImageHosterAdditionService service) =>
+                    service.GetPreviewAsync(SearchQuery, request, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleaseImageHosterAdditionService service) =>
+                    service.GetPreviewAsync(Selection.SelectedIds, request, CancellationToken.None)
+            );
+
+        return CreateImageHosterAdditionPreview(preview);
+    }
+
+    private BulkActionPreview CreateImageHosterAdditionPreview(
+        ReleaseImageHosterAdditionPreview preview
+    )
+    {
+        return new BulkActionPreview(
+            ChangeCount: preview.ReleaseCountToExtend,
+            Rows:
+            [
+                BulkActionPreviewRow.CreateChange(
+                    L["ReleaseImageHosterAdditionReleaseCount"],
+                    preview.ReleaseCountToExtend
+                ),
+                BulkActionPreviewRow.CreateSkipped(
+                    L["ImageHosterAdditionSkippedAlreadyPresent"],
+                    preview.SkippedAlreadyPresentReleaseCount
+                ),
+            ]
+        );
+    }
+
+    private async Task<string> AddImageHosterToReleasesAsync(ImageHosterAdditionSettings settings)
+    {
+        var request = CreateImageHosterAdditionRequest(settings);
+
+        var result = Selection.AreAllSearchHitsSelected
+            ? await operationRunner.RunAsync(
+                (ReleaseImageHosterAdditionService service) =>
+                    service.ExecuteAsync(SearchQuery, request, CancellationToken.None)
+            )
+            : await operationRunner.RunAsync(
+                (ReleaseImageHosterAdditionService service) =>
+                    service.ExecuteAsync(Selection.SelectedIds, request, CancellationToken.None)
+            );
+
+        return L[
+            "ReleaseImageHosterAdditionApplied",
+            result.AddedImageUploadConfigCount,
+            result.RequeuedReleaseCount
+        ];
+    }
+
+    private static ReleaseImageHosterAdditionRequest CreateImageHosterAdditionRequest(
+        ImageHosterAdditionSettings settings
+    )
+    {
+        return new ReleaseImageHosterAdditionRequest(
+            ImageHosterRegistrationId: settings.ImageHosterRegistrationId,
+            Name: settings.Name,
+            UploadCover: settings.UploadCover,
+            UploadScreenshots: settings.UploadScreenshots,
+            UploadScreenshotGrid: settings.UploadScreenshotGrid,
+            RequeueAffectedReleases: settings.RequeueAffectedEntries
+        );
+    }
+
+    private async Task CompleteDialogAsync(DialogResult dialog)
+    {
         if (dialog.Cancelled)
         {
             return;
         }
 
-        var result = dialog.GetData<ReleaseImageHosterAdditionResult>()!;
-
-        toastService.Success(
-            L[
-                "ReleaseImageHosterAdditionApplied",
-                result.AddedImageUploadConfigCount,
-                result.RequeuedReleaseCount
-            ]
-        );
-
+        toastService.Success(dialog.GetData<string>()!);
         Selection.Clear();
         await OnReleasesUpdated.InvokeAsync();
     }

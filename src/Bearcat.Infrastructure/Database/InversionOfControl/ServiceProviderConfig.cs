@@ -8,6 +8,9 @@ using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.RawFiles.Rep
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.ReleaseCreation.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.Scanning.Repositories;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.VerificationAndExtraction.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.ImageHosterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.LinkCrypterAddition.Repositories;
+using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.PostQueueRequeue.Repositories;
 using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition.Repositories;
 using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Repositories;
 using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue.Repositories;
@@ -298,6 +301,18 @@ public static class ServiceProviderConfig
             services.AddScoped<
                 IReleaseImageHosterAdditionRepository,
                 ReleaseImageHosterAdditionRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionPostQueueRequeueRepository,
+                ReleaseCollectionPostQueueRequeueRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionLinkCrypterAdditionRepository,
+                ReleaseCollectionLinkCrypterAdditionRepository
+            >();
+            services.AddScoped<
+                IReleaseCollectionImageHosterAdditionRepository,
+                ReleaseCollectionImageHosterAdditionRepository
             >();
             services.AddScoped<IArchiveReadRepository, ArchiveReadRepository>();
             services.AddScoped<

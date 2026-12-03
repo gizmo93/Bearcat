@@ -999,18 +999,18 @@
   <data name="PostQueueRequeue" xml:space="preserve"><value>Put back into post queue</value></data>
   <data name="PostQueueRequeueDescription" xml:space="preserve"><value>Releases already marked as posted show up in the post queue again.</value></data>
   <data name="ReleaseBulkActionScopeSelectedReleases" xml:space="preserve"><value>Applies to {0} selected release(s).</value></data>
-  <data name="ReleaseBulkActionScopeAllSearchHits" xml:space="preserve"><value>Applies to all {0} hits of the current search.</value></data>
+  <data name="BulkActionScopeAllSearchHits" xml:space="preserve"><value>Applies to all {0} hits of the current search.</value></data>
   <data name="ReleaseBulkActionScopeAllReleases" xml:space="preserve"><value>No filter is active. Applies to all {0} releases.</value></data>
-  <data name="PostQueueRequeueReleaseCount" xml:space="preserve"><value>Put back into the post queue</value></data>
+  <data name="PostQueueRequeueCount" xml:space="preserve"><value>Put back into the post queue</value></data>
   <data name="PostQueueRequeueSkippedNeverPosted" xml:space="preserve"><value>Skipped, never marked as posted</value></data>
   <data name="PostQueueRequeueSkippedWithoutCompletedUpload" xml:space="preserve"><value>Skipped, no completed upload</value></data>
   <data name="PostQueueRequeuedReleases" xml:space="preserve"><value>{0} release(s) put back into the post queue.</value></data>
   <data name="ReleaseLinkCrypterAdditionDescription" xml:space="preserve"><value>Adds a link crypter to the upload configurations of the releases. Containers for already completed uploads are created in the background.</value></data>
   <data name="ReleaseLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Only upload configurations of hoster</value></data>
-  <data name="ReleaseLinkCrypterAdditionAllHosters" xml:space="preserve"><value>All hosters</value></data>
+  <data name="LinkCrypterAdditionAllHosters" xml:space="preserve"><value>All hosters</value></data>
   <data name="ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Release templates are not changed. Add the link crypter there manually so new releases get it too.</value></data>
   <data name="ReleaseBulkActionRequeueAffectedReleases" xml:space="preserve"><value>Put affected releases back into the post queue</value></data>
-  <data name="ReleaseLinkCrypterAdditionSelectLinkCrypterForPreview" xml:space="preserve"><value>Select a link crypter to see what will change.</value></data>
+  <data name="LinkCrypterAdditionSelectLinkCrypterForPreview" xml:space="preserve"><value>Select a link crypter to see what will change.</value></data>
   <data name="ReleaseLinkCrypterAdditionReleaseCount" xml:space="preserve"><value>Releases that get the link crypter</value></data>
   <data name="ReleaseLinkCrypterAdditionUploadConfigCount" xml:space="preserve"><value>Upload configurations that get the link crypter</value></data>
   <data name="ReleaseLinkCrypterAdditionSkippedVideo" xml:space="preserve"><value>Skipped, video upload</value></data>
@@ -1020,10 +1020,27 @@
   <data name="ReleaseLinkCrypterAdditionApplied" xml:space="preserve"><value>Link crypter added to {0} upload configuration(s). {1} release(s) put back into the post queue.</value></data>
   <data name="ReleaseImageHosterAdditionDescription" xml:space="preserve"><value>Adds an image upload configuration to the releases. The images are uploaded in the background.</value></data>
   <data name="ReleaseImageHosterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Release templates are not changed. Add the image hoster there manually so new releases get it too.</value></data>
-  <data name="ReleaseImageHosterAdditionSelectImageHosterForPreview" xml:space="preserve"><value>Select an image hoster registration to see what will change.</value></data>
+  <data name="ImageHosterAdditionSelectImageHosterForPreview" xml:space="preserve"><value>Select an image hoster registration to see what will change.</value></data>
   <data name="ReleaseImageHosterAdditionReleaseCount" xml:space="preserve"><value>Releases that get the image hoster</value></data>
-  <data name="ReleaseImageHosterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Skipped, image hoster already present</value></data>
+  <data name="ImageHosterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Skipped, image hoster already present</value></data>
   <data name="ReleaseImageHosterAdditionApplied" xml:space="preserve"><value>Image hoster added to {0} release(s). {1} release(s) put back into the post queue.</value></data>
+  <data name="ReleaseCollectionBulkActionScopeSelectedReleaseCollections" xml:space="preserve"><value>Applies to {0} selected release collection(s).</value></data>
+  <data name="ReleaseCollectionBulkActionScopeAllReleaseCollections" xml:space="preserve"><value>No filter is active. Applies to all {0} release collections.</value></data>
+  <data name="ReleaseCollectionBulkActionRequeueAffectedReleaseCollections" xml:space="preserve"><value>Put affected release collections back into the post queue</value></data>
+  <data name="ReleaseCollectionPostQueueRequeueDescription" xml:space="preserve"><value>Release collections already marked as posted show up in the post queue again.</value></data>
+  <data name="PostQueueRequeuedReleaseCollections" xml:space="preserve"><value>{0} release collection(s) put back into the post queue.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionDescription" xml:space="preserve"><value>Adds a link crypter to the upload slots of the release collections. Containers for already completed uploads are created in the background.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Only upload slots with hoster</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionUploadSlotSettingsHint" xml:space="preserve"><value>The link crypter is added to every upload configuration of the upload slot. Releases added to the release collection later get it through their upload slot.</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionReleaseCollectionCount" xml:space="preserve"><value>Release collections that get the link crypter</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionUploadSlotCount" xml:space="preserve"><value>Upload slots that get the link crypter</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Skipped upload slots, link crypter already present</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionSkippedVideo" xml:space="preserve"><value>Skipped upload configurations, video upload</value></data>
+  <data name="ReleaseCollectionLinkCrypterAdditionApplied" xml:space="preserve"><value>Link crypter added to {0} upload slot(s). {1} release collection(s) put back into the post queue.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionDescription" xml:space="preserve"><value>Adds an image upload configuration for the cover to the release collections. The cover is uploaded in the background.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Release templates are not changed. Add the image hoster to their collection image upload configurations manually so new release collections get it too.</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionReleaseCollectionCount" xml:space="preserve"><value>Release collections that get the image hoster</value></data>
+  <data name="ReleaseCollectionImageHosterAdditionApplied" xml:space="preserve"><value>Image hoster added to {0} release collection(s). {1} release collection(s) put back into the post queue.</value></data>
   <data name="NoImageHosterRegistrationsFound" xml:space="preserve"><value>No image hoster registrations found</value></data>
   <data name="Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Done &amp; next</value></data>

@@ -2,14 +2,14 @@ using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 
-namespace Bearcat.Website.Pages.ManageReleases.Results;
+namespace Bearcat.Website.Shared.BulkActions;
 
-public partial class ReleaseBulkActionMenuButton : ComponentBase
+public partial class BulkActionMenuButton : ComponentBase
 {
-    private readonly string searchInputId = $"release-bulk-action-search-{Guid.NewGuid():N}";
+    private readonly string searchInputId = $"bulk-action-search-{Guid.NewGuid():N}";
     private bool isOpen;
     private bool openedByTriggerClick;
-    private ReleaseBulkActionMenuEntry? openedSubmenu;
+    private BulkActionMenuEntry? openedSubmenu;
 
     [Parameter]
     [EditorRequired]
@@ -21,10 +21,9 @@ public partial class ReleaseBulkActionMenuButton : ComponentBase
 
     [Parameter]
     [EditorRequired]
-    public IReadOnlyList<ReleaseBulkActionMenuEntry> Entries { get; set; } = [];
+    public IReadOnlyList<BulkActionMenuEntry> Entries { get; set; } = [];
 
-    private IReadOnlyList<ReleaseBulkActionMenuEntry> VisibleEntries =>
-        openedSubmenu?.Options ?? Entries;
+    private IReadOnlyList<BulkActionMenuEntry> VisibleEntries => openedSubmenu?.Options ?? Entries;
 
     private static bool MatchesSearchQuery(CommandItemMetadata item, string searchQuery) =>
         (item.SearchText ?? string.Empty).Contains(
@@ -59,7 +58,7 @@ public partial class ReleaseBulkActionMenuButton : ComponentBase
         openedSubmenu = null;
     }
 
-    private async Task SelectAsync(ReleaseBulkActionMenuEntry entry)
+    private async Task SelectAsync(BulkActionMenuEntry entry)
     {
         if (entry.Options is not null)
         {

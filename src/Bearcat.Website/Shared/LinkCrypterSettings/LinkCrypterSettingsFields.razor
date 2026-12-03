@@ -6,11 +6,14 @@
                    Disabled="IsLinkCrypterSelectionDisabled"
                    Options="LinkCrypterSelectOptions" />
 
-<BbFormFieldSelect TValue="LinkCrypterContainerScope"
-                   @bind-Value="FormModel.ContainerScope"
-                   @bind-Value:after="NotifySettingsChangedAsync"
-                   Label="@L["ContainerScope"]"
-                   Options="ContainerScopeSelectOptions" />
+@if (ShowContainerScopeField)
+{
+    <BbFormFieldSelect TValue="LinkCrypterContainerScope"
+                       @bind-Value="FormModel.ContainerScope"
+                       @bind-Value:after="NotifySettingsChangedAsync"
+                       Label="@L["ContainerScope"]"
+                       Options="ContainerScopeSelectOptions" />
+}
 
 <BbFormFieldInput TValue="string"
                   @bind-Value="FormModel.Password"
