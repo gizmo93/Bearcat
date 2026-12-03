@@ -13,6 +13,7 @@ using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageReleaseScreenshots;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
+using Bearcat.Website.Shared.ImageUploadConfigSettings;
 using Bearcat.Website.Shared.LinkCrypterSettings;
 using BlazorBlueprint.Components;
 using Microsoft.AspNetCore.Components;
@@ -396,7 +397,7 @@ public partial class ReleaseTemplateDetail(
             [nameof(CreateOrEditImageUploadConfigTemplateDialog.ReleaseTemplateId)] =
                 ReleaseTemplateId,
             [nameof(CreateOrEditImageUploadConfigTemplateDialog.FormModel)] =
-                new ImageUploadConfigTemplateFormModel(),
+                new ImageUploadConfigSettingsFormModel(),
         };
 
         var dialog = await dialogService.OpenAsync<CreateOrEditImageUploadConfigTemplateDialog>(
@@ -428,7 +429,7 @@ public partial class ReleaseTemplateDetail(
             [nameof(CreateOrEditImageUploadConfigTemplateDialog.ImageUploadConfigTemplateId)] =
                 imageUploadConfig.ImageUploadConfigTemplateId,
             [nameof(CreateOrEditImageUploadConfigTemplateDialog.FormModel)] =
-                new ImageUploadConfigTemplateFormModel
+                new ImageUploadConfigSettingsFormModel
                 {
                     Name = imageUploadConfig.Name,
                     ImageHosterRegistrationId = imageUploadConfig.ImageHosterRegistrationId,
@@ -490,7 +491,7 @@ public partial class ReleaseTemplateDetail(
             [nameof(CreateOrEditCollectionImageUploadConfigTemplateDialog.ReleaseTemplateId)] =
                 ReleaseTemplateId,
             [nameof(CreateOrEditCollectionImageUploadConfigTemplateDialog.FormModel)] =
-                new ImageUploadConfigTemplateFormModel(),
+                new ImageUploadConfigSettingsFormModel(),
         };
 
         var dialog =
@@ -526,7 +527,7 @@ public partial class ReleaseTemplateDetail(
                 )
             ] = imageUploadConfig.ImageUploadConfigTemplateId,
             [nameof(CreateOrEditCollectionImageUploadConfigTemplateDialog.FormModel)] =
-                new ImageUploadConfigTemplateFormModel
+                new ImageUploadConfigSettingsFormModel
                 {
                     Name = imageUploadConfig.Name,
                     ImageHosterRegistrationId = imageUploadConfig.ImageHosterRegistrationId,

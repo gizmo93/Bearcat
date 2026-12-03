@@ -15,7 +15,8 @@ the current search across all pages. Without a filter, that is every release.
 The bar then shows **All N hits**. Changing the search, toggling a single release, or **Deselect all**
 ends this mode. Changing the page keeps it.
 
-With all hits selected, only **Change** with **Add link crypter** and **Post queue** are available.
+With all hits selected, only **Change** with **Add link crypter** and **Add image hoster**, and **Post queue**
+are available.
 
 ## Change
 
@@ -24,6 +25,8 @@ With all hits selected, only **Change** with **Add link crypter** and **Post que
 - **Release group**: moves the selected releases to another release group.
 - **Primary language**: sets the primary language of the selected releases.
 - **Add link crypter**: opens a dialog, see [Add link crypter](#add-link-crypter). Also available with all
+  hits selected.
+- **Add image hoster**: opens a dialog, see [Add image hoster](#add-image-hoster). Also available with all
   hits selected.
 
 For release group and primary language, choose the new value next. The arrow at the top goes back to the
@@ -49,6 +52,24 @@ are skipped too, because all members of that container need the same settings.
 The containers for already completed uploads are created in the background as described in
 [Link crypter containers](/upload-lifecycle/#5-link-crypter-containers). With **Each release separately**,
 only uploads that are online get a container.
+
+## Add image hoster
+
+Adds an [image upload configuration](/account-settings/#image-upload-configuration) to the selected
+releases, for example after registering a new image hoster. Choose the image hoster registration, an
+optional name and what to upload. Without a name, the name of the registration is used. Optional:
+
+- **Put affected releases back into the post queue**: re-queues the releases that received the image
+  hoster, with the rules of [Post queue](#post-queue).
+
+Release templates are not changed. Add the image hoster there manually so new releases get it too.
+
+The preview counts what changes. Releases that already have an image upload configuration with this
+registration are skipped. Image upload configurations of release collections do not count.
+
+The images are uploaded automatically in the background: the cover if the release metadata has one, and
+existing screenshots and the screenshot grid. If the release wants screenshots and has none yet, they are
+generated first.
 
 ## Post queue
 

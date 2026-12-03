@@ -1,8 +1,8 @@
 using Bearcat.Domain.UseCases.ManageImageUploadConfigs.Repositories;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.CollectionImageUploadConfigTemplates;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared.ImageUploadConfigSettings;
 using BlazorBlueprint.Components;
-using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -13,7 +13,7 @@ public partial class CreateOrEditCollectionImageUploadConfigTemplateDialog(
 ) : ComponentBase
 {
     [Parameter]
-    public ImageUploadConfigTemplateFormModel FormModel { get; set; } = null!;
+    public ImageUploadConfigSettingsFormModel FormModel { get; set; } = null!;
 
     [Parameter]
     public int ReleaseTemplateId { get; set; }
@@ -30,12 +30,6 @@ public partial class CreateOrEditCollectionImageUploadConfigTemplateDialog(
     private bool isInitialized;
 
     private bool IsEdit => CollectionImageUploadConfigTemplateId is not null;
-
-    private IReadOnlyList<SelectOption<int?>> ImageHosterRegistrationOptions =>
-        imageHosterRegistrationOptions
-            .OrderBy(kvp => kvp.Value)
-            .Select(kvp => new SelectOption<int?>(kvp.Key, kvp.Value))
-            .ToList();
 
     protected override async Task OnInitializedAsync()
     {

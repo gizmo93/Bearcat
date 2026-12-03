@@ -15,7 +15,8 @@ Treffer der aktuellen Suche über alle Seiten aus. Ohne Filter sind das alle Rel
 Die Leiste zeigt dann **Alle N Treffer**. Eine geänderte Suche, das Umschalten eines einzelnen Releases oder
 **Auswahl aufheben** beendet diesen Modus. Ein Seitenwechsel behält ihn bei.
 
-Mit allen Treffern sind nur **Ändern** mit **Linkcrypter hinzufügen** und **Postwarteschlange** verfügbar.
+Mit allen Treffern sind nur **Ändern** mit **Linkcrypter hinzufügen** und **Bildhoster hinzufügen** sowie
+**Postwarteschlange** verfügbar.
 
 ## Ändern
 
@@ -24,6 +25,8 @@ Mit allen Treffern sind nur **Ändern** mit **Linkcrypter hinzufügen** und **Po
 - **Releasegruppe**: verschiebt die ausgewählten Releases in eine andere Releasegruppe.
 - **Primärsprache**: setzt die Primärsprache der ausgewählten Releases.
 - **Linkcrypter hinzufügen**: öffnet einen Dialog, siehe [Linkcrypter hinzufügen](#linkcrypter-hinzufügen).
+  Auch mit allen Treffern verfügbar.
+- **Bildhoster hinzufügen**: öffnet einen Dialog, siehe [Bildhoster hinzufügen](#bildhoster-hinzufügen).
   Auch mit allen Treffern verfügbar.
 
 Bei Releasegruppe und Primärsprache wählst du danach den neuen Wert. Der Pfeil oben führt zurück zur Liste.
@@ -52,6 +55,25 @@ brauchen.
 Die Container für bereits abgeschlossene Uploads entstehen im Hintergrund, wie unter
 [Linkcryptercontainer](/de/upload-lifecycle/#5-linkcryptercontainer) beschrieben. Bei **Jedes Release einzeln**
 erhalten nur Uploads, die online sind, einen Container.
+
+## Bildhoster hinzufügen
+
+Fügt den ausgewählten Releases eine [Bilduploadkonfiguration](/de/account-settings/#bilduploadkonfiguration)
+hinzu, zum Beispiel nach dem Registrieren eines neuen Bildhosters. Wähle die Bildhosterregistrierung, einen
+optionalen Namen und was hochgeladen wird. Ohne Namen wird der Name der Registrierung verwendet. Optional:
+
+- **Betroffene Releases wieder in die Postwarteschlange stellen**: stellt die Releases, die den Bildhoster
+  erhalten haben, nach den Regeln von [Postwarteschlange](#postwarteschlange) wieder in die Warteschlange.
+
+Releasetemplates werden nicht geändert. Füge den Bildhoster dort von Hand hinzu, damit neue Releases ihn
+auch erhalten.
+
+Die Vorschau zählt, was sich ändert. Releases, die bereits eine Bilduploadkonfiguration mit dieser
+Registrierung haben, werden übersprungen. Bilduploadkonfigurationen von Releasecollections zählen nicht.
+
+Die Bilder werden automatisch im Hintergrund hochgeladen: das Cover, falls die Metadaten des Releases eines
+haben, sowie vorhandene Screenshots und das Screenshotraster. Will das Release Screenshots und hat noch
+keine, werden sie zuerst erstellt.
 
 ## Postwarteschlange
 

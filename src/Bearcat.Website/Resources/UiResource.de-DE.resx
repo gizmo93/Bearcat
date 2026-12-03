@@ -1009,7 +1009,7 @@
   <data name="ReleaseLinkCrypterAdditionHosterFilter" xml:space="preserve"><value>Nur Uploadkonfigurationen des Hosters</value></data>
   <data name="ReleaseLinkCrypterAdditionAllHosters" xml:space="preserve"><value>Alle Hoster</value></data>
   <data name="ReleaseLinkCrypterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Releasetemplates werden nicht geändert. Füge den Linkcrypter dort von Hand hinzu, damit neue Releases ihn auch erhalten.</value></data>
-  <data name="ReleaseLinkCrypterAdditionRequeueAffectedReleases" xml:space="preserve"><value>Betroffene Releases wieder in die Postwarteschlange stellen</value></data>
+  <data name="ReleaseBulkActionRequeueAffectedReleases" xml:space="preserve"><value>Betroffene Releases wieder in die Postwarteschlange stellen</value></data>
   <data name="ReleaseLinkCrypterAdditionSelectLinkCrypterForPreview" xml:space="preserve"><value>Wähle einen Linkcrypter, um zu sehen, was sich ändert.</value></data>
   <data name="ReleaseLinkCrypterAdditionReleaseCount" xml:space="preserve"><value>Releases, die den Linkcrypter erhalten</value></data>
   <data name="ReleaseLinkCrypterAdditionUploadConfigCount" xml:space="preserve"><value>Uploadkonfigurationen, die den Linkcrypter erhalten</value></data>
@@ -1018,6 +1018,13 @@
   <data name="ReleaseLinkCrypterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Übersprungen, Linkcrypter bereits vorhanden</value></data>
   <data name="ReleaseLinkCrypterAdditionSkippedDifferentSettings" xml:space="preserve"><value>Übersprungen, Linkcrypter für alle Hoster bereits mit anderen Einstellungen verwendet</value></data>
   <data name="ReleaseLinkCrypterAdditionApplied" xml:space="preserve"><value>Linkcrypter zu {0} Uploadkonfiguration(en) hinzugefügt. {1} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="ReleaseImageHosterAdditionDescription" xml:space="preserve"><value>Fügt den Releases eine Bilduploadkonfiguration hinzu. Die Bilder werden im Hintergrund hochgeladen.</value></data>
+  <data name="ReleaseImageHosterAdditionReleaseTemplatesNotChanged" xml:space="preserve"><value>Releasetemplates werden nicht geändert. Füge den Bildhoster dort von Hand hinzu, damit neue Releases ihn auch erhalten.</value></data>
+  <data name="ReleaseImageHosterAdditionSelectImageHosterForPreview" xml:space="preserve"><value>Wähle eine Bildhosterregistrierung, um zu sehen, was sich ändert.</value></data>
+  <data name="ReleaseImageHosterAdditionReleaseCount" xml:space="preserve"><value>Releases, die den Bildhoster erhalten</value></data>
+  <data name="ReleaseImageHosterAdditionSkippedAlreadyPresent" xml:space="preserve"><value>Übersprungen, Bildhoster bereits vorhanden</value></data>
+  <data name="ReleaseImageHosterAdditionApplied" xml:space="preserve"><value>Bildhoster zu {0} Release(s) hinzugefügt. {1} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
+  <data name="NoImageHosterRegistrationsFound" xml:space="preserve"><value>Keine Bildhosterregistrierungen gefunden</value></data>
   <data name="Skip" xml:space="preserve"><value>Überspringen</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Erledigt &amp; weiter</value></data>
   <data name="LeaveWorkflow" xml:space="preserve"><value>Verlassen</value></data>

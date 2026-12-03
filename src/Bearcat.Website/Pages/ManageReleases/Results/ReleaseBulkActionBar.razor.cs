@@ -1,3 +1,4 @@
+using Bearcat.Domain.UseCases.BulkChangeReleases.ImageHosterAddition.Dto;
 using Bearcat.Domain.UseCases.BulkChangeReleases.LinkCrypterAddition.Dto;
 using Bearcat.Domain.UseCases.ManageReleaseGroups.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases;
@@ -61,9 +62,14 @@ public partial class ReleaseBulkActionBar(
                 EventCallback.Factory.Create(this, AddLinkCrypterAsync)
             );
 
+            var imageHosterAdditionEntry = ReleaseBulkActionMenuEntry.CreateAction(
+                L["AddImageHoster"],
+                EventCallback.Factory.Create(this, AddImageHosterAsync)
+            );
+
             if (Selection.AreAllSearchHitsSelected)
             {
-                return [linkCrypterAdditionEntry];
+                return [linkCrypterAdditionEntry, imageHosterAdditionEntry];
             }
 
             return
@@ -77,6 +83,7 @@ public partial class ReleaseBulkActionBar(
                     PrimaryLanguageMenuEntries
                 ),
                 linkCrypterAdditionEntry,
+                imageHosterAdditionEntry,
             ];
         }
     }
@@ -247,6 +254,47 @@ public partial class ReleaseBulkActionBar(
             L[
                 "ReleaseLinkCrypterAdditionApplied",
                 result.AddedUploadConfigLinkCrypterCount,
+                result.RequeuedReleaseCount
+            ]
+        );
+
+        Selection.Clear();
+        await OnReleasesUpdated.InvokeAsync();
+    }
+
+    private async Task AddImageHosterAsync()
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(ReleaseImageHosterAdditionDialog.SelectedReleaseIds)] = Selection.SelectedIds,
+            [nameof(ReleaseImageHosterAdditionDialog.AllHitsOfSearchQuery)] =
+                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
+            [nameof(ReleaseImageHosterAdditionDialog.AllHitsCount)] = TotalCount,
+            [nameof(ReleaseImageHosterAdditionDialog.HasActiveFilters)] = HasActiveFilters,
+        };
+
+        var dialog = await dialogService.OpenAsync<ReleaseImageHosterAdditionDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["AddImageHoster"],
+                Description = L["ReleaseImageHosterAdditionDescription"],
+                Size = DialogSize.Large,
+                ShowClose = true,
+            }
+        );
+
+        if (dialog.Cancelled)
+        {
+            return;
+        }
+
+        var result = dialog.GetData<ReleaseImageHosterAdditionResult>()!;
+
+        toastService.Success(
+            L[
+                "ReleaseImageHosterAdditionApplied",
+                result.AddedImageUploadConfigCount,
                 result.RequeuedReleaseCount
             ]
         );

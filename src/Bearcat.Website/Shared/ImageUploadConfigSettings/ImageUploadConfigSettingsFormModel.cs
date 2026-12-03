@@ -1,6 +1,6 @@
-namespace Bearcat.Website.Pages.ManageImageUploadConfigs;
+namespace Bearcat.Website.Shared.ImageUploadConfigSettings;
 
-public class ImageUploadConfigFormModel
+public class ImageUploadConfigSettingsFormModel
 {
     public string? Name { get; set; }
 
@@ -11,4 +11,6 @@ public class ImageUploadConfigFormModel
     public bool UploadScreenshots { get; set; }
 
     public bool UploadScreenshotGrid { get; set; }
+
+    public bool HasUploadContent => UploadCover || UploadScreenshots || UploadScreenshotGrid;
 }
