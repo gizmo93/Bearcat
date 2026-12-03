@@ -98,8 +98,9 @@ Variablen für die Collection:
 
 - `imagelinks` (ohne `release.`): die eigenen Bildlinks der Collection.
 - `collection.main_video_total_size_bytes`: die Summe von `release.main_video.size_bytes` über alle Releases.
-- `collection.audio_languages` und `collection.subtitle_languages`: die Sprachen aller Releases
-  zusammengefasst, siehe [Gut zu wissen](#gut-zu-wissen).
+- `collection.audio_languages` und `collection.subtitle_languages`: die Audio- und Untertitelsprachen aller
+  Releases zusammengefasst (siehe [Gut zu wissen](#gut-zu-wissen)). Als zweistellige Codes stehen sie auch in
+  `collection.audio_language_codes` und `collection.subtitle_language_codes`.
 - `collection.imdb_id`, `collection.tmdb_id` und `collection.tvdb_id`: die Serien-IDs aus den
   Releases (manuelle IDs haben Vorrang). Die zugehörigen `_url`-Variablen enthalten die Links.
 
@@ -197,12 +198,12 @@ Vorlage, klicke auf **Post kopieren** und füge das Ergebnis in deinem Forum ode
 - **Mediendaten:** `release.main_video` und `release.media_files` stammen aus den Videodateien von
   Managed Releases. Bearcat liest sie bei Releases, die aus einem Releasetemplate erstellt wurden,
   automatisch aus. Bei anderen Releases öffnest du den Tab **Releaseinfo** und wählst im `...`-Menü **Mediendaten extrahieren**.
-- **Sprachen:** `release.audio_languages` und `release.subtitle_languages` listen die Sprachen der
-  Audio- und Untertitelspuren des Hauptvideos ohne Duplikate auf, zum Beispiel
-  `{{ release.audio_languages | array.join ", " }}`. Die Namen stehen in der Primärsprache des
-  Releases, oder auf Englisch, wenn sie unbekannt ist. Die Primärsprache steht an erster Stelle.
-  `release.audio_language_codes` und `release.subtitle_language_codes` enthalten die passenden
-  zweistelligen Codes wie `de`.
+- **Sprachen:** `release.audio_languages` und `release.subtitle_languages` enthalten die Sprachen der
+  Audiospuren und Untertitel des Hauptvideos ohne Duplikate. Mit
+  `{{ release.audio_languages | array.join ", " }}` gibst du sie kommagetrennt aus. Die Namen erscheinen in der
+  Primärsprache des Releases (oder auf Englisch, wenn keine gesetzt ist). Kommt sie in den Spuren vor, steht sie
+  zuerst. Die passenden zweistelligen Codes wie `de` findest du in `release.audio_language_codes` und
+  `release.subtitle_language_codes`.
 - **Uploadnamen:** Benenne deine Uploadkonfigurationen so, wie sie im Post erscheinen sollen, zum
   Beispiel `Rapidgator`. Dann kannst du `{{ upload.name }}` direkt verwenden.
 - **Hosternamen:** `upload.hoster_name` zeigt den Hosternamen des letzten Uploads, zum Beispiel `Rapidgator`.
