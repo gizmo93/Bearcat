@@ -6,6 +6,11 @@ public interface IArchiveCreationRepository
 {
     Task<IReadOnlyList<Upload>> GetUploadsWithoutArchiveAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Upload>> GetUploadsWithoutArchiveAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    );
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     void Add(Archive archive);

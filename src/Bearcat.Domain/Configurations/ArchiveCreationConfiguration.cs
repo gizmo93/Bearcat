@@ -14,4 +14,10 @@ public class ArchiveCreationConfiguration : IApplicationConfiguration
         "ArchivePackingExcludePatternsDescription"
     )]
     public string PackingExcludePatterns { get; set; } = "@eaDir/";
+
+    [ApplicationConfigurationProperty(
+        "MaxParallelArchiveCreations",
+        "MaxParallelArchiveCreationsDescription"
+    )]
+    public int MaxParallelArchiveCreations { get; set; } = 1;
 }

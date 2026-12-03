@@ -43,6 +43,7 @@ using Bearcat.Domain.UseCases.ManageArchives.ArchiveFolderRelocations;
 using Bearcat.Domain.UseCases.ManageArchives.FailedArchiveCreations;
 using Bearcat.Domain.UseCases.ManageArchives.InterruptedArchives;
 using Bearcat.Domain.UseCases.ManageArchives.LocalArchiveSizeLimit;
+using Bearcat.Domain.UseCases.ManageArchives.NewArchivePacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderEntriesForPacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderPacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderPackingExcludes;
@@ -211,6 +212,7 @@ public static class ServiceProviderConfig
                 provider.GetRequiredService<DistributionSiteSessionService>()
             );
             services.AddScoped<ArchiveCreationService>();
+            services.AddScoped<NewArchivePackingService>();
             services.AddScoped<InterruptedArchiveRecoveryService>();
             services.AddScoped<FailedArchiveCreationService>();
             services.AddScoped<ExistingArchiveAssignmentService>();

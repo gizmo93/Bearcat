@@ -11,7 +11,22 @@ public class ArchiveCreationRepository(IBearcatWriteDbContext dbWrite) : IArchiv
         CancellationToken cancellationToken
     )
     {
-        return await dbWrite
+        return await QueryUploadsWithoutArchive().ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Upload>> GetUploadsWithoutArchiveAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        return await QueryUploadsWithoutArchive()
+            .Where(u => uploadIds.Contains(u.Id))
+            .ToListAsync(cancellationToken: cancellationToken);
+    }
+
+    private IQueryable<Upload> QueryUploadsWithoutArchive()
+    {
+        return dbWrite
             .Uploads.Include(u => u.UploadConfig)
                 .ThenInclude(u => u.ArchiveConfig)
                     .ThenInclude(a => a!.Release)
@@ -22,8 +37,7 @@ public class ArchiveCreationRepository(IBearcatWriteDbContext dbWrite) : IArchiv
                 .ThenInclude(u => u.HosterAccountPool)
             .Include(u => u.HosterRegistration)
             .Where(u => u.ArchiveId == null && u.UploadState == UploadState.WaitingForArchive)
-            .OrderBy(u => u.Id)
-            .ToListAsync(cancellationToken: cancellationToken);
+            .OrderBy(u => u.Id);
     }
 
     public async Task<Archive?> GetPossibleAssignableArchiveAsync(

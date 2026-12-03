@@ -1,37 +1,28 @@
 using Bearcat.Abstractions;
-using Bearcat.Abstractions.Archiver;
+using Bearcat.Abstractions.Configurations;
+using Bearcat.Domain.Configurations;
 using Bearcat.Domain.Entities;
-using Bearcat.Domain.Shared;
-using Bearcat.Domain.Shared.Transfers;
-using Bearcat.Domain.UseCases.ManageArchives.ArchiveFileHashes;
 using Bearcat.Domain.UseCases.ManageArchives.FailedArchiveCreations;
 using Bearcat.Domain.UseCases.ManageArchives.InterruptedArchives;
 using Bearcat.Domain.UseCases.ManageArchives.LocalArchiveSizeLimit;
-using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderPacking;
+using Bearcat.Domain.UseCases.ManageArchives.NewArchivePacking;
 using Bearcat.Domain.UseCases.ManageArchives.Repositories;
 using Bearcat.Domain.UseCases.ManageArchives.Reuploads;
-using Bearcat.Domain.UseCases.ManageUploads;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
 namespace Bearcat.Domain.UseCases.ManageArchives;
 
 public class ArchiveCreationService(
     IArchiveCreationRepository repository,
     ILogger<ArchiveCreationService> logger,
-    IArchiverFactory archiverFactory,
     IFileSystemService fileSystemService,
-    TimeProvider timeProvider,
-    INotificationService notificationService,
-    ITransferCancellationRegistry cancellationRegistry,
-    UploadCancellationService uploadCancellationService,
+    IApplicationConfigurationProvider configurationProvider,
+    IServiceScopeFactory serviceScopeFactory,
     InterruptedArchiveRecoveryService interruptedArchiveRecoveryService,
     FailedArchiveCreationService failedArchiveCreationService,
     ExistingArchiveAssignmentService existingArchiveAssignmentService,
-    ArchivePackingSettingsService archivePackingSettingsService,
-    ReleaseFolderPackingService releaseFolderPackingService,
-    ArchiveFileHashService archiveFileHashService,
     LocalArchiveSizeLimitService localArchiveSizeLimitService
 )
 {
@@ -102,218 +93,57 @@ public class ArchiveCreationService(
             archivesToCreate.Count
         );
 
-        foreach (var (archiveConfig, uploads) in archivesToCreate)
+        await localArchiveSizeLimitService.DeleteOldestArchivesToFitAsync(
+            requiredBytes: GetTotalSizeOfExistingReleaseFoldersBytes(archivesToCreate),
+            cancellationToken: cancellationToken
+        );
+
+        var parallelOptions = new ParallelOptions
         {
-            await CreateAndPackNewArchiveAsync(archiveConfig, uploads, cancellationToken);
-        }
+            MaxDegreeOfParallelism = Math.Max(
+                1,
+                configurationProvider.GetValue<ArchiveCreationConfiguration>(c =>
+                    c.MaxParallelArchiveCreations
+                )
+            ),
+            CancellationToken = cancellationToken,
+        };
+
+        await Parallel.ForEachAsync(
+            archivesToCreate.GroupBy(archiveToCreate => archiveToCreate.ArchiveConfig.Release.Id),
+            parallelOptions,
+            async (archivesToCreateOfRelease, releaseCancellationToken) =>
+            {
+                foreach (var (_, uploads) in archivesToCreateOfRelease)
+                {
+                    await using var scope = serviceScopeFactory.CreateAsyncScope();
+
+                    await scope
+                        .ServiceProvider.GetRequiredService<NewArchivePackingService>()
+                        .CreateAndPackNewArchiveAsync(
+                            uploadIds: uploads.Select(upload => upload.Id).ToList(),
+                            cancellationToken: releaseCancellationToken
+                        );
+                }
+            }
+        );
+    }
+
+    private long GetTotalSizeOfExistingReleaseFoldersBytes(
+        IReadOnlyList<(ArchiveConfig ArchiveConfig, List<Upload> Uploads)> archivesToCreate
+    )
+    {
+        return archivesToCreate
+            .Select(archiveToCreate => archiveToCreate.ArchiveConfig.Release.ReleaseFolderPath)
+            .Where(releaseFolderPath =>
+                !string.IsNullOrEmpty(releaseFolderPath)
+                && fileSystemService.DirectoryExists(releaseFolderPath)
+            )
+            .Sum(releaseFolderPath =>
+                fileSystemService.GetFolderFileCountAndSize(releaseFolderPath!).TotalBytes
+            );
     }
 
     private static bool NewArchivesCanBeCreatedForRelease(Release release) =>
         release.ReleaseType is ReleaseType.Managed;
-
-    private async Task CreateAndPackNewArchiveAsync(
-        ArchiveConfig archiveConfig,
-        IReadOnlyList<Upload> uploads,
-        CancellationToken cancellationToken
-    )
-    {
-        logger.LogInformation(
-            "Creating archive for ArchiveConfig {ArchiveConfigId} with {UploadCount} uploads and archiver {ArchiverClassName}",
-            archiveConfig.Id,
-            uploads.Count,
-            archiveConfig.ArchiverName
-        );
-
-        var releaseFolderPath = archiveConfig.Release.ReleaseFolderPath;
-
-        if (string.IsNullOrEmpty(releaseFolderPath) || !Directory.Exists(releaseFolderPath))
-        {
-            logger.LogError(
-                "Release folder path {ReleaseFolderPath} does not exist for ArchiveConfig {ArchiveConfigId}",
-                releaseFolderPath,
-                archiveConfig.Id
-            );
-
-            await FailUploadsAndNotifyAsync(
-                uploads: uploads,
-                kind: NotificationKind.ReleaseFolderMissing,
-                notificationMessage: $"Release folder path {releaseFolderPath} does not exist.",
-                cancellationToken: cancellationToken
-            );
-
-            return;
-        }
-
-        if (!fileSystemService.DirectoryExists(archiveConfig.ArchiveFilesBasePath))
-        {
-            logger.LogError(
-                "Archive folder {ArchiveFilesBasePath} does not exist for ArchiveConfig {ArchiveConfigId}",
-                archiveConfig.ArchiveFilesBasePath,
-                archiveConfig.Id
-            );
-
-            await FailUploadsAndNotifyAsync(
-                uploads: uploads,
-                kind: NotificationKind.ArchiveCreationFailed,
-                notificationMessage: $"Archive folder {archiveConfig.ArchiveFilesBasePath} does not exist. Bearcat does not create it, so check that it exists or is mounted.",
-                cancellationToken: cancellationToken
-            );
-
-            return;
-        }
-
-        await localArchiveSizeLimitService.DeleteOldestArchivesToFitAsync(
-            requiredBytes: fileSystemService
-                .GetFolderFileCountAndSize(releaseFolderPath)
-                .TotalBytes,
-            cancellationToken: cancellationToken
-        );
-
-        var archiver = archiverFactory.GetByName(archiveConfig.ArchiverName);
-        var archiveDirectoryPath = fileSystemService.CreateTempDirectory(
-            archiveConfig.ArchiveFilesBasePath
-        );
-
-        var packingSettings = await archivePackingSettingsService.GetPackingSettingsAsync(
-            archiveConfig: archiveConfig,
-            archiver: archiver,
-            cancellationToken: cancellationToken
-        );
-
-        var archive = new Archive
-        {
-            ArchiveConfig = archiveConfig,
-            ArchiveFolderPath = archiveDirectoryPath,
-            ArchiveFiles = [],
-            ArchiveState = ArchiveState.Creating,
-            ArchiveFileSizeMb = packingSettings.ArchiveFileSizeMb,
-            CreatedAt = timeProvider.GetLocalNow(),
-            Uploads = uploads.ToList(),
-            ErrorMessages = [],
-        };
-
-        repository.Add(archive);
-        await repository.SaveChangesAsync(cancellationToken: cancellationToken);
-
-        var transferIdentifier = new TransferIdentifier(TransferType.ArchiveCreation, archive.Id);
-        using var userCancellableTransfer = new UserCancellableTransfer(
-            cancellationRegistry: cancellationRegistry,
-            transferIdentifier: transferIdentifier,
-            cancellationToken: cancellationToken
-        );
-
-        try
-        {
-            await PackReleaseFolderAndHashArchiveFilesAsync(
-                archive: archive,
-                archiver: archiver,
-                releaseFolderPath: releaseFolderPath,
-                packingSettings: packingSettings,
-                cancellationToken: userCancellableTransfer.CancellationToken
-            );
-        }
-        catch (OperationCanceledException) when (userCancellableTransfer.WasCanceledByUser)
-        {
-            await DeleteArchiveAndCancelWaitingUploadsAsync(
-                archive: archive,
-                waitingUploads: uploads,
-                cancellationToken: cancellationToken
-            );
-        }
-    }
-
-    private async Task FailUploadsAndNotifyAsync(
-        IReadOnlyList<Upload> uploads,
-        NotificationKind kind,
-        string notificationMessage,
-        CancellationToken cancellationToken
-    )
-    {
-        foreach (var upload in uploads)
-        {
-            upload.UploadState = UploadState.Failed;
-            notificationService.Create(
-                kind: kind,
-                message: notificationMessage,
-                entity: upload,
-                selector: n => n.Upload
-            );
-        }
-
-        await repository.SaveChangesAsync(cancellationToken: cancellationToken);
-    }
-
-    private async Task PackReleaseFolderAndHashArchiveFilesAsync(
-        Archive archive,
-        IArchiver archiver,
-        string releaseFolderPath,
-        ArchivePackingSettings packingSettings,
-        CancellationToken cancellationToken
-    )
-    {
-        var archiveResult = await releaseFolderPackingService.PackReleaseFolderIntoArchiveAsync(
-            archive: archive,
-            archiver: archiver,
-            releaseFolderPath: releaseFolderPath,
-            packingSettings: packingSettings,
-            cancellationToken: cancellationToken
-        );
-
-        if (!archiveResult.IsSuccess)
-        {
-            await failedArchiveCreationService.MarkArchiveCreationFailedAndFailWaitingUploadsAsync(
-                archive: archive,
-                errorMessages: archiveResult.ErrorMessages ?? [],
-                cancellationToken: cancellationToken
-            );
-
-            return;
-        }
-
-        archive.ArchiveFiles = archiveResult
-            .CreatedFileNames.Select(f => new ArchiveFile { FullFileName = f })
-            .ToList();
-
-        await repository.SaveChangesAsync(cancellationToken: cancellationToken);
-
-        await archiveFileHashService.HashArchiveFilesAsync(archive, archiver, cancellationToken);
-        archive.MarkAsCreatedAndSetWaitingUploadsPending();
-
-        await repository.SaveChangesAsync(cancellationToken: cancellationToken);
-
-        logger.LogInformation(
-            "Created archive {ArchiveId} for ArchiveConfig {ArchiveConfigId} with {FileCount} files",
-            archive.Id,
-            archive.ArchiveConfig.Id,
-            archive.ArchiveFiles.Count
-        );
-    }
-
-    private async Task DeleteArchiveAndCancelWaitingUploadsAsync(
-        Archive archive,
-        IReadOnlyList<Upload> waitingUploads,
-        CancellationToken cancellationToken
-    )
-    {
-        logger.LogInformation(
-            "Canceled the creation of archive {ArchiveId} on user request, deleting the archive and its folder {ArchiveFolderPath}",
-            archive.Id,
-            archive.ArchiveFolderPath
-        );
-
-        fileSystemService.DeleteDirectoryIfExists(archive.ArchiveFolderPath);
-        repository.Remove(archive);
-
-        uploadCancellationService.CancelUploadsAndNotify(
-            waitingUploads,
-            "Upload canceled because the archive creation was canceled."
-        );
-
-        logger.LogInformation(
-            "Canceled {UploadCount} uploads that were waiting for the canceled archive creation",
-            waitingUploads.Count
-        );
-
-        await repository.SaveChangesAsync(cancellationToken: cancellationToken);
-    }
 }
