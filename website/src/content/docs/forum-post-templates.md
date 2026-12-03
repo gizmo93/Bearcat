@@ -98,6 +98,8 @@ Collection-level variables:
 
 - `imagelinks` (without `release.`): the collection's own image links.
 - `collection.main_video_total_size_bytes`: the sum of `release.main_video.size_bytes` across all releases.
+- `collection.audio_languages` and `collection.subtitle_languages`: the languages of all releases
+  combined, see [Good to know](#good-to-know).
 - `collection.imdb_id`, `collection.tmdb_id`, and `collection.tvdb_id`: series IDs taken from the
   releases (manual IDs take priority). The matching `_url` variables hold the links.
 
@@ -196,6 +198,12 @@ Open a release or release collection and click **Render post** in the arrow menu
 - **Media data:** `release.main_video` and `release.media_files` come from the video files of managed
   releases. Bearcat reads them automatically for releases created from a release template. For other
   releases, open **Release info** and choose **Extract media data** from the `...` menu.
+- **Languages:** `release.audio_languages` and `release.subtitle_languages` list the languages of the
+  main video's audio and subtitle streams without duplicates, for example
+  `{{ release.audio_languages | array.join ", " }}`. The names are written in the primary language of
+  the release, or in English when it is unknown. The primary language comes first.
+  `release.audio_language_codes` and `release.subtitle_language_codes` hold the matching two-letter
+  codes such as `de`.
 - **Upload names:** name your upload configurations the way they should appear in the post, for
   example `Rapidgator`. Then you can use `{{ upload.name }}` directly.
 - **Hoster names:** `upload.hoster_name` shows the hoster name of the latest upload, for example `Rapidgator`.

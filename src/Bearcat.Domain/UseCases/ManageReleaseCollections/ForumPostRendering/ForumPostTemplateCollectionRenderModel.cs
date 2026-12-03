@@ -71,6 +71,30 @@ public sealed record ForumPostTemplateCollectionModel
         "Sum of release.main_video.size_bytes over all releases of the collection. Releases without a main video count as 0."
     )]
     public required long MainVideoTotalSizeBytes { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Distinct two-letter language codes of the audio streams of the main videos of all releases of the collection, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        LoopVariable = "language_code"
+    )]
+    public required IReadOnlyList<string> AudioLanguageCodes { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Names of the audio languages in the same order as audio_language_codes, written in the primary language of the collection (English when it is unknown), e.g. Deutsch or German.",
+        LoopVariable = "language"
+    )]
+    public required IReadOnlyList<string> AudioLanguages { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Distinct two-letter language codes of the subtitle streams of the main videos of all releases of the collection, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        LoopVariable = "language_code"
+    )]
+    public required IReadOnlyList<string> SubtitleLanguageCodes { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Names of the subtitle languages in the same order as subtitle_language_codes, written in the primary language of the collection (English when it is unknown), e.g. Deutsch or German.",
+        LoopVariable = "language"
+    )]
+    public required IReadOnlyList<string> SubtitleLanguages { get; init; }
 }
 
 public sealed record ForumPostTemplateCollectionUploadSlotModel
@@ -151,6 +175,30 @@ public sealed record ForumPostTemplateCollectionReleaseModel
         ElementType = typeof(ForumPostTemplateMediaFileModel)
     )]
     public required IReadOnlyList<ForumPostTemplateMediaFileModel> MediaFiles { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Distinct two-letter language codes of the audio streams of the main video, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        LoopVariable = "language_code"
+    )]
+    public required IReadOnlyList<string> AudioLanguageCodes { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Names of the audio languages in the same order as audio_language_codes, written in the primary language of the release (English when it is unknown), e.g. Deutsch or German.",
+        LoopVariable = "language"
+    )]
+    public required IReadOnlyList<string> AudioLanguages { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Distinct two-letter language codes of the subtitle streams of the main video, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        LoopVariable = "language_code"
+    )]
+    public required IReadOnlyList<string> SubtitleLanguageCodes { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Names of the subtitle languages in the same order as subtitle_language_codes, written in the primary language of the release (English when it is unknown), e.g. Deutsch or German.",
+        LoopVariable = "language"
+    )]
+    public required IReadOnlyList<string> SubtitleLanguages { get; init; }
 
     [ForumPostTemplateVariable("First resolved release info.", IncludeChildren = true)]
     public required ForumPostTemplateReleaseInfoModel ReleaseInfo { get; init; }

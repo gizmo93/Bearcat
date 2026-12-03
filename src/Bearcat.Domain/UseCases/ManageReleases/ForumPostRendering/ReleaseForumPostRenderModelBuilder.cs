@@ -155,6 +155,16 @@ public class ReleaseForumPostRenderModelBuilder(
         var mediaFileModels = mediaFiles.Select(ToMediaFileModel).ToList();
         var mainVideo = ReleaseMediaFileSelector.SelectMainVideo(mediaFiles);
 
+        var audioLanguageCodes = ForumPostTemplateLanguageListBuilder.BuildLanguageCodes(
+            mainVideo?.AudioStreams.Select(stream => stream.Language).ToList() ?? [],
+            release.PrimaryLanguageCode
+        );
+
+        var subtitleLanguageCodes = ForumPostTemplateLanguageListBuilder.BuildLanguageCodes(
+            mainVideo?.SubtitleStreams.Select(stream => stream.Language).ToList() ?? [],
+            release.PrimaryLanguageCode
+        );
+
         var steamAppId = FindIdentifierValue(externalIdentifiers, ExternalIdentifierType.Steam);
         var imdbId = FindIdentifierValue(externalIdentifiers, ExternalIdentifierType.Imdb);
         var tmdbId = FindIdentifierValue(externalIdentifiers, ExternalIdentifierType.Tmdb);
@@ -177,6 +187,16 @@ public class ReleaseForumPostRenderModelBuilder(
                 ? ForumPostTemplateMediaFileModel.Empty
                 : ToMediaFileModel(mainVideo),
             MediaFiles = mediaFileModels,
+            AudioLanguageCodes = audioLanguageCodes,
+            AudioLanguages = ForumPostTemplateLanguageListBuilder.BuildLanguageNames(
+                audioLanguageCodes,
+                release.PrimaryLanguageCode
+            ),
+            SubtitleLanguageCodes = subtitleLanguageCodes,
+            SubtitleLanguages = ForumPostTemplateLanguageListBuilder.BuildLanguageNames(
+                subtitleLanguageCodes,
+                release.PrimaryLanguageCode
+            ),
         };
     }
 
