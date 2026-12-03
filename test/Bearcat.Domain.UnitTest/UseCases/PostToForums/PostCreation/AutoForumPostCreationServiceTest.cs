@@ -15,7 +15,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_ReplyModeWithOneMatchingThread_RepliesToMatchingThread()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter
@@ -29,7 +29,7 @@ public class AutoForumPostCreationServiceTest
                 ),
             ],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -56,7 +56,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_ReplyModeWithSeveralMatchingThreads_ReturnsCandidatesWithoutPosting()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter
@@ -74,7 +74,7 @@ public class AutoForumPostCreationServiceTest
             ],
         };
         var contentRenderer = new FakeForumPostContentRenderer();
-        var service = ServiceWith(repository, submitter, contentRenderer);
+        var service = CreateService(repository, submitter, contentRenderer);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -97,11 +97,11 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostWithChosenThreadAsync_ThreadUrl_RepliesWithoutSearching()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         var plan = await new AutoForumPostingPlanService(repository).GetPlanAsync(
             ForumPostTemplateType.Release,
@@ -128,9 +128,9 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostWithChosenThreadAsync_PostedMeanwhile_SkipsWithoutPosting()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         var plan = await new AutoForumPostingPlanService(repository).GetPlanAsync(
             ForumPostTemplateType.Release,
@@ -157,14 +157,14 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_ReplyModeWithoutExistingThread_StartsNewThread()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(
                 postMode: ForumPostPostMode.ReplyToExistingElseNewThread,
                 threadPrefixIds: ["11", "23"]
             )
         );
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -188,14 +188,14 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_AlwaysNewThread_DoesNotSearchForExistingThreads()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.AlwaysNewThread)
         );
         var submitter = new FakeForumPostSubmitter
         {
             ExistingThreads = [new ExistingThread("First", "https://forum.test/threads/first")],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -241,7 +241,7 @@ public class AutoForumPostCreationServiceTest
                 ),
             ],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -290,7 +290,7 @@ public class AutoForumPostCreationServiceTest
                 ),
             ],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -329,7 +329,7 @@ public class AutoForumPostCreationServiceTest
                 ),
             ],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -368,7 +368,7 @@ public class AutoForumPostCreationServiceTest
                 ),
             ],
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -390,9 +390,9 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SuccessfulPost_RecordsPostedLocation()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         await service.CreatePostOnSiteAsync(
@@ -412,8 +412,8 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_LastPendingSite_MarksReleasePosted()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -440,7 +440,7 @@ public class AutoForumPostCreationServiceTest
                 AutoPostTestFactory.Registration(id: 6, name: "Other", AutoPostTestFactory.Rule()),
             ],
         };
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -459,9 +459,9 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_RenderErrors_FailsWithoutSubmitting()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(
+        var service = CreateService(
             repository: repository,
             submitter: submitter,
             contentRenderer: new FakeForumPostContentRenderer { Errors = ["Unknown variable"] }
@@ -486,12 +486,12 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SubmitterThrows_FailsWithExceptionMessage()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter
         {
             ThrowOnSubmit = new InvalidOperationException("Login failed"),
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -511,12 +511,12 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SubmitterThrowsAfterCancellation_PropagatesTheCancellation()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter
         {
             ThrowOnSubmit = new OperationCanceledException(),
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 
@@ -538,10 +538,10 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_AlreadyPosted_IsSkipped()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         repository.PostedLocations.Add(AutoPostTestFactory.PostedLocation());
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -565,7 +565,7 @@ public class AutoForumPostCreationServiceTest
             Releases = [AutoPostTestFactory.Release(resolution: ReleaseResolution.R720p)],
             Registrations = [AutoPostTestFactory.Registration(id: 5)],
         };
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -589,7 +589,7 @@ public class AutoForumPostCreationServiceTest
             Registrations = [AutoPostTestFactory.Registration(id: 5)],
         };
         var notificationService = new FakeNotificationService();
-        var service = ServiceWith(
+        var service = CreateService(
             repository: repository,
             submitter: new FakeForumPostSubmitter(),
             notificationService: notificationService
@@ -613,8 +613,8 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_UnknownRegistration_IsSkipped()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -632,12 +632,12 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_StripDotsDisabled_SearchesWithTheRawReleaseName()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread),
             stripDotsForThreadSearch: false
         );
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         await service.CreatePostOnSiteAsync(
@@ -656,11 +656,11 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_StripDotsEnabled_UsesTheSearchedNameAsNewThreadTitle()
     {
         // Arrange
-        var repository = RepositoryWith(
+        var repository = CreateRepository(
             AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         await service.CreatePostOnSiteAsync(
@@ -684,7 +684,7 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = CollectionRepository();
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -709,7 +709,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SiteWithRecordedFailures_DeletesTheFailureRecord()
     {
         // Arrange
-        var repository = RepositoryWith(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
         repository.ForumPostingFailures.Add(
             new ForumPostingFailure
             {
@@ -720,7 +720,7 @@ public class AutoForumPostCreationServiceTest
                 State = ForumPostingFailureState.GaveUp,
             }
         );
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.CreatePostOnSiteAsync(
@@ -734,7 +734,7 @@ public class AutoForumPostCreationServiceTest
         repository.ForumPostingFailures.ShouldBeEmpty();
     }
 
-    private static FakeAutoForumPostingRepository RepositoryWith(
+    private static FakeAutoForumPostingRepository CreateRepository(
         ForumPostingRule rule,
         bool stripDotsForThreadSearch = true
     )
@@ -789,7 +789,7 @@ public class AutoForumPostCreationServiceTest
         };
     }
 
-    private static AutoForumPostCreationService ServiceWith(
+    private static AutoForumPostCreationService CreateService(
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
         FakeForumPostContentRenderer? contentRenderer = null,

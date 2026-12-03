@@ -18,8 +18,8 @@ public class ArchiveStorageFolderSelectorTest
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
             [
-                WithFreeSpace(fallbackFolder, 100 * Gigabyte),
-                WithFreeSpace(preferredFolder, 10 * Gigabyte),
+                CreateFolderWithFreeSpace(fallbackFolder, 100 * Gigabyte),
+                CreateFolderWithFreeSpace(preferredFolder, 10 * Gigabyte),
             ],
             archiveSizeBytes: 5 * Gigabyte
         );
@@ -38,8 +38,8 @@ public class ArchiveStorageFolderSelectorTest
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
             [
-                WithFreeSpace(preferredFolder, 4 * Gigabyte),
-                WithFreeSpace(fallbackFolder, 10 * Gigabyte),
+                CreateFolderWithFreeSpace(preferredFolder, 4 * Gigabyte),
+                CreateFolderWithFreeSpace(fallbackFolder, 10 * Gigabyte),
             ],
             archiveSizeBytes: 5 * Gigabyte
         );
@@ -57,7 +57,10 @@ public class ArchiveStorageFolderSelectorTest
 
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
-            [WithFreeSpace(smallFolder, 20 * Gigabyte), WithFreeSpace(largeFolder, 30 * Gigabyte)],
+            [
+                CreateFolderWithFreeSpace(smallFolder, 20 * Gigabyte),
+                CreateFolderWithFreeSpace(largeFolder, 30 * Gigabyte),
+            ],
             archiveSizeBytes: 5 * Gigabyte
         );
 
@@ -73,7 +76,7 @@ public class ArchiveStorageFolderSelectorTest
 
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
-            [WithFreeSpace(folder, 15 * Gigabyte)],
+            [CreateFolderWithFreeSpace(folder, 15 * Gigabyte)],
             archiveSizeBytes: 5 * Gigabyte
         );
 
@@ -89,7 +92,7 @@ public class ArchiveStorageFolderSelectorTest
 
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
-            [WithFreeSpace(folder, 15 * Gigabyte - 1)],
+            [CreateFolderWithFreeSpace(folder, 15 * Gigabyte - 1)],
             archiveSizeBytes: 5 * Gigabyte
         );
 
@@ -108,9 +111,9 @@ public class ArchiveStorageFolderSelectorTest
         // Act
         var result = ArchiveStorageFolderSelector.SelectStorageFolder(
             [
-                WithFreeSpace(inactiveFolder, 100 * Gigabyte),
-                WithFreeSpace(missingFolder, null),
-                WithFreeSpace(availableFolder, 10 * Gigabyte),
+                CreateFolderWithFreeSpace(inactiveFolder, 100 * Gigabyte),
+                CreateFolderWithFreeSpace(missingFolder, null),
+                CreateFolderWithFreeSpace(availableFolder, 10 * Gigabyte),
             ],
             archiveSizeBytes: 5 * Gigabyte
         );
@@ -129,7 +132,7 @@ public class ArchiveStorageFolderSelectorTest
         result.ShouldBeNull();
     }
 
-    private static ArchiveStorageFolderWithAvailableFreeSpace WithFreeSpace(
+    private static ArchiveStorageFolderWithAvailableFreeSpace CreateFolderWithFreeSpace(
         ArchiveStorageFolder storageFolder,
         long? availableFreeSpaceBytes
     )

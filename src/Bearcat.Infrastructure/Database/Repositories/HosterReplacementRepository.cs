@@ -49,7 +49,7 @@ public class HosterReplacementRepository(
             )
             .OrderBy(registration => registration.Name)
             .Select(registration => new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: UploadTarget.ForHosterRegistration(registration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(registration.Id),
                 Name: registration.Name,
                 IsActive: registration.IsActive,
                 UploadConfigCount: dbRead.UploadConfigs.Count(uploadConfig =>
@@ -65,7 +65,7 @@ public class HosterReplacementRepository(
             .HosterAccountPools.Where(pool => pool.HosterClassName == hosterClassName)
             .OrderBy(pool => pool.Name)
             .Select(pool => new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: UploadTarget.ForHosterAccountPool(pool.Id),
+                UploadTarget: UploadTarget.CreateForHosterAccountPool(pool.Id),
                 Name: pool.Name,
                 IsActive: pool.Members.Any(member => member.HosterRegistration.IsActive),
                 UploadConfigCount: dbRead.UploadConfigs.Count(uploadConfig =>
@@ -110,7 +110,7 @@ public class HosterReplacementRepository(
                 hosterRegistrationIds.Contains(registration.Id)
             )
             .Select(registration => new HosterReplacementUploadTargetReadModel(
-                UploadTarget: UploadTarget.ForHosterRegistration(registration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(registration.Id),
                 Name: registration.Name,
                 HosterClassName: registration.HosterClassName,
                 IsUsableForUploads: registration.IsActive
@@ -122,7 +122,7 @@ public class HosterReplacementRepository(
         var poolTargets = await dbRead
             .HosterAccountPools.Where(pool => hosterAccountPoolIds.Contains(pool.Id))
             .Select(pool => new HosterReplacementUploadTargetReadModel(
-                UploadTarget: UploadTarget.ForHosterAccountPool(pool.Id),
+                UploadTarget: UploadTarget.CreateForHosterAccountPool(pool.Id),
                 Name: pool.Name,
                 HosterClassName: pool.HosterClassName,
                 IsUsableForUploads: pool.Members.Any(member =>

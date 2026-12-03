@@ -38,7 +38,7 @@ public class UploadConfigServiceTest(DatabaseProvider databaseProvider)
         await service.CreateAsync(
             seed.ReleaseId,
             "Video upload",
-            UploadTarget.ForHosterRegistration(seed.HosterRegistrationId),
+            UploadTarget.CreateForHosterRegistration(seed.HosterRegistrationId),
             UploadSource.VideoFiles,
             null,
             false,
@@ -90,7 +90,7 @@ public class UploadConfigServiceTest(DatabaseProvider databaseProvider)
             service.CreateAsync(
                 seed.ReleaseId,
                 "Upload",
-                UploadTarget.ForHosterRegistration(seed.HosterRegistrationId),
+                UploadTarget.CreateForHosterRegistration(seed.HosterRegistrationId),
                 uploadSource,
                 uploadSource == UploadSource.ArchiveFiles ? seed.ArchiveConfigId : null,
                 false,
@@ -129,7 +129,7 @@ public class UploadConfigServiceTest(DatabaseProvider databaseProvider)
         await service.UpdateAsync(
             uploadConfig.Id,
             uploadConfig.Name,
-            UploadTarget.ForHosterRegistration(secondSeed.HosterRegistrationId),
+            UploadTarget.CreateForHosterRegistration(secondSeed.HosterRegistrationId),
             firstSeed.ArchiveConfigId,
             false,
             CancellationToken.None
@@ -181,7 +181,7 @@ public class UploadConfigServiceTest(DatabaseProvider databaseProvider)
         await service.UpdateAsync(
             uploadConfig.Id,
             uploadConfig.Name,
-            UploadTarget.ForHosterAccountPool(hosterAccountPool.Id),
+            UploadTarget.CreateForHosterAccountPool(hosterAccountPool.Id),
             seed.ArchiveConfigId,
             false,
             CancellationToken.None

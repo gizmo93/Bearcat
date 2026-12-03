@@ -98,34 +98,37 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var secondArchiveConfig = await AddArchiveConfigAsync(release, "Second");
         var defaultNameConfig = await AddUploadConfigAsync(
             archiveConfig: firstArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account"
         );
         var customNameConfig = await AddUploadConfigAsync(
             archiveConfig: secondArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account 100MB"
         );
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
         var defaultNameTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "First"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account"
         );
         var customNameTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Second"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account 100MB"
         );
         var templateWithoutName = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Third"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: null
         );
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -163,19 +166,22 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(sourcePool),
+            uploadTarget: CreateUploadTarget(sourcePool),
             name: "Old pool"
         );
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
         var template = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Archive"),
-            uploadTarget: TargetOf(sourcePool),
+            uploadTarget: CreateUploadTarget(sourcePool),
             name: "Old pool"
         );
 
         // Act
         await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(sourcePool)], TargetOf(replacementPool))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(sourcePool)],
+                CreateUploadTarget(replacementPool)
+            )
         );
 
         // Assert
@@ -203,7 +209,11 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var replacement = await AddPoolAsync("New pool", SourceHosterClassName, poolMember);
         var release = await AddReleaseAsync("Release");
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
-        var uploadConfig = await AddUploadConfigAsync(archiveConfig, TargetOf(source), "Custom");
+        var uploadConfig = await AddUploadConfigAsync(
+            archiveConfig,
+            CreateUploadTarget(source),
+            "Custom"
+        );
         var pendingUpload = await AddUploadAsync(uploadConfig, UploadState.Pending, source.Id);
         var waitingUpload = await AddUploadAsync(
             uploadConfig: uploadConfig,
@@ -226,7 +236,10 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -264,7 +277,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom",
             premiumOnlyDownload: true
         );
@@ -284,14 +297,17 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
         var template = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Archive"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom",
             premiumOnlyDownload: true
         );
 
         // Act
         await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -320,26 +336,31 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var replacement = await AddRegistrationAsync("New account", ReplacementHosterClassName);
         var otherAccount = await AddRegistrationAsync("Other account", ReplacementHosterClassName);
         var existingTarget = existingConfigUsesPool
-            ? TargetOf(await AddPoolAsync("Pool", ReplacementHosterClassName, otherAccount))
-            : TargetOf(otherAccount);
+            ? CreateUploadTarget(
+                await AddPoolAsync("Pool", ReplacementHosterClassName, otherAccount)
+            )
+            : CreateUploadTarget(otherAccount);
         var release = await AddReleaseAsync("Release");
         var conflictingArchiveConfig = await AddArchiveConfigAsync(release, "Conflicting");
         var freeArchiveConfig = await AddArchiveConfigAsync(release, "Free");
         await AddUploadConfigAsync(conflictingArchiveConfig, existingTarget, "Existing");
         var conflictingConfig = await AddUploadConfigAsync(
             archiveConfig: conflictingArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Conflicting config"
         );
         var freeConfig = await AddUploadConfigAsync(
             archiveConfig: freeArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Free config"
         );
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -374,20 +395,20 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
         var lowestIdConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(secondSource),
+            uploadTarget: CreateUploadTarget(secondSource),
             name: "Second account"
         );
         var higherIdConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(firstSource),
+            uploadTarget: CreateUploadTarget(firstSource),
             name: "First account"
         );
 
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                [TargetOf(firstSource), TargetOf(secondSource)],
-                TargetOf(replacement)
+                [CreateUploadTarget(firstSource), CreateUploadTarget(secondSource)],
+                CreateUploadTarget(replacement)
             )
         );
 
@@ -418,10 +439,14 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Conflicting release"),
             "Archive"
         );
-        await AddUploadConfigAsync(conflictingArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            conflictingArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var conflictingMember = await AddUploadConfigAsync(
             archiveConfig: conflictingArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Conflicting member",
             collectionUploadSlotId: slot.Id
         );
@@ -430,7 +455,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
                 await AddReleaseAsync("Other release"),
                 "Archive"
             ),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Other member",
             collectionUploadSlotId: slot.Id
         );
@@ -439,13 +464,16 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
                 await AddReleaseAsync("Release outside slot"),
                 "Archive"
             ),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Config outside slot"
         );
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -484,23 +512,26 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         );
         await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: conflictingArchiveConfigTemplate,
-            uploadTarget: TargetOf(replacement),
+            uploadTarget: CreateUploadTarget(replacement),
             name: "Existing"
         );
         var conflictingTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: conflictingArchiveConfigTemplate,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: null
         );
         var freeTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Free"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom"
         );
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -537,7 +568,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account",
             premiumOnlyDownload: true
         );
@@ -546,13 +577,16 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
         var template = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Archive"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Old account"
         );
 
         // Act
         var result = await service.GetPreviewAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -608,21 +642,33 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var poolWithSkippedRow = await AddPoolAsync("Skipped", SourceHosterClassName, source);
         var release = await AddReleaseAsync("Release");
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
-        await AddUploadConfigAsync(archiveConfig, TargetOf(replacement), "Existing");
-        await AddUploadConfigAsync(archiveConfig, TargetOf(poolWithSkippedRow), "Skipped");
+        await AddUploadConfigAsync(archiveConfig, CreateUploadTarget(replacement), "Existing");
+        await AddUploadConfigAsync(
+            archiveConfig,
+            CreateUploadTarget(poolWithSkippedRow),
+            "Skipped"
+        );
         var unusedPoolArchiveConfig = await AddArchiveConfigAsync(release, "Unused pool archive");
-        await AddUploadConfigAsync(unusedPoolArchiveConfig, TargetOf(unusedPool), "Unused pool");
+        await AddUploadConfigAsync(
+            unusedPoolArchiveConfig,
+            CreateUploadTarget(unusedPool),
+            "Unused pool"
+        );
         var unselectedPoolConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "Unselected pool archive"),
-            uploadTarget: TargetOf(unselectedPool),
+            uploadTarget: CreateUploadTarget(unselectedPool),
             name: "Unselected pool"
         );
 
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                [TargetOf(source), TargetOf(unusedPool), TargetOf(poolWithSkippedRow)],
-                TargetOf(replacement)
+                [
+                    CreateUploadTarget(source),
+                    CreateUploadTarget(unusedPool),
+                    CreateUploadTarget(poolWithSkippedRow),
+                ],
+                CreateUploadTarget(replacement)
             )
         );
 
@@ -657,7 +703,11 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             "Archive"
         );
         await AddArchiveAsync(archiveConfig, ArchiveState.Deleted);
-        var uploadConfig = await AddUploadConfigAsync(archiveConfig, TargetOf(source), "Custom");
+        var uploadConfig = await AddUploadConfigAsync(
+            archiveConfig,
+            CreateUploadTarget(source),
+            "Custom"
+        );
         await AddCompletedOnlineUploadAsync(uploadConfig, source);
         await AddCompletedOnlineUploadOnNewConfigAsync(
             archiveConfig,
@@ -683,7 +733,10 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
 
         // Act
         var result = await service.GetPreviewAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -708,7 +761,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             "Archive"
         );
         await AddArchiveAsync(archiveConfig, archiveState);
-        await AddUploadConfigAsync(archiveConfig, TargetOf(source), "Custom");
+        await AddUploadConfigAsync(archiveConfig, CreateUploadTarget(source), "Custom");
 
         if (hasMirrorOnOtherHoster)
         {
@@ -724,7 +777,10 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
 
         // Act
         var result = await service.GetPreviewAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -755,7 +811,10 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -781,7 +840,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var onlineRelease = await AddReleaseAsync("Online release");
         var onlineConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(onlineRelease, "Archive"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom"
         );
         var onlineUpload = await AddCompletedUploadWithFilesAsync(
@@ -795,7 +854,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var partiallyOnlineRelease = await AddReleaseAsync("Partially online release");
         var partiallyOnlineConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(partiallyOnlineRelease, "Archive"),
-            uploadTarget: TargetOf(sourcePool),
+            uploadTarget: CreateUploadTarget(sourcePool),
             name: "Custom"
         );
         var partiallyOnlineUpload = await AddCompletedUploadWithFilesAsync(
@@ -813,7 +872,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var unselectedRelease = await AddReleaseAsync("Unselected release");
         var unselectedConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(unselectedRelease, "Archive"),
-            uploadTarget: TargetOf(unselectedAccount),
+            uploadTarget: CreateUploadTarget(unselectedAccount),
             name: "Custom"
         );
         var unselectedUpload = await AddCompletedOnlineUploadAsync(
@@ -830,8 +889,8 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         );
 
         var request = new HosterReplacementRequest(
-            SourceUploadTargets: [TargetOf(source), TargetOf(sourcePool)],
-            ReplacementUploadTarget: TargetOf(replacement),
+            SourceUploadTargets: [CreateUploadTarget(source), CreateUploadTarget(sourcePool)],
+            ReplacementUploadTarget: CreateUploadTarget(replacement),
             MarkSourceHosterAsDead: true
         );
 
@@ -896,15 +955,19 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var replacement = await AddRegistrationAsync("New account", ReplacementHosterClassName);
         var release = await AddReleaseAsync("Release");
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
-        await AddUploadConfigAsync(archiveConfig, TargetOf(replacement), "Existing");
-        var skippedConfig = await AddUploadConfigAsync(archiveConfig, TargetOf(source), "Skipped");
+        await AddUploadConfigAsync(archiveConfig, CreateUploadTarget(replacement), "Existing");
+        var skippedConfig = await AddUploadConfigAsync(
+            archiveConfig,
+            CreateUploadTarget(source),
+            "Skipped"
+        );
         var uploadOfSkippedConfig = await AddCompletedOnlineUploadAsync(skippedConfig, source);
 
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(source)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets: [CreateUploadTarget(source)],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 MarkSourceHosterAsDead: true
             )
         );
@@ -931,15 +994,15 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var release = await AddReleaseAsync("Release");
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "Archive"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom"
         );
         var offlineUpload = await AddCompletedOnlineUploadAsync(uploadConfig, source);
 
         await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(source)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets: [CreateUploadTarget(source)],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 MarkSourceHosterAsDead: true
             )
         );
@@ -975,14 +1038,17 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var release = await AddReleaseAsync("Release");
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "Archive"),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Custom"
         );
         var upload = await AddCompletedOnlineUploadAsync(uploadConfig, source);
 
         // Act
         var result = await service.ExecuteAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacement))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacement)
+            )
         );
 
         // Assert
@@ -1012,13 +1078,13 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfig = await AddArchiveConfigAsync(release, "Archive");
         var existingConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(replacement),
+            uploadTarget: CreateUploadTarget(replacement),
             name: "Existing"
         );
         await AddCompletedOnlineUploadAsync(existingConfig, replacement);
         var duplicateConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(sourcePool),
+            uploadTarget: CreateUploadTarget(sourcePool),
             name: "Duplicate"
         );
         var uploadOfDuplicateConfig = await AddCompletedUploadWithFilesAsync(
@@ -1032,12 +1098,12 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var archiveConfigTemplate = await AddArchiveConfigTemplateAsync(releaseTemplate, "Archive");
         var existingTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: archiveConfigTemplate,
-            uploadTarget: TargetOf(replacement),
+            uploadTarget: CreateUploadTarget(replacement),
             name: "Existing"
         );
         var duplicateTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: archiveConfigTemplate,
-            uploadTarget: TargetOf(sourcePool),
+            uploadTarget: CreateUploadTarget(sourcePool),
             name: null
         );
         (await GetReleaseOnlineStateAsync(release)).ShouldBe(OnlineState.PartiallyOnline);
@@ -1046,8 +1112,8 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(sourcePool)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets: [CreateUploadTarget(sourcePool)],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 DeleteDuplicateUploadConfigs: true
             )
         );
@@ -1105,12 +1171,12 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         );
         var lowestIdConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(secondSource),
+            uploadTarget: CreateUploadTarget(secondSource),
             name: "Second account"
         );
         var higherIdConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(firstSource),
+            uploadTarget: CreateUploadTarget(firstSource),
             name: "First account"
         );
         var archiveConfigTemplate = await AddArchiveConfigTemplateAsync(
@@ -1119,20 +1185,24 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         );
         var lowestIdTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: archiveConfigTemplate,
-            uploadTarget: TargetOf(secondSource),
+            uploadTarget: CreateUploadTarget(secondSource),
             name: null
         );
         var higherIdTemplate = await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: archiveConfigTemplate,
-            uploadTarget: TargetOf(firstSource),
+            uploadTarget: CreateUploadTarget(firstSource),
             name: null
         );
 
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(firstSource), TargetOf(secondSource)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets:
+                [
+                    CreateUploadTarget(firstSource),
+                    CreateUploadTarget(secondSource),
+                ],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 DeleteDuplicateUploadConfigs: true
             )
         );
@@ -1172,17 +1242,25 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Episode 2"),
             "Archive"
         );
-        await AddUploadConfigAsync(firstEpisodeArchiveConfig, TargetOf(replacement), "Existing");
-        await AddUploadConfigAsync(secondEpisodeArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            firstEpisodeArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
+        await AddUploadConfigAsync(
+            secondEpisodeArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var firstMember = await AddUploadConfigAsync(
             archiveConfig: firstEpisodeArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "First member",
             collectionUploadSlotId: slot.Id
         );
         var secondMember = await AddUploadConfigAsync(
             archiveConfig: secondEpisodeArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Second member",
             collectionUploadSlotId: slot.Id
         );
@@ -1191,8 +1269,8 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         await AddLinkCrypterContainerOfCollectionUploadSlotAsync(slot);
         DbContext.ChangeTracker.Clear();
         var request = new HosterReplacementRequest(
-            SourceUploadTargets: [TargetOf(source)],
-            ReplacementUploadTarget: TargetOf(replacement),
+            SourceUploadTargets: [CreateUploadTarget(source)],
+            ReplacementUploadTarget: CreateUploadTarget(replacement),
             MarkSourceHosterAsDead: true,
             DeleteDuplicateUploadConfigs: true
         );
@@ -1246,10 +1324,14 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Episode 1"),
             "Archive"
         );
-        await AddUploadConfigAsync(duplicateArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            duplicateArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var duplicateMember = await AddUploadConfigAsync(
             archiveConfig: duplicateArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Duplicate member",
             collectionUploadSlotId: slot.Id
         );
@@ -1258,7 +1340,9 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
                 await AddReleaseAsync("Episode 2"),
                 "Archive"
             ),
-            uploadTarget: memberIsOnOtherHoster ? TargetOf(otherHosterAccount) : TargetOf(source),
+            uploadTarget: memberIsOnOtherHoster
+                ? CreateUploadTarget(otherHosterAccount)
+                : CreateUploadTarget(source),
             name: "Other member",
             collectionUploadSlotId: slot.Id
         );
@@ -1266,8 +1350,8 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(source)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets: [CreateUploadTarget(source)],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 DeleteDuplicateUploadConfigs: true
             )
         );
@@ -1311,18 +1395,26 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Episode 2"),
             "Archive"
         );
-        await AddUploadConfigAsync(firstEpisodeArchiveConfig, TargetOf(replacement), "Existing");
-        await AddUploadConfigAsync(secondEpisodeArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            firstEpisodeArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
+        await AddUploadConfigAsync(
+            secondEpisodeArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var slotMemberWithRunningUpload = await AddUploadConfigAsync(
             archiveConfig: firstEpisodeArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Running slot member",
             collectionUploadSlotId: slot.Id
         );
         await AddUploadAsync(slotMemberWithRunningUpload, runningUploadState, source.Id);
         var otherSlotMember = await AddUploadConfigAsync(
             archiveConfig: secondEpisodeArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Other slot member",
             collectionUploadSlotId: slot.Id
         );
@@ -1330,10 +1422,14 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Running release"),
             "Archive"
         );
-        await AddUploadConfigAsync(runningArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            runningArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var configWithRunningUpload = await AddUploadConfigAsync(
             archiveConfig: runningArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Running"
         );
         await AddUploadAsync(configWithRunningUpload, runningUploadState, source.Id);
@@ -1341,8 +1437,8 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         // Act
         var result = await service.ExecuteAsync(
             new HosterReplacementRequest(
-                SourceUploadTargets: [TargetOf(source)],
-                ReplacementUploadTarget: TargetOf(replacement),
+                SourceUploadTargets: [CreateUploadTarget(source)],
+                ReplacementUploadTarget: CreateUploadTarget(replacement),
                 DeleteDuplicateUploadConfigs: true
             )
         );
@@ -1388,10 +1484,14 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             await AddReleaseAsync("Duplicate release"),
             "Archive"
         );
-        await AddUploadConfigAsync(duplicateArchiveConfig, TargetOf(replacement), "Existing");
+        await AddUploadConfigAsync(
+            duplicateArchiveConfig,
+            CreateUploadTarget(replacement),
+            "Existing"
+        );
         var duplicateConfig = await AddUploadConfigAsync(
             archiveConfig: duplicateArchiveConfig,
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Duplicate"
         );
         await AddCompletedOnlineUploadAsync(duplicateConfig, source);
@@ -1400,13 +1500,13 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
                 await AddReleaseAsync("Replaced release"),
                 "Archive"
             ),
-            uploadTarget: TargetOf(source),
+            uploadTarget: CreateUploadTarget(source),
             name: "Replaced"
         );
         var uploadOfReplacedConfig = await AddCompletedOnlineUploadAsync(replacedConfig, source);
         var request = new HosterReplacementRequest(
-            SourceUploadTargets: [TargetOf(source)],
-            ReplacementUploadTarget: TargetOf(replacement),
+            SourceUploadTargets: [CreateUploadTarget(source)],
+            ReplacementUploadTarget: CreateUploadTarget(replacement),
             MarkSourceHosterAsDead: true,
             DeleteDuplicateUploadConfigs: true
         );
@@ -1453,10 +1553,16 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
 
         // Act
         var result = await service.GetPreviewAsync(
-            new HosterReplacementRequest([TargetOf(otherAccount)], TargetOf(replacementPool))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(otherAccount)],
+                CreateUploadTarget(replacementPool)
+            )
         );
         var resultWithSourceInBothPools = await service.GetPreviewAsync(
-            new HosterReplacementRequest([TargetOf(source)], TargetOf(replacementPool))
+            new HosterReplacementRequest(
+                [CreateUploadTarget(source)],
+                CreateUploadTarget(replacementPool)
+            )
         );
 
         // Assert
@@ -1482,28 +1588,28 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         var release = await AddReleaseAsync("Release");
         await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "First"),
-            uploadTarget: TargetOf(activeAccount),
+            uploadTarget: CreateUploadTarget(activeAccount),
             name: "First"
         );
         await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "Second"),
-            uploadTarget: TargetOf(activeAccount),
+            uploadTarget: CreateUploadTarget(activeAccount),
             name: "Second"
         );
         await AddUploadConfigAsync(
             archiveConfig: await AddArchiveConfigAsync(release, "Third"),
-            uploadTarget: TargetOf(pool),
+            uploadTarget: CreateUploadTarget(pool),
             name: "Third"
         );
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
         await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "First"),
-            uploadTarget: TargetOf(inactiveAccount),
+            uploadTarget: CreateUploadTarget(inactiveAccount),
             name: null
         );
         await AddUploadConfigTemplateAsync(
             archiveConfigTemplate: await AddArchiveConfigTemplateAsync(releaseTemplate, "Second"),
-            uploadTarget: TargetOf(pool),
+            uploadTarget: CreateUploadTarget(pool),
             name: null
         );
 
@@ -1513,28 +1619,28 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         // Assert
         result.ShouldBe([
             new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: TargetOf(activeAccount),
+                UploadTarget: CreateUploadTarget(activeAccount),
                 Name: "Active account",
                 IsActive: true,
                 UploadConfigCount: 2,
                 UploadConfigTemplateCount: 0
             ),
             new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: TargetOf(inactiveAccount),
+                UploadTarget: CreateUploadTarget(inactiveAccount),
                 Name: "Inactive account",
                 IsActive: false,
                 UploadConfigCount: 0,
                 UploadConfigTemplateCount: 1
             ),
             new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: TargetOf(pool),
+                UploadTarget: CreateUploadTarget(pool),
                 Name: "Pool",
                 IsActive: true,
                 UploadConfigCount: 1,
                 UploadConfigTemplateCount: 1
             ),
             new HosterReplacementSourceChoiceReadModel(
-                UploadTarget: TargetOf(poolWithoutActiveMember),
+                UploadTarget: CreateUploadTarget(poolWithoutActiveMember),
                 Name: "Pool without active member",
                 IsActive: false,
                 UploadConfigCount: 0,
@@ -1544,18 +1650,18 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
         result.Count(choice => choice.IsHosterAccountPool).ShouldBe(2);
     }
 
-    private static UploadTarget TargetOf(HosterRegistration registration) =>
-        UploadTarget.ForHosterRegistration(registration.Id);
+    private static UploadTarget CreateUploadTarget(HosterRegistration registration) =>
+        UploadTarget.CreateForHosterRegistration(registration.Id);
 
-    private static UploadTarget TargetOf(HosterAccountPool pool) =>
-        UploadTarget.ForHosterAccountPool(pool.Id);
+    private static UploadTarget CreateUploadTarget(HosterAccountPool pool) =>
+        UploadTarget.CreateForHosterAccountPool(pool.Id);
 
     private async Task<HosterReplacementRequest> CreateInvalidRequestAsync(
         InvalidHosterReplacementRequest invalidRequest
     )
     {
-        var source = TargetOf(await AddRegistrationAsync("Old account"));
-        var replacement = TargetOf(
+        var source = CreateUploadTarget(await AddRegistrationAsync("Old account"));
+        var replacement = CreateUploadTarget(
             await AddRegistrationAsync("New account", ReplacementHosterClassName)
         );
 
@@ -1571,7 +1677,12 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             ),
             InvalidHosterReplacementRequest.SourcesOfDifferentHosters =>
                 new HosterReplacementRequest(
-                    [source, TargetOf(await AddRegistrationAsync("Other", MirrorHosterClassName))],
+                    [
+                        source,
+                        CreateUploadTarget(
+                            await AddRegistrationAsync("Other", MirrorHosterClassName)
+                        ),
+                    ],
                     replacement
                 ),
             InvalidHosterReplacementRequest.ReplacementIsSource => new HosterReplacementRequest(
@@ -1581,7 +1692,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             InvalidHosterReplacementRequest.InactiveReplacementAccount =>
                 new HosterReplacementRequest(
                     [source],
-                    TargetOf(
+                    CreateUploadTarget(
                         await AddRegistrationAsync(
                             name: "Inactive",
                             hosterClassName: ReplacementHosterClassName,
@@ -1592,7 +1703,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             InvalidHosterReplacementRequest.ReplacementPoolWithoutUsableMember =>
                 new HosterReplacementRequest(
                     [source],
-                    TargetOf(
+                    CreateUploadTarget(
                         await AddPoolAsync(
                             name: "Pool",
                             hosterClassName: ReplacementHosterClassName,
@@ -1607,12 +1718,12 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
             InvalidHosterReplacementRequest.ReplacementOfOtherHosterKind =>
                 new HosterReplacementRequest(
                     [source],
-                    TargetOf(await AddRegistrationAsync("Video", VideoHosterClassName))
+                    CreateUploadTarget(await AddRegistrationAsync("Video", VideoHosterClassName))
                 ),
             InvalidHosterReplacementRequest.DeadSourceHosterWithReplacementOfSameHoster =>
                 new HosterReplacementRequest(
                     SourceUploadTargets: [source],
-                    ReplacementUploadTarget: TargetOf(
+                    ReplacementUploadTarget: CreateUploadTarget(
                         await AddRegistrationAsync("Other account of same hoster")
                     ),
                     MarkSourceHosterAsDead: true
@@ -1980,7 +2091,7 @@ public class HosterReplacementServiceTest(DatabaseProvider databaseProvider)
     {
         var uploadConfig = await AddUploadConfigAsync(
             archiveConfig: archiveConfig,
-            uploadTarget: TargetOf(registration),
+            uploadTarget: CreateUploadTarget(registration),
             name: registration.Name
         );
 

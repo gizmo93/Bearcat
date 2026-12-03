@@ -151,17 +151,17 @@ public class ArchivePartSizeChangeServiceTest(DatabaseProvider databaseProvider)
 
         await AddUploadConfigAsync(
             archiveConfigOnRegistration,
-            UploadTarget.ForHosterRegistration(limitedRegistration.Id)
+            UploadTarget.CreateForHosterRegistration(limitedRegistration.Id)
         );
 
         await AddUploadConfigAsync(
             archiveConfigOnPool,
-            UploadTarget.ForHosterAccountPool(limitedPool.Id)
+            UploadTarget.CreateForHosterAccountPool(limitedPool.Id)
         );
 
         await AddUploadConfigAsync(
             archiveConfigOnUnlimitedHoster,
-            UploadTarget.ForHosterRegistration(unlimitedRegistration.Id)
+            UploadTarget.CreateForHosterRegistration(unlimitedRegistration.Id)
         );
 
         var releaseTemplate = await AddReleaseTemplateAsync("Template");
@@ -239,7 +239,7 @@ public class ArchivePartSizeChangeServiceTest(DatabaseProvider databaseProvider)
 
         await AddUploadConfigAsync(
             archiveConfig,
-            UploadTarget.ForHosterRegistration(limitedRegistration.Id)
+            UploadTarget.CreateForHosterRegistration(limitedRegistration.Id)
         );
 
         // Act

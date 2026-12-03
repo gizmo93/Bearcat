@@ -17,7 +17,7 @@ public class ForumPostingRulePreviewServiceTest
         // Arrange
         var repository = new FakeForumPostingRuleReadRepository
         {
-            Rules = [RuleWith(id: 1, sortOrder: 0, resolutions: ["R1080p"])],
+            Rules = [CreateRule(id: 1, sortOrder: 0, resolutions: ["R1080p"])],
             Releases = [ReleaseWith(id: 7, name: "Movie.1080p", ReleaseResolution.R1080p)],
         };
         var service = new ForumPostingRulePreviewService(repository);
@@ -42,7 +42,7 @@ public class ForumPostingRulePreviewServiceTest
         // Arrange
         var repository = new FakeForumPostingRuleReadRepository
         {
-            Rules = [RuleWith(id: 1, sortOrder: 0, resolutions: ["R2160p"])],
+            Rules = [CreateRule(id: 1, sortOrder: 0, resolutions: ["R2160p"])],
             Releases = [ReleaseWith(id: 8, name: "Movie.1080p", ReleaseResolution.R1080p)],
         };
         var service = new ForumPostingRulePreviewService(repository);
@@ -67,8 +67,8 @@ public class ForumPostingRulePreviewServiceTest
         {
             Rules =
             [
-                RuleWith(id: 1, sortOrder: 0, resolutions: ["R1080p"]),
-                RuleWith(
+                CreateRule(id: 1, sortOrder: 0, resolutions: ["R1080p"]),
+                CreateRule(
                     id: 2,
                     sortOrder: 1,
                     resolutions: ["R1080p"],
@@ -102,7 +102,7 @@ public class ForumPostingRulePreviewServiceTest
         repository.RequestedEntityCount.ShouldBe(8);
     }
 
-    private static ForumPostingRule RuleWith(
+    private static ForumPostingRule CreateRule(
         int id,
         int sortOrder,
         string[] resolutions,

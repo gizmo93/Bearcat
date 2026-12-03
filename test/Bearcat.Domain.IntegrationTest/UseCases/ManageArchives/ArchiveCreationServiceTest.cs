@@ -16,6 +16,7 @@ using Bearcat.Domain.UseCases.ManageArchives.ArchiveFileHashes;
 using Bearcat.Domain.UseCases.ManageArchives.FailedArchiveCreations;
 using Bearcat.Domain.UseCases.ManageArchives.InterruptedArchives;
 using Bearcat.Domain.UseCases.ManageArchives.LocalArchiveSizeLimit;
+using Bearcat.Domain.UseCases.ManageArchives.NewArchivePacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderEntriesForPacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderPacking;
 using Bearcat.Domain.UseCases.ManageArchives.ReleaseFolderPackingExcludes;
@@ -30,6 +31,7 @@ using Bearcat.Infrastructure.FileSystem;
 using Bearcat.IntegrationTest.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
@@ -100,6 +102,13 @@ public class ArchiveCreationServiceTest(DatabaseProvider databaseProvider)
                 )
             )
             .Returns(ArchivePartSizeUnit.Megabytes);
+        configurationProviderMock
+            .Setup(p =>
+                p.GetValue<ArchiveCreationConfiguration>(
+                    It.IsAny<Expression<Func<ArchiveCreationConfiguration, int>>>()
+                )
+            )
+            .Returns(1);
         SetupPackingExcludePatterns(new ArchiveCreationConfiguration().PackingExcludePatterns);
 
         progressTracker = new RecordingTransferProgressTracker();
@@ -135,15 +144,52 @@ public class ArchiveCreationServiceTest(DatabaseProvider databaseProvider)
             Mock.Of<ILogger<LocalArchiveSizeLimitService>>()
         );
 
-        return new ArchiveCreationService(
+        var failedArchiveCreationService = new FailedArchiveCreationService(
             repository,
-            Mock.Of<ILogger<ArchiveCreationService>>(),
+            Mock.Of<ILogger<FailedArchiveCreationService>>(),
+            fileSystemService,
+            notificationService
+        );
+
+        var newArchivePackingService = new NewArchivePackingService(
+            repository,
+            Mock.Of<ILogger<NewArchivePackingService>>(),
             archiverFactoryMock.Object,
             fileSystemService,
             CreateTimeProvider(),
             notificationService,
             cancellationRegistry,
             uploadCancellationService,
+            failedArchiveCreationService,
+            new ArchivePackingSettingsService(
+                repository,
+                Mock.Of<ILogger<ArchivePackingSettingsService>>(),
+                configurationProviderMock.Object
+            ),
+            new ReleaseFolderPackingService(
+                repository,
+                fileSystemService,
+                releaseFolderEntriesForPackingService,
+                new ReleaseFolderPackingExcludeService(
+                    fileSystemService,
+                    configurationProviderMock.Object
+                ),
+                progressTracker
+            ),
+            archiveFileHashService
+        );
+
+        var serviceScopeFactory = new ServiceCollection()
+            .AddSingleton(newArchivePackingService)
+            .BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
+
+        return new ArchiveCreationService(
+            repository,
+            Mock.Of<ILogger<ArchiveCreationService>>(),
+            fileSystemService,
+            configurationProviderMock.Object,
+            serviceScopeFactory,
             new InterruptedArchiveRecoveryService(
                 repository,
                 Mock.Of<ILogger<InterruptedArchiveRecoveryService>>(),
@@ -152,12 +198,7 @@ public class ArchiveCreationServiceTest(DatabaseProvider databaseProvider)
                 releaseFolderEntriesForPackingService,
                 archiveFileHashService
             ),
-            new FailedArchiveCreationService(
-                repository,
-                Mock.Of<ILogger<FailedArchiveCreationService>>(),
-                fileSystemService,
-                notificationService
-            ),
+            failedArchiveCreationService,
             new ExistingArchiveAssignmentService(
                 repository,
                 Mock.Of<ILogger<ExistingArchiveAssignmentService>>(),
@@ -181,22 +222,6 @@ public class ArchiveCreationServiceTest(DatabaseProvider databaseProvider)
                 archiveFileHashService,
                 uploadCancellationService
             ),
-            new ArchivePackingSettingsService(
-                repository,
-                Mock.Of<ILogger<ArchivePackingSettingsService>>(),
-                configurationProviderMock.Object
-            ),
-            new ReleaseFolderPackingService(
-                repository,
-                fileSystemService,
-                releaseFolderEntriesForPackingService,
-                new ReleaseFolderPackingExcludeService(
-                    fileSystemService,
-                    configurationProviderMock.Object
-                ),
-                progressTracker
-            ),
-            archiveFileHashService,
             localArchiveSizeLimitService
         );
     }

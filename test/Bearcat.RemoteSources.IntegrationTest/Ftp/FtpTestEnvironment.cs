@@ -31,7 +31,7 @@ public static class FtpTestEnvironment
     {
         if (!Servers.TryGetValue(testServer, out var server))
         {
-            var definition = FtpServerDefinition.For(testServer);
+            var definition = FtpServerDefinition.Create(testServer);
             var image = await GetImageAsync(definition.DockerDirectory);
             server = await FtpServer.StartAsync(image, definition);
             Servers.Add(testServer, server);

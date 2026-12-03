@@ -4,11 +4,11 @@
 @{
     var hosterRegistrations = Choices
         .GetSelectableHosterRegistrations(Value, UploadSource)
-        .Where(hosterRegistration => IsOffered(UploadTarget.ForHosterRegistration(hosterRegistration.Id)))
+        .Where(hosterRegistration => IsOffered(UploadTarget.CreateForHosterRegistration(hosterRegistration.Id)))
         .ToList();
     var hosterAccountPools = Choices
         .GetSelectableHosterAccountPools(UploadSource)
-        .Where(hosterAccountPool => IsOffered(UploadTarget.ForHosterAccountPool(hosterAccountPool.Id)))
+        .Where(hosterAccountPool => IsOffered(UploadTarget.CreateForHosterAccountPool(hosterAccountPool.Id)))
         .ToList();
 }
 
@@ -25,7 +25,7 @@
             <BbSelectLabel>@L["UploadTargetHosterAccounts"]</BbSelectLabel>
             @foreach (var hosterRegistration in hosterRegistrations)
             {
-                <BbSelectItem Value="UploadTarget.ForHosterRegistration(hosterRegistration.Id)"
+                <BbSelectItem Value="UploadTarget.CreateForHosterRegistration(hosterRegistration.Id)"
                               Text="@hosterRegistration.Name" />
             }
         </BbSelectGroup>
@@ -36,7 +36,7 @@
             <BbSelectLabel>@L["HosterAccountPools"]</BbSelectLabel>
             @foreach (var hosterAccountPool in hosterAccountPools)
             {
-                <BbSelectItem Value="UploadTarget.ForHosterAccountPool(hosterAccountPool.Id)"
+                <BbSelectItem Value="UploadTarget.CreateForHosterAccountPool(hosterAccountPool.Id)"
                               Text="@hosterAccountPool.Name">
                     @if (UploadTargetChoices.HasActiveMember(hosterAccountPool))
                     {

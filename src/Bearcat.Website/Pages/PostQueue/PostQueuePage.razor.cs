@@ -112,7 +112,7 @@ public partial class PostQueuePage(
         autoPostPlans[(plan.EntityType, plan.EntityId)] = plan;
     }
 
-    private AutoPostPlan AutoPostPlanFor(ForumPostTemplateType entityType, int entityId)
+    private AutoPostPlan GetAutoPostPlan(ForumPostTemplateType entityType, int entityId)
     {
         return autoPostPlans[(entityType, entityId)];
     }
@@ -125,7 +125,7 @@ public partial class PostQueuePage(
         }
 
         var ids = releaseItems.Select(item => item.ReleaseId).ToList();
-        workflowState.Start(PostQueueWorkflowType.Release, OrderFrom(ids, startReleaseId));
+        workflowState.Start(PostQueueWorkflowType.Release, RotateToStartId(ids, startReleaseId));
 
         navigationManager.NavigateTo($"/releases/{startReleaseId ?? ids[0]}?workflow=postqueue");
     }
@@ -138,7 +138,10 @@ public partial class PostQueuePage(
         }
 
         var ids = collectionItems.Select(item => item.ReleaseCollectionId).ToList();
-        workflowState.Start(PostQueueWorkflowType.Collection, OrderFrom(ids, startCollectionId));
+        workflowState.Start(
+            PostQueueWorkflowType.Collection,
+            RotateToStartId(ids, startCollectionId)
+        );
 
         navigationManager.NavigateTo(
             $"/release-collections/{startCollectionId ?? ids[0]}?workflow=postqueue"
@@ -166,7 +169,7 @@ public partial class PostQueuePage(
 
     private string HumanizeUploadedAt(DateTime uploadedAt) => timeProvider.Humanize(uploadedAt);
 
-    private static IReadOnlyList<int> OrderFrom(IReadOnlyList<int> ids, int? startId)
+    private static IReadOnlyList<int> RotateToStartId(IReadOnlyList<int> ids, int? startId)
     {
         if (startId is null)
         {

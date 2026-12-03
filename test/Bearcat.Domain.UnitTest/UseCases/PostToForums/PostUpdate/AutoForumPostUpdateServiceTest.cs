@@ -16,7 +16,7 @@ public class AutoForumPostUpdateServiceTest
         var repository = OutdatedRepository(forumPostTemplateId: 3);
         var renderer = new FakeForumPostContentRenderer();
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter, renderer);
+        var service = CreateService(repository, submitter, renderer);
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -41,7 +41,7 @@ public class AutoForumPostUpdateServiceTest
         // Arrange
         var repository = OutdatedRepository();
         var renderer = new FakeForumPostContentRenderer();
-        var service = ServiceWith(repository, new FakeForumPostSubmitter(), renderer);
+        var service = CreateService(repository, new FakeForumPostSubmitter(), renderer);
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -73,7 +73,7 @@ public class AutoForumPostUpdateServiceTest
             )
         );
         var renderer = new FakeForumPostContentRenderer();
-        var service = ServiceWith(repository, new FakeForumPostSubmitter(), renderer);
+        var service = CreateService(repository, new FakeForumPostSubmitter(), renderer);
 
         // Act
         var result = await service.UpdatePostedLocationAsync(
@@ -98,7 +98,7 @@ public class AutoForumPostUpdateServiceTest
             )
         );
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -122,7 +122,7 @@ public class AutoForumPostUpdateServiceTest
         {
             EditedPostUrl = "https://forum.test/threads/name.42/post-1234",
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         await service.UpdatePostOnSiteAsync(
@@ -145,7 +145,11 @@ public class AutoForumPostUpdateServiceTest
         var repository = OutdatedRepository(forumPostTemplateId: 3);
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
         var notificationService = new FakeNotificationService();
-        var service = ServiceWith(repository, submitter, notificationService: notificationService);
+        var service = CreateService(
+            repository,
+            submitter,
+            notificationService: notificationService
+        );
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -169,7 +173,7 @@ public class AutoForumPostUpdateServiceTest
         {
             ThrowOnSubmit = new OperationCanceledException(),
         };
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 
@@ -197,7 +201,7 @@ public class AutoForumPostUpdateServiceTest
             Registrations = [AutoPostTestFactory.Registration(id: 5)],
         };
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter);
+        var service = CreateService(repository, submitter);
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -220,7 +224,7 @@ public class AutoForumPostUpdateServiceTest
             forumPostTemplateId: 3,
             release: AutoPostTestFactory.Release(qualityGateState: QualityGateState.Failed)
         );
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -263,7 +267,7 @@ public class AutoForumPostUpdateServiceTest
         };
         var renderer = new FakeForumPostContentRenderer();
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter, renderer);
+        var service = CreateService(repository, submitter, renderer);
 
         // Act
         var result = await service.UpdatePostedLocationAsync(
@@ -288,7 +292,7 @@ public class AutoForumPostUpdateServiceTest
     {
         // Arrange
         var repository = OutdatedRepository(forumPostTemplateId: 3);
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -315,7 +319,7 @@ public class AutoForumPostUpdateServiceTest
                 forumPostTemplateId: 3
             )
         );
-        var service = ServiceWith(repository, new FakeForumPostSubmitter());
+        var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -360,7 +364,7 @@ public class AutoForumPostUpdateServiceTest
         };
         var renderer = new FakeForumPostContentRenderer();
         var submitter = new FakeForumPostSubmitter();
-        var service = ServiceWith(repository, submitter, renderer);
+        var service = CreateService(repository, submitter, renderer);
 
         // Act
         var result = await service.UpdatePostOnSiteAsync(
@@ -402,7 +406,7 @@ public class AutoForumPostUpdateServiceTest
         };
     }
 
-    private static AutoForumPostUpdateService ServiceWith(
+    private static AutoForumPostUpdateService CreateService(
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
         FakeForumPostContentRenderer? contentRenderer = null,

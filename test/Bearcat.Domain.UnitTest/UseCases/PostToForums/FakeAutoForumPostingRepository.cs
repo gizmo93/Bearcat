@@ -94,7 +94,7 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
     )
     {
         return Task.FromResult<IReadOnlyList<AutoPostPostedLocation>>(
-            PostedLocationsOf(entityType)
+            GetPostedLocations(entityType)
                 .Where(location => entityIds.Contains(location.EntityId))
                 .ToList()
         );
@@ -212,7 +212,7 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        var postedLocations = PostedLocationsOf(entityType);
+        var postedLocations = GetPostedLocations(entityType);
         var postedLocation = new AutoPostPostedLocation(
             PostedLocationId: postedLocations.Count + 1,
             EntityId: entityId,
@@ -276,7 +276,7 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         return Task.CompletedTask;
     }
 
-    private List<AutoPostPostedLocation> PostedLocationsOf(ForumPostTemplateType entityType)
+    private List<AutoPostPostedLocation> GetPostedLocations(ForumPostTemplateType entityType)
     {
         return entityType == ForumPostTemplateType.Release
             ? PostedLocations

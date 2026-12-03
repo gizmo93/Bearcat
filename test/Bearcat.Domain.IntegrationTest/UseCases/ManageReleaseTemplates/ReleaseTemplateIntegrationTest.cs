@@ -139,7 +139,7 @@ public abstract class ReleaseTemplateIntegrationTest(DatabaseProvider databasePr
             UploadSource.ArchiveFiles,
             new UploadConfigTemplateSettings(
                 Name: null,
-                UploadTarget: UploadTarget.ForHosterRegistration(hosterRegistration.Id),
+                UploadTarget: UploadTarget.CreateForHosterRegistration(hosterRegistration.Id),
                 ArchiveConfigTemplateId: archiveConfigTemplateId,
                 PremiumOnlyDownload: true
             ),
