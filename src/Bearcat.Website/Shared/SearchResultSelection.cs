@@ -7,18 +7,27 @@ public class SearchResultSelection
 
     public int Count => selectedIds.Count;
 
+    public bool AreAllSearchHitsSelected { get; private set; }
+
+    public bool HasSelection => AreAllSearchHitsSelected || selectedIds.Count > 0;
+
     public IReadOnlyList<int> SelectedIds => selectedIds.ToList();
 
-    public bool IsSelected(int id) => selectedIds.Contains(id);
+    public bool IsSelected(int id) => AreAllSearchHitsSelected || selectedIds.Contains(id);
 
-    public bool AreAllSelected(IReadOnlyList<int> ids) =>
-        ids.Count > 0 && ids.All(selectedIds.Contains);
+    public bool AreAllSelected(IReadOnlyList<int> ids) => ids.Count > 0 && ids.All(IsSelected);
 
     public bool AreSomeButNotAllSelected(IReadOnlyList<int> ids) =>
-        ids.Any(selectedIds.Contains) && !AreAllSelected(ids);
+        ids.Any(IsSelected) && !AreAllSelected(ids);
 
     public void Toggle(IReadOnlyList<int> visibleIds, int id, bool extendRange)
     {
+        if (AreAllSearchHitsSelected)
+        {
+            AreAllSearchHitsSelected = false;
+            selectedIds.UnionWith(visibleIds);
+        }
+
         var select = !IsSelected(id);
         var ids = visibleIds.ToList();
         var toggledIndex = ids.IndexOf(id);
@@ -47,8 +56,14 @@ public class SearchResultSelection
         selectedIds.UnionWith(ids);
     }
 
+    public void SelectAllSearchHits()
+    {
+        AreAllSearchHitsSelected = true;
+    }
+
     public void Clear()
     {
+        AreAllSearchHitsSelected = false;
         selectedIds.Clear();
         lastToggledId = null;
     }

@@ -995,6 +995,15 @@
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Zeigt das Banner für fehlende Einrichtungsschritte und die optionalen nächsten Schritte auf der Aktivitätsseite. Ausblenden auf der Aktivitätsseite schaltet das aus.</value></data>
   <data name="PostQueueWorkflowTitle" xml:space="preserve"><value>Posten</value></data>
   <data name="PostQueueProgress" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="PostQueueRequeue" xml:space="preserve"><value>Wieder in die Postwarteschlange stellen</value></data>
+  <data name="PostQueueRequeueDescription" xml:space="preserve"><value>Bereits als gepostet markierte Releases erscheinen wieder in der Postwarteschlange.</value></data>
+  <data name="PostQueueRequeueScopeSelectedReleases" xml:space="preserve"><value>Gilt für {0} ausgewählte(s) Release(s).</value></data>
+  <data name="PostQueueRequeueScopeAllSearchHits" xml:space="preserve"><value>Gilt für alle {0} Treffer der aktuellen Suche.</value></data>
+  <data name="PostQueueRequeueScopeAllReleases" xml:space="preserve"><value>Kein Filter aktiv. Gilt für alle {0} Releases.</value></data>
+  <data name="PostQueueRequeueReleaseCount" xml:space="preserve"><value>Wieder in die Postwarteschlange</value></data>
+  <data name="PostQueueRequeueSkippedNeverPosted" xml:space="preserve"><value>Übersprungen, nie als gepostet markiert</value></data>
+  <data name="PostQueueRequeueSkippedWithoutCompletedUpload" xml:space="preserve"><value>Übersprungen, kein abgeschlossener Upload</value></data>
+  <data name="PostQueueRequeuedReleases" xml:space="preserve"><value>{0} Release(s) wieder in die Postwarteschlange gestellt.</value></data>
   <data name="Skip" xml:space="preserve"><value>Überspringen</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Erledigt &amp; weiter</value></data>
   <data name="LeaveWorkflow" xml:space="preserve"><value>Verlassen</value></data>
@@ -1812,6 +1821,9 @@
   <data name="NoReleasesMatchHint" xml:space="preserve"><value>Entferne einen Filter oder suche nach einem kürzeren Teil des Namens.</value></data>
   <data name="SelectedCount" xml:space="preserve"><value>{0} ausgewählt</value></data>
   <data name="SelectAllOnPage" xml:space="preserve"><value>Alle auf der Seite auswählen</value></data>
+  <data name="SelectAllSearchHits" xml:space="preserve"><value>Alle {0} Treffer auswählen</value></data>
+  <data name="AllSearchHitsSelectedCount" xml:space="preserve"><value>Alle {0} Treffer</value></data>
+  <data name="Change" xml:space="preserve"><value>Ändern</value></data>
   <data name="SelectRelease" xml:space="preserve"><value>{0} auswählen</value></data>
   <data name="CopyReleaseName" xml:space="preserve"><value>Releasenamen kopieren</value></data>
   <data name="QuickLook" xml:space="preserve"><value>Schnellansicht</value></data>

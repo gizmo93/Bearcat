@@ -22,6 +22,7 @@ using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.RawFiles;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.ReleaseCreation;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.Scanning;
 using Bearcat.Domain.UseCases.AutomateReleaseCreation.RemoteSources.VerificationAndExtraction;
+using Bearcat.Domain.UseCases.BulkChangeReleases.PostQueueRequeue;
 using Bearcat.Domain.UseCases.DetectUnreadableSecrets;
 using Bearcat.Domain.UseCases.DownloadArchivesFromMirror;
 using Bearcat.Domain.UseCases.DownloadArchivesFromMirror.Downloading;
@@ -277,6 +278,7 @@ public static class ServiceProviderConfig
             services.AddScoped<HosterCredentialsRejectionService>();
             services.AddScoped<ArchiveConfigService>();
             services.AddScoped<ArchivePartSizeChangeService>();
+            services.AddScoped<ReleasePostQueueRequeueService>();
             services.AddScoped<TimeProvider>();
             services.AddScoped<UploadConfigService>();
             services.AddScoped<UploadSourceValidator>();

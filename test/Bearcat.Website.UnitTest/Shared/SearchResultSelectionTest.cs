@@ -174,4 +174,37 @@ public class SearchResultSelectionTest
         // Assert
         areAllSelected.ShouldBeFalse();
     }
+
+    [Test]
+    public void Toggle_AllSearchHitsSelected_LeavesModeAndDeselectsOnlyThatItemOnPage()
+    {
+        // Arrange
+        var selection = new SearchResultSelection();
+        selection.SelectAll(VisibleIds);
+        selection.SelectAllSearchHits();
+        selection.KeepOnly([60, 70]);
+
+        // Act
+        selection.Toggle([60, 70], 70, extendRange: false);
+
+        // Assert
+        selection.AreAllSearchHitsSelected.ShouldBeFalse();
+        selection.SelectedIds.ShouldBe([60]);
+    }
+
+    [Test]
+    public void KeepOnly_AllSearchHitsSelected_KeepsModeAndSelectsItemsOfNewPage()
+    {
+        // Arrange
+        var selection = new SearchResultSelection();
+        selection.SelectAll(VisibleIds);
+        selection.SelectAllSearchHits();
+
+        // Act
+        selection.KeepOnly([60, 70]);
+
+        // Assert
+        selection.AreAllSearchHitsSelected.ShouldBeTrue();
+        selection.AreAllSelected([60, 70]).ShouldBeTrue();
+    }
 }

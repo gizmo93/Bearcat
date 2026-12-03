@@ -241,6 +241,15 @@ public class ReleaseReadRepository(
         );
     }
 
+    public async Task<IReadOnlyList<int>> GetReleaseIdsOfSearchAsync(
+        ReleaseSearchQuery query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var releasesQuery = await ApplyReleaseSearchAsync(query, cancellationToken);
+        return await releasesQuery.Select(r => r.Id).ToListAsync(cancellationToken);
+    }
+
     public IReadOnlyList<ArchiverDto> GetArchiverFilterOptions()
     {
         return archiverFactory

@@ -71,17 +71,13 @@
                 {
                     @if (Detail.SeriesReleaseTemplateId is not null)
                     {
-                        <ReleaseBulkActionMenuButton TValue="int"
-                                                     Label="@L["SetReleaseTemplateForReleases", SelectedReleaseCount]"
+                        <ReleaseBulkActionMenuButton Label="@L["SetReleaseTemplateForReleases", SelectedReleaseCount]"
                                                      Icon="layout-template"
-                                                     Options="ReleaseTemplateOptions"
-                                                     OnSelect="StartSettingReleaseTemplate" />
+                                                     Entries="ReleaseTemplateMenuEntries" />
                     }
-                    <ReleaseBulkActionMenuButton TValue="string"
-                                                 Label="@L["SetPrimaryLanguageForReleases", SelectedReleaseCount]"
+                    <ReleaseBulkActionMenuButton Label="@L["SetPrimaryLanguageForReleases", SelectedReleaseCount]"
                                                  Icon="languages"
-                                                 Options="PrimaryLanguageOptions"
-                                                 OnSelect="SetPrimaryLanguageAsync" />
+                                                 Entries="PrimaryLanguageMenuEntries" />
                 }
             </div>
         }

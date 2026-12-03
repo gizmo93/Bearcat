@@ -1,4 +1,4 @@
-using Bearcat.Abstractions.Archiver;
+﻿using Bearcat.Abstractions.Archiver;
 using Bearcat.Abstractions.Hoster;
 using Bearcat.Abstractions.LinkCrypter;
 using Bearcat.Domain.Entities;
@@ -321,5 +321,27 @@ public class ReleaseReadRepositorySearchTest(DatabaseProvider databaseProvider)
         result
             .Items.Select(item => item.Name)
             .ShouldBe(expectedReleaseNameParts.Select(part => $"Bearcat.{part}.2026-GRP"));
+    }
+
+    [Test]
+    public async Task GetReleaseIdsOfSearchAsync_MoreMatchesThanPageSize_ReturnsIdsOfAllMatchingReleases()
+    {
+        // Arrange
+        var matchingReleases = Enumerable
+            .Range(1, 7)
+            .Select(index => testData.AddRelease($"Bearcat.Match.{index}-GRP"))
+            .ToList();
+
+        testData.AddRelease("Bearcat.Other.2026-GRP");
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetReleaseIdsOfSearchAsync(
+            new ReleaseSearchQuery(SearchTerm: "match", PageIndex: 1, PageSize: 5),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.ShouldBe(matchingReleases.Select(release => release.Id).ToList(), ignoreOrder: true);
     }
 }

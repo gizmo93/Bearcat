@@ -92,7 +92,7 @@ public partial class ReleaseCollectionsPage(
             .ToList();
 
     private string SectionClass =>
-        selection.Count > 0
+        selection.HasSelection
             ? "bearcat-releases-page space-y-4 pb-20"
             : "bearcat-releases-page space-y-4";
 

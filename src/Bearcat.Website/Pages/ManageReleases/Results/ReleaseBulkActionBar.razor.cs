@@ -1,5 +1,6 @@
 using Bearcat.Domain.UseCases.ManageReleaseGroups.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases;
+using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageUploads.OnlineChecks;
 using Bearcat.Domain.UseCases.ManageUploads.UploadCreation;
 using Bearcat.Website.ScopedOperations;
@@ -24,6 +25,16 @@ public partial class ReleaseBulkActionBar(
     public IReadOnlyList<int> VisibleReleaseIds { get; set; } = [];
 
     [Parameter]
+    [EditorRequired]
+    public ReleaseSearchQuery SearchQuery { get; set; } = null!;
+
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    [Parameter]
+    public bool HasActiveFilters { get; set; }
+
+    [Parameter]
     public IReadOnlyList<ReleaseGroupReadModel> ReleaseGroups { get; set; } = [];
 
     [Parameter]
@@ -32,17 +43,57 @@ public partial class ReleaseBulkActionBar(
     [Parameter]
     public EventCallback OnReleasesUpdated { get; set; }
 
-    private IReadOnlyList<SelectOption<int>> ReleaseGroupOptions =>
+    private string SelectionCountText =>
+        Selection.AreAllSearchHitsSelected
+            ? L["AllSearchHitsSelectedCount", TotalCount]
+            : L["SelectedCount", Selection.Count];
+
+    private bool CanSelectAllSearchHits =>
+        !Selection.AreAllSearchHitsSelected && TotalCount > VisibleReleaseIds.Count;
+
+    private IReadOnlyList<ReleaseBulkActionMenuEntry> ChangeMenuEntries =>
+        [
+            ReleaseBulkActionMenuEntry.CreateSubmenu(L["ReleaseGroup"], ReleaseGroupMenuEntries),
+            ReleaseBulkActionMenuEntry.CreateSubmenu(
+                L["PrimaryLanguage"],
+                PrimaryLanguageMenuEntries
+            ),
+        ];
+
+    private IReadOnlyList<ReleaseBulkActionMenuEntry> ReleaseGroupMenuEntries =>
         ReleaseGroups
-            .Select(group => new SelectOption<int>(group.ReleaseGroupId, group.Name))
+            .Select(group =>
+                ReleaseBulkActionMenuEntry.CreateAction(
+                    group.Name,
+                    EventCallback.Factory.Create(this, () =>
+                        ApplyReleaseGroupAsync(group.ReleaseGroupId)
+                    )
+                )
+            )
             .ToList();
 
-    private IReadOnlyList<SelectOption<string>> PrimaryLanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["NotSet"]);
+    private IReadOnlyList<ReleaseBulkActionMenuEntry> PrimaryLanguageMenuEntries =>
+        PrimaryLanguageSelectOptions
+            .Create(L["NotSet"])
+            .Select(option =>
+                ReleaseBulkActionMenuEntry.CreateAction(
+                    option.Text,
+                    EventCallback.Factory.Create(this, () =>
+                        ApplyPrimaryLanguageAsync(option.Value)
+                    )
+                )
+            )
+            .ToList();
 
     private async Task SelectAllOnPageAsync()
     {
         Selection.SelectAll(VisibleReleaseIds);
+        await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task SelectAllSearchHitsAsync()
+    {
+        Selection.SelectAllSearchHits();
         await OnSelectionChanged.InvokeAsync();
     }
 
@@ -107,6 +158,37 @@ public partial class ReleaseBulkActionBar(
         {
             toastService.Info(L["NoHosterNeedsReupload"]);
         }
+        Selection.Clear();
+        await OnReleasesUpdated.InvokeAsync();
+    }
+
+    private async Task RequeueInPostQueueAsync()
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(ReleasePostQueueRequeueDialog.SelectedReleaseIds)] = Selection.SelectedIds,
+            [nameof(ReleasePostQueueRequeueDialog.AllHitsOfSearchQuery)] =
+                Selection.AreAllSearchHitsSelected ? SearchQuery : null,
+            [nameof(ReleasePostQueueRequeueDialog.AllHitsCount)] = TotalCount,
+            [nameof(ReleasePostQueueRequeueDialog.HasActiveFilters)] = HasActiveFilters,
+        };
+
+        var dialog = await dialogService.OpenAsync<ReleasePostQueueRequeueDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["PostQueueRequeue"],
+                Description = L["PostQueueRequeueDescription"],
+                ShowClose = true,
+            }
+        );
+
+        if (dialog.Cancelled)
+        {
+            return;
+        }
+
+        toastService.Success(L["PostQueueRequeuedReleases", dialog.GetData<int>()]);
         Selection.Clear();
         await OnReleasesUpdated.InvokeAsync();
     }

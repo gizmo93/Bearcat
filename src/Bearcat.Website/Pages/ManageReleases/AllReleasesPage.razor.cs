@@ -141,7 +141,7 @@ public partial class AllReleasesPage(
     private bool IsQuickLookOpen => isQuickLookOpen && FocusedRelease is not null;
 
     private string SectionClass =>
-        selection.Count > 0
+        selection.HasSelection
             ? "bearcat-releases-page space-y-4 pb-20"
             : "bearcat-releases-page space-y-4";
 

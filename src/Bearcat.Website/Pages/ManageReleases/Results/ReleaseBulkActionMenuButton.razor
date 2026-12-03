@@ -1,5 +1,3 @@
-@typeparam TValue
-
 <BbPopover Open="@isOpen" OpenChanged="HandleOpenChanged">
     <BbPopoverTrigger>
         <BbButton Variant="ButtonVariant.Ghost"
@@ -17,20 +15,39 @@
                       Offset="8"
                       Class="bearcat-option-menu"
                       AutoFocusId="@searchInputId">
-        <BbCommand FilterFunction="MatchesSearchQuery">
+        @if (openedSubmenu is not null)
+        {
+            <div class="flex items-center gap-1 border-b border-border p-1">
+                <BbButton Variant="ButtonVariant.Ghost"
+                          Size="ButtonSize.IconSmall"
+                          Class="shrink-0"
+                          AriaLabel="@L["Back"]"
+                          title="@L["Back"]"
+                          OnClick="ShowTopLevelEntries">
+                    <LucideIcon Name="chevron-left" class="h-4 w-4" />
+                </BbButton>
+                <span class="truncate text-sm font-medium">@openedSubmenu.Text</span>
+            </div>
+        }
+        <BbCommand @key="openedSubmenu?.Text" FilterFunction="MatchesSearchQuery">
             <BbCommandInput Id="@searchInputId"
                             Placeholder="@L["FilterOptionsSearchPlaceholder"]"
-                            DisableDebounce="true" />
+                            DisableDebounce="true"
+                            AutoFocus="openedSubmenu is not null" />
             <BbCommandList>
                 <BbCommandEmpty>@L["NoFilterOptionsFound"]</BbCommandEmpty>
                 <BbCommandGroup>
-                    @for (var optionIndex = 0; optionIndex < Options.Count; optionIndex++)
+                    @for (var entryIndex = 0; entryIndex < VisibleEntries.Count; entryIndex++)
                     {
-                        var option = Options[optionIndex];
-                        <BbCommandItem Value="@optionIndex.ToString(CultureInfo.InvariantCulture)"
-                                       SearchText="@option.Text"
-                                       OnSelect="@(() => SelectAsync(option.Value))">
-                            <span class="truncate">@option.Text</span>
+                        var entry = VisibleEntries[entryIndex];
+                        <BbCommandItem Value="@entryIndex.ToString(CultureInfo.InvariantCulture)"
+                                       SearchText="@entry.Text"
+                                       OnSelect="@(() => SelectAsync(entry))">
+                            <span class="truncate">@entry.Text</span>
+                            @if (entry.Options is not null)
+                            {
+                                <LucideIcon Name="chevron-right" class="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
+                            }
                         </BbCommandItem>
                     }
                 </BbCommandGroup>

@@ -4,11 +4,12 @@ using Microsoft.AspNetCore.Components;
 
 namespace Bearcat.Website.Pages.ManageReleases.Results;
 
-public partial class ReleaseBulkActionMenuButton<TValue> : ComponentBase
+public partial class ReleaseBulkActionMenuButton : ComponentBase
 {
     private readonly string searchInputId = $"release-bulk-action-search-{Guid.NewGuid():N}";
     private bool isOpen;
     private bool openedByTriggerClick;
+    private ReleaseBulkActionMenuEntry? openedSubmenu;
 
     [Parameter]
     [EditorRequired]
@@ -20,10 +21,10 @@ public partial class ReleaseBulkActionMenuButton<TValue> : ComponentBase
 
     [Parameter]
     [EditorRequired]
-    public IReadOnlyList<SelectOption<TValue>> Options { get; set; } = [];
+    public IReadOnlyList<ReleaseBulkActionMenuEntry> Entries { get; set; } = [];
 
-    [Parameter]
-    public EventCallback<TValue> OnSelect { get; set; }
+    private IReadOnlyList<ReleaseBulkActionMenuEntry> VisibleEntries =>
+        openedSubmenu?.Options ?? Entries;
 
     private static bool MatchesSearchQuery(CommandItemMetadata item, string searchQuery) =>
         (item.SearchText ?? string.Empty).Contains(
@@ -39,19 +40,41 @@ public partial class ReleaseBulkActionMenuButton<TValue> : ComponentBase
             return;
         }
 
-        isOpen = false;
+        Close();
     }
 
     private void HandleOpenChanged(bool open)
     {
         isOpen = open;
         openedByTriggerClick = open;
+
+        if (!open)
+        {
+            openedSubmenu = null;
+        }
     }
 
-    private async Task SelectAsync(TValue value)
+    private void ShowTopLevelEntries()
+    {
+        openedSubmenu = null;
+    }
+
+    private async Task SelectAsync(ReleaseBulkActionMenuEntry entry)
+    {
+        if (entry.Options is not null)
+        {
+            openedSubmenu = entry;
+            return;
+        }
+
+        Close();
+        await entry.OnSelect.InvokeAsync();
+    }
+
+    private void Close()
     {
         isOpen = false;
         openedByTriggerClick = false;
-        await OnSelect.InvokeAsync(value);
+        openedSubmenu = null;
     }
 }

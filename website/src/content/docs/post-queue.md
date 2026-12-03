@@ -54,6 +54,8 @@ and removes it from the queue.
 
 Once you have posted a release, click **Mark as posted** on its entry to remove it from the list.
 
+To put posted releases back into the queue, use the [bulk actions on releases](/bulk-release-actions/#post-queue).
+
 ## The guided workflow
 
 Click **Start workflow** under single releases or collections to work through the entries one at a time.

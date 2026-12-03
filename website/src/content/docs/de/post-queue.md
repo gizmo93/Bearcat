@@ -54,6 +54,8 @@ als gepostet und entfernt den Eintrag aus der Warteschlange.
 
 Sobald du ein Release gepostet hast, klicke in seinem Eintrag auf **Als gepostet markieren**, um es aus der Liste zu entfernen.
 
+Um gepostete Releases wieder in die Warteschlange zu stellen, nutze die [Massenaktionen für Releases](/de/bulk-release-actions/#postwarteschlange).
+
 ## Der geführte Workflow
 
 Klicke unter Einzelreleases oder Collections auf **Workflow starten**, um die Einträge nacheinander abzuarbeiten.

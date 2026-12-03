@@ -995,6 +995,15 @@
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Show the banner for missing setup steps and the optional next steps on the activity page. Hide on the activity page turns this off.</value></data>
   <data name="PostQueueWorkflowTitle" xml:space="preserve"><value>Posting</value></data>
   <data name="PostQueueProgress" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="PostQueueRequeue" xml:space="preserve"><value>Put back into post queue</value></data>
+  <data name="PostQueueRequeueDescription" xml:space="preserve"><value>Releases already marked as posted show up in the post queue again.</value></data>
+  <data name="PostQueueRequeueScopeSelectedReleases" xml:space="preserve"><value>Applies to {0} selected release(s).</value></data>
+  <data name="PostQueueRequeueScopeAllSearchHits" xml:space="preserve"><value>Applies to all {0} hits of the current search.</value></data>
+  <data name="PostQueueRequeueScopeAllReleases" xml:space="preserve"><value>No filter is active. Applies to all {0} releases.</value></data>
+  <data name="PostQueueRequeueReleaseCount" xml:space="preserve"><value>Put back into the post queue</value></data>
+  <data name="PostQueueRequeueSkippedNeverPosted" xml:space="preserve"><value>Skipped, never marked as posted</value></data>
+  <data name="PostQueueRequeueSkippedWithoutCompletedUpload" xml:space="preserve"><value>Skipped, no completed upload</value></data>
+  <data name="PostQueueRequeuedReleases" xml:space="preserve"><value>{0} release(s) put back into the post queue.</value></data>
   <data name="Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="MarkPostedAndContinue" xml:space="preserve"><value>Done &amp; next</value></data>
   <data name="LeaveWorkflow" xml:space="preserve"><value>Leave</value></data>
@@ -1812,6 +1821,9 @@
   <data name="NoReleasesMatchHint" xml:space="preserve"><value>Remove a filter or search for a shorter part of the name.</value></data>
   <data name="SelectedCount" xml:space="preserve"><value>{0} selected</value></data>
   <data name="SelectAllOnPage" xml:space="preserve"><value>Select all on page</value></data>
+  <data name="SelectAllSearchHits" xml:space="preserve"><value>Select all {0} hits</value></data>
+  <data name="AllSearchHitsSelectedCount" xml:space="preserve"><value>All {0} hits</value></data>
+  <data name="Change" xml:space="preserve"><value>Change</value></data>
   <data name="SelectRelease" xml:space="preserve"><value>Select {0}</value></data>
   <data name="CopyReleaseName" xml:space="preserve"><value>Copy release name</value></data>
   <data name="QuickLook" xml:space="preserve"><value>Quick look</value></data>
