@@ -23,7 +23,7 @@ public class ForumPostTemplatePreviewEntityReadRepository(IBearcatReadDbContext 
 
         return type switch
         {
-            ForumPostTemplateType.Release => await SearchReleasesAsync(
+            ForumPostTemplateType.Release or ForumPostTemplateType.Nfo => await SearchReleasesAsync(
                 pattern: pattern,
                 limit: limit,
                 cancellationToken: cancellationToken
@@ -45,7 +45,7 @@ public class ForumPostTemplatePreviewEntityReadRepository(IBearcatReadDbContext 
     {
         return type switch
         {
-            ForumPostTemplateType.Release => await dbRead
+            ForumPostTemplateType.Release or ForumPostTemplateType.Nfo => await dbRead
                 .Releases.Where(release => release.Id == entityId)
                 .Select(release => new ForumPostTemplatePreviewEntityReadModel(
                     release.Id,

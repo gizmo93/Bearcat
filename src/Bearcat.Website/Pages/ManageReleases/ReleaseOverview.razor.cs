@@ -51,16 +51,10 @@ public partial class ReleaseOverview(
     private readonly HashSet<int> expandedUploadConfigIds = [];
     private ReleaseNfoReadModel? releaseNfo;
     private string? nfoContent;
-    private bool hasLocalNfo;
     private bool isLoading;
     private int? loadedReleaseId;
     private string? loadedReleaseFolderPath;
     private bool CanCopyNfo => !isLoading && !string.IsNullOrEmpty(nfoContent);
-    private bool CanSaveNfoFile =>
-        !isLoading
-        && releaseNfo is not null
-        && !hasLocalNfo
-        && !string.IsNullOrWhiteSpace(ReleaseFolderPath);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -88,14 +82,12 @@ public partial class ReleaseOverview(
             {
                 releaseNfo = null;
                 nfoContent = null;
-                hasLocalNfo = false;
 
                 overviewImageUploads = await repository.GetReleaseOverviewImageUploadsAsync(
                     ReleaseId
                 );
                 releaseNfo = await repository.GetReleaseNfoAsync(ReleaseId);
                 nfoContent = releaseNfo?.Content;
-                hasLocalNfo = ReleaseNfoService.HasLocalNfo(ReleaseFolderPath);
                 loadedReleaseId = ReleaseId;
                 loadedReleaseFolderPath = ReleaseFolderPath;
             });
@@ -190,44 +182,6 @@ public partial class ReleaseOverview(
         catch (Exception exception)
         {
             await DispatchExceptionAsync(exception);
-        }
-    }
-
-    private async Task SaveNfoFileAsync()
-    {
-        if (releaseNfo is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var result = await ReleaseNfoService.SaveNfoFileAsync(
-                ReleaseFolderPath,
-                releaseNfo.FileName,
-                ReleaseName,
-                releaseNfo.Content
-            );
-
-            switch (result)
-            {
-                case ReleaseNfoFileSaveResult.Saved:
-                    hasLocalNfo = true;
-                    toastService.Success(L["NfoFileSaved", releaseNfo.FileName]);
-                    break;
-                case ReleaseNfoFileSaveResult.AlreadyExists:
-                    hasLocalNfo = true;
-                    toastService.Error(L["NfoFileAlreadyExists"]);
-                    break;
-                case ReleaseNfoFileSaveResult.ReleaseFolderMissing:
-                    toastService.Error(L["ReleaseFolderMissing"]);
-                    break;
-            }
-        }
-        catch (Exception exception)
-            when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            toastService.Error(L["NfoFileSaveFailed", exception.Message]);
         }
     }
 

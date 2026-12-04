@@ -13,7 +13,8 @@ Du kannst das Ergebnis von Hand kopieren oder es von [Postingregeln](/de/automat
 ## Eine Vorlage erstellen
 
 1. Öffne **Releaseeinstellungen > Postvorlagen** und klicke auf **+** neben dem Suchfeld.
-2. Wähle den Typ: **Release** oder **Releasecollection**. Du kannst ihn später nicht ändern.
+2. Wähle den Typ: **Release**, **Releasecollection** oder **NFO**. Du kannst ihn später nicht ändern.
+   [NFO-Vorlagen](#nfo-vorlagen) verwenden immer Klartext und überspringen den nächsten Schritt.
 3. Wähle das Ausgabeformat:
 
    | Ausgabeformat | Verwendung |
@@ -128,6 +129,40 @@ Releases in diesem Slot enthalten.
 {{~ end ~}}
 ```
 
+### Labels auffüllen
+
+`text.pad_right wert breite zeichen` füllt `wert` mit `zeichen` auf `breite` Zeichen auf. So richtest du
+Labels aus:
+
+```text
+{{ text.pad_right "Title" 17 "." }}: {{ release.title }}
+```
+
+Das ergibt `Title............: ` gefolgt vom Titel. `zeichen` muss genau ein Zeichen sein.
+
+### Felder für Medienzusammenfassungen
+
+Diese Felder unter `release.main_video` sind für NFOs und kurze Releasebeschreibungen formatiert:
+
+| Variable | Beispiel |
+| --- | --- |
+| `container_short` | `MKV`, `MP4` |
+| `subtitle_summary` | `German Forced / Full, English Full (SRT)`, leer ohne Untertitel |
+| `video.rate_control` | `2pass`, `CRF`, `CBR`, leer, wenn die Datei es nicht angibt |
+| `video.bitrate_mbps` | `16.5` |
+| `audio.codec_short` | `AC3`, `E-AC3`, `DTS-HD MA`, `TrueHD Atmos` |
+| `audio.channels_short` | `2.0`, `5.1` |
+| `audio.language_name` | `German`, `Unknown`, wenn nicht gesetzt |
+| `subtitle.format_short` | `SRT`, `PGS`, `WebVTT` |
+| `subtitle.language_name` | `German`, `Unknown`, wenn nicht gesetzt |
+
+`audio` und `subtitle` sind die Schleifenvariablen von `release.main_video.audio_streams` und
+`release.main_video.subtitle_streams`. Sprachnamen sind immer englisch.
+
+`release.title` ist der Titel des Films, der Serie oder des Spiels. Bearcat nimmt ihn aus den Metadaten
+einer Mediendatenbank, dann aus der Releaseinfo, dann aus dem geparsten Releasenamen und überspringt
+jeden Titel, der dem Releasenamen entspricht.
+
 ### Ein Link für alle Hoster
 
 Mit `link_crypters` greifst du auf die Container für **Release (alle Hoster als Mirrors)** zu.
@@ -180,6 +215,14 @@ Jede Bilduploadkonfiguration hat dafür diese Felder:
 {{~ end ~}}
 [IMG]{{ imagelinks.pixhost.screenshotgrid.full }}[/IMG]
 ```
+
+## NFO-Vorlagen
+
+NFO-Vorlagen legen das Layout [generierter NFOs](/de/release-information-and-metadata/#nfo-generieren) fest.
+Eine neue NFO-Vorlage startet mit dem eingebauten Layout. Sie haben dieselben Variablen wie
+Releasevorlagen ausser `uploads`, `link_crypters` und `imagelinks` und verwenden immer Klartext.
+
+NFO-Vorlagen kannst du nicht für Posts oder Postingregeln verwenden.
 
 ## Post rendern
 

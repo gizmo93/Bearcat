@@ -1,5 +1,7 @@
 using System.Globalization;
 using Bearcat.Abstractions.NfoDatabase;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.ReadModels;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Repositories;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.MetadataMatchCorrection;
 using Bearcat.Domain.UseCases.ManageReleases.ReadModels;
@@ -29,19 +31,33 @@ public partial class ReleaseInfoPanel(
     [Parameter]
     public ReleaseType ReleaseType { get; set; }
 
+    [Parameter]
+    public string? ReleaseFolderPath { get; set; }
+
     private ReleaseInfoReadModel? releaseInfo;
     private ReleaseMetadataReadModel? releaseMetadata;
     private ReleaseNfoReadModel? releaseNfo;
     private IReadOnlyList<ReleaseExternalIdentifierReadModel> externalIdentifiers = [];
     private IReadOnlyList<ReleaseMediaFileReadModel> mediaFiles = [];
     private ReleaseClassificationReadModel? classification;
+    private IReadOnlyList<ForumPostTemplateSummaryReadModel> nfoTemplates = [];
     private bool isLoading;
     private bool isResolving;
     private bool isExtracting;
+    private bool isGeneratingNfo;
 
     private bool CanExtractMediaMetadata => ReleaseType == ReleaseType.Managed;
 
+    private string? NfoGenerationDisabledReason =>
+        ReleaseMediaFileSelector.SelectMainVideo(mediaFiles) is null
+            ? L["NfoGenerationNeedsMainVideo"].Value
+            : null;
+
     private bool HasCover => !string.IsNullOrWhiteSpace(releaseMetadata?.CoverUrl);
+
+    private bool CanDeleteReleaseInfo => releaseInfo is not null || releaseMetadata is not null;
+
+    private bool HasMoreActions => HasCover || CanExtractMediaMetadata || CanDeleteReleaseInfo;
 
     private string CoverDownloadUrl => $"/releases/{ReleaseId}/cover";
 
@@ -69,6 +85,11 @@ public partial class ReleaseInfoPanel(
                 mediaFiles = await repository.GetMediaFilesAsync(ReleaseId);
                 classification = await repository.GetClassificationAsync(ReleaseId);
             });
+
+            nfoTemplates = await operationRunner.RunAsync(
+                (IForumPostTemplateReadRepository repository) =>
+                    repository.GetAllAsync(ForumPostTemplateType.Nfo)
+            );
         }
         finally
         {
@@ -288,6 +309,35 @@ public partial class ReleaseInfoPanel(
 
         toastService.Success(L["NfoUpdated"]);
         await LoadReleaseInfoAsync();
+    }
+
+    private async Task GenerateNfoAsync(int? forumPostTemplateId)
+    {
+        if (isGeneratingNfo)
+        {
+            return;
+        }
+
+        isGeneratingNfo = true;
+
+        try
+        {
+            await operationRunner.RunAsync(
+                (ReleaseInfoService service) =>
+                    service.GenerateNfoAsync(ReleaseId, forumPostTemplateId)
+            );
+
+            toastService.Success(L["NfoGenerated"]);
+            await LoadReleaseInfoAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            toastService.Error(L["NfoGenerationFailed", exception.Message]);
+        }
+        finally
+        {
+            isGeneratingNfo = false;
+        }
     }
 
     private async Task DeleteReleaseInfoAsync()

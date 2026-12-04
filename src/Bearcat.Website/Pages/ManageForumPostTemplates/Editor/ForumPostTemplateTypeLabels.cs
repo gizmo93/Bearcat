@@ -14,6 +14,7 @@ public static class ForumPostTemplateTypeLabels
             ForumPostTemplateType.ReleaseCollection => localizer[
                 "ForumPostTemplateTypeReleaseCollection"
             ],
+            ForumPostTemplateType.Nfo => localizer["ForumPostTemplateTypeNfo"],
             _ => type.ToString(),
         };
     }

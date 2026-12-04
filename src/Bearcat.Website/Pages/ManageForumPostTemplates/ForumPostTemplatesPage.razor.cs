@@ -6,6 +6,7 @@ using Bearcat.Domain.UseCases.ManageForumPostTemplates.ReadModels;
 using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
 using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering.Preview;
 using Bearcat.Domain.UseCases.ManageForumPostTemplates.Repositories;
+using Bearcat.Domain.UseCases.ManageReleases.NfoGeneration;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
@@ -371,6 +372,12 @@ public partial class ForumPostTemplatesPage(
     {
         formModel.Type = type;
         formModel.TemplateBody = GetDefaultTemplate(type);
+
+        if (type == ForumPostTemplateType.Nfo)
+        {
+            formModel.OutputFormat = ForumPostTemplateOutputFormat.PlainText;
+        }
+
         ValidateTemplateBody();
         ReloadVariables();
         await ShowPreviewForCurrentTemplateAsync();
@@ -786,6 +793,7 @@ public partial class ForumPostTemplatesPage(
         return type switch
         {
             ForumPostTemplateType.ReleaseCollection => DefaultCollectionTemplate,
+            ForumPostTemplateType.Nfo => DefaultNfoTemplate.Body,
             _ => DefaultReleaseTemplate,
         };
     }

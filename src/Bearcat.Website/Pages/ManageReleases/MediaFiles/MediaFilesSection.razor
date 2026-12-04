@@ -80,9 +80,9 @@
 
                         @if (!string.IsNullOrWhiteSpace(file.MediaInfoText))
                         {
-                            <details class="bearcat-media-raw">
+                            <details class="bearcat-raw-text">
                                 <summary>MediaInfo</summary>
-                                <div class="bearcat-media-raw-body">
+                                <div class="bearcat-raw-text-body">
                                     <CopyButton Value="@file.MediaInfoText" Label="@L["Copy"]" ShowLabel="true" />
                                     <pre>@file.MediaInfoText</pre>
                                 </div>

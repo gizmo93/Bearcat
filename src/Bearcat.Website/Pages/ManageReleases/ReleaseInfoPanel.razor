@@ -1,4 +1,5 @@
 @using Bearcat.Website.Pages.ManageReleases.MediaFiles
+@using Bearcat.Website.Pages.ManageReleases.Nfo
 <section class="bearcat-release-info-section space-y-4">
     <div class="bearcat-section-header">
         <div>
@@ -16,70 +17,73 @@
 
             <BbButton Variant="ButtonVariant.Outline"
                       Size="ButtonSize.Small"
-                      Disabled="isLoading || isResolving"
-                      OnClick="RefreshMetadataAsync">
-                <LucideIcon Name="refresh-cw" class="@($"h-4 w-4 {(isResolving ? "animate-spin" : string.Empty)}")" />
-                @L["RefreshMetadata"]
-            </BbButton>
-
-            <BbButton Variant="ButtonVariant.Outline"
-                      Size="ButtonSize.Small"
                       Disabled="isLoading"
                       OnClick="ShowEditReleaseInfoDialogAsync">
                 <LucideIcon Name="@(releaseInfo is null ? "plus" : "pencil")" class="h-4 w-4" />
                 @(releaseInfo is null ? L["AddReleaseInfo"] : L["EditReleaseInfo"])
             </BbButton>
 
-            <BbButton Variant="ButtonVariant.Outline"
-                      Size="ButtonSize.Small"
-                      Disabled="isLoading"
-                      OnClick="ShowCorrectMetadataMatchDialogAsync">
-                <LucideIcon Name="replace" class="h-4 w-4" />
-                @L["CorrectMetadataMatch"]
-            </BbButton>
-
-            @if (releaseInfo is null)
-            {
-                <BbButton Variant="ButtonVariant.Outline"
-                          Size="ButtonSize.Small"
-                          Disabled="isLoading || isResolving"
-                          OnClick="ResolveReleaseInfoAsync">
-                    <LucideIcon Name="radar" class="@($"h-4 w-4 {(isResolving ? "animate-spin" : string.Empty)}")" />
-                    @L["ResolveReleaseInfo"]
-                </BbButton>
-            }
-
-            @if (releaseNfo is null)
-            {
-                <BbButton Variant="ButtonVariant.Outline"
-                          Size="ButtonSize.Small"
-                          Disabled="isLoading"
-                          OnClick="ShowEditReleaseNfoDialogAsync">
-                    <LucideIcon Name="file-plus" class="h-4 w-4" />
-                    @L["AddNfo"]
-                </BbButton>
-            }
-
             <BbDropdownMenu>
                 <BbDropdownMenuTrigger>
-                    <BbButton Variant="ButtonVariant.Ghost"
-                              Size="ButtonSize.IconSmall"
-                              Disabled="isLoading"
-                              AriaLabel="@L["OpenReleaseActions"]">
-                        <LucideIcon Name="ellipsis" class="h-4 w-4" />
+                    <BbButton Variant="ButtonVariant.Outline"
+                              Size="ButtonSize.Small"
+                              Disabled="isLoading || isResolving">
+                        <LucideIcon Name="radar" class="@($"h-4 w-4 {(isResolving ? "animate-spin" : string.Empty)}")" />
+                        @L["ResolveActions"]
+                        <LucideIcon Name="chevron-down" class="h-4 w-4" />
                     </BbButton>
                 </BbDropdownMenuTrigger>
                 <BbDropdownMenuContent Align="PopoverAlign.End" Strategy="PositioningStrategy.Fixed">
-                    @if (HasCover)
+                    @if (releaseInfo is null || releaseNfo?.IsGenerated == true)
                     {
-                        <BbDropdownMenuItem Href="@CoverDownloadUrl" download="@CoverDownloadFileName">
+                        <BbDropdownMenuItem OnClick="ResolveReleaseInfoAsync">
                             <Icon>
-                                <LucideIcon Name="image-down" class="h-4 w-4" />
+                                <LucideIcon Name="radar" class="h-4 w-4" />
                             </Icon>
-                            <ChildContent>@L["DownloadCover"]</ChildContent>
+                            <ChildContent>@L["ResolveReleaseInfo"]</ChildContent>
                         </BbDropdownMenuItem>
                     }
-                    @if (releaseNfo is not null)
+                    <BbDropdownMenuItem OnClick="RefreshMetadataAsync">
+                        <Icon>
+                            <LucideIcon Name="refresh-cw" class="h-4 w-4" />
+                        </Icon>
+                        <ChildContent>@L["RefreshMetadata"]</ChildContent>
+                    </BbDropdownMenuItem>
+                    <BbDropdownMenuItem OnClick="ShowCorrectMetadataMatchDialogAsync">
+                        <Icon>
+                            <LucideIcon Name="replace" class="h-4 w-4" />
+                        </Icon>
+                        <ChildContent>@L["CorrectMetadataMatch"]</ChildContent>
+                    </BbDropdownMenuItem>
+                </BbDropdownMenuContent>
+            </BbDropdownMenu>
+
+            <BbDropdownMenu>
+                <BbDropdownMenuTrigger>
+                    <BbButton Variant="ButtonVariant.Outline"
+                              Size="ButtonSize.Small"
+                              Disabled="isLoading || isGeneratingNfo">
+                        <LucideIcon Name="file-text" class="h-4 w-4" />
+                        @L["Nfo"]
+                        <LucideIcon Name="chevron-down" class="h-4 w-4" />
+                    </BbButton>
+                </BbDropdownMenuTrigger>
+                <BbDropdownMenuContent Align="PopoverAlign.End" Strategy="PositioningStrategy.Fixed">
+                    @if (releaseNfo is null)
+                    {
+                        <BbDropdownMenuItem OnClick="ShowEditReleaseNfoDialogAsync">
+                            <Icon>
+                                <LucideIcon Name="file-plus" class="h-4 w-4" />
+                            </Icon>
+                            <ChildContent>@L["AddNfo"]</ChildContent>
+                        </BbDropdownMenuItem>
+                        <GenerateNfoMenuItems Templates="nfoTemplates"
+                                              Label="@L["GenerateNfo"]"
+                                              Disabled="isGeneratingNfo"
+                                              DisabledReason="@NfoGenerationDisabledReason"
+                                              OnGenerate="GenerateNfoAsync" />
+                    }
+                    else
                     {
                         <BbDropdownMenuItem OnClick="ShowEditReleaseNfoDialogAsync">
                             <Icon>
@@ -87,28 +91,69 @@
                             </Icon>
                             <ChildContent>@L["EditNfo"]</ChildContent>
                         </BbDropdownMenuItem>
-                    }
-                    @if (CanExtractMediaMetadata)
-                    {
-                        <BbDropdownMenuItem Disabled="isExtracting" OnClick="ExtractMediaMetadataAsync">
-                            <Icon>
-                                <LucideIcon Name="clapperboard" class="@($"h-4 w-4 {(isExtracting ? "animate-spin" : string.Empty)}")" />
-                            </Icon>
-                            <ChildContent>@L["ExtractMediaMetadata"]</ChildContent>
-                        </BbDropdownMenuItem>
-                    }
-                    @if (releaseInfo is not null || releaseMetadata is not null)
-                    {
-                        <BbDropdownMenuSeparator />
-                        <BbDropdownMenuItem Class="text-destructive focus:text-destructive" OnClick="DeleteReleaseInfoAsync">
-                            <Icon>
-                                <LucideIcon Name="trash-2" class="h-4 w-4" />
-                            </Icon>
-                            <ChildContent>@L["DeleteReleaseInfo"]</ChildContent>
-                        </BbDropdownMenuItem>
+                        <SaveNfoFileMenuItem ReleaseNfo="releaseNfo"
+                                             ReleaseFolderPath="@ReleaseFolderPath"
+                                             ReleaseName="@ReleaseName"
+                                             Disabled="isLoading" />
+                        @if (releaseNfo.IsGenerated)
+                        {
+                            <GenerateNfoMenuItems Templates="nfoTemplates"
+                                                  Label="@L["RegenerateNfo"]"
+                                                  IconName="refresh-cw"
+                                                  Disabled="isGeneratingNfo"
+                                                  DisabledReason="@NfoGenerationDisabledReason"
+                                                  OnGenerate="GenerateNfoAsync" />
+                        }
                     }
                 </BbDropdownMenuContent>
             </BbDropdownMenu>
+
+            @if (HasMoreActions)
+            {
+                <BbDropdownMenu>
+                    <BbDropdownMenuTrigger>
+                        <BbButton Variant="ButtonVariant.Ghost"
+                                  Size="ButtonSize.IconSmall"
+                                  Disabled="isLoading"
+                                  AriaLabel="@L["OpenReleaseActions"]">
+                            <LucideIcon Name="ellipsis" class="h-4 w-4" />
+                        </BbButton>
+                    </BbDropdownMenuTrigger>
+                    <BbDropdownMenuContent Align="PopoverAlign.End" Strategy="PositioningStrategy.Fixed">
+                        @if (HasCover)
+                        {
+                            <BbDropdownMenuItem Href="@CoverDownloadUrl" download="@CoverDownloadFileName">
+                                <Icon>
+                                    <LucideIcon Name="image-down" class="h-4 w-4" />
+                                </Icon>
+                                <ChildContent>@L["DownloadCover"]</ChildContent>
+                            </BbDropdownMenuItem>
+                        }
+                        @if (CanExtractMediaMetadata)
+                        {
+                            <BbDropdownMenuItem Disabled="isExtracting" OnClick="ExtractMediaMetadataAsync">
+                                <Icon>
+                                    <LucideIcon Name="clapperboard" class="@($"h-4 w-4 {(isExtracting ? "animate-spin" : string.Empty)}")" />
+                                </Icon>
+                                <ChildContent>@L["ExtractMediaMetadata"]</ChildContent>
+                            </BbDropdownMenuItem>
+                        }
+                        @if (CanDeleteReleaseInfo)
+                        {
+                            @if (HasCover || CanExtractMediaMetadata)
+                            {
+                                <BbDropdownMenuSeparator />
+                            }
+                            <BbDropdownMenuItem Class="text-destructive focus:text-destructive" OnClick="DeleteReleaseInfoAsync">
+                                <Icon>
+                                    <LucideIcon Name="trash-2" class="h-4 w-4" />
+                                </Icon>
+                                <ChildContent>@L["DeleteReleaseInfo"]</ChildContent>
+                            </BbDropdownMenuItem>
+                        }
+                    </BbDropdownMenuContent>
+                </BbDropdownMenu>
+            }
         </div>
     </div>
 
@@ -251,14 +296,6 @@
                                 </dt>
                                 <dd>@GetValueOrDash(releaseInfo.AudioType)</dd>
                             </div>
-
-                            <div class="bearcat-release-info-fact">
-                                <dt>
-                                    <LucideIcon Name="file-text" class="h-3.5 w-3.5" />
-                                    NFO
-                                </dt>
-                                <dd>@GetValueOrDash(releaseNfo?.FileName)</dd>
-                            </div>
                         </dl>
 
                         <div class="bearcat-release-info-external">
@@ -313,6 +350,8 @@
                             }
                         </div>
 
+                        <ReleaseNfoSection ReleaseNfo="releaseNfo" />
+
                         <ReleaseExternalIdentifiersSection ExternalIdentifiers="externalIdentifiers" />
                     </div>
                 </article>
@@ -320,12 +359,17 @@
         </div>
     }
 
-    @if (!isLoading && releaseInfo is null && externalIdentifiers.Count > 0)
+    @if (!isLoading && releaseInfo is null && (releaseNfo is not null || externalIdentifiers.Count > 0))
     {
         <div class="bearcat-release-info-list">
             <article class="bearcat-release-info-item">
                 <div class="bearcat-release-info-content">
-                    <ReleaseExternalIdentifiersSection ExternalIdentifiers="externalIdentifiers" />
+                    <ReleaseNfoSection ReleaseNfo="releaseNfo" />
+
+                    @if (externalIdentifiers.Count > 0)
+                    {
+                        <ReleaseExternalIdentifiersSection ExternalIdentifiers="externalIdentifiers" />
+                    }
                 </div>
             </article>
         </div>

@@ -98,6 +98,7 @@ public class ReleaseMetadataMatchCorrectionServiceTest(DatabaseProvider database
                     new Mock<ILogger<ReleaseClassificationService>>().Object
                 ),
                 new ForumPostRenderService(Mock.Of<IForumPostTemplateReadRepository>(), []),
+                Mock.Of<IForumPostTemplateReadRepository>(),
                 new Mock<ILogger<ReleaseInfoService>>().Object
             ),
             timeProvider: timeProvider

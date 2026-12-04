@@ -147,6 +147,13 @@ public class ForumPostingRuleService(IForumPostingRuleWriteRepository writeRepos
             );
         }
 
+        if (templateType == ForumPostTemplateType.Nfo)
+        {
+            throw new ArgumentException(
+                $"The forum post template {input.ForumPostTemplateId} is an NFO template and cannot be used for forum posts."
+            );
+        }
+
         var errors = RuleConditionValidator.ValidateJson(
             input.ConditionJson,
             RuleFieldCatalog.GetFields(templateType.Value)

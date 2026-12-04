@@ -11,6 +11,7 @@ using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageReleases.ForumPostRendering;
+using Bearcat.Domain.UseCases.ManageReleases.NfoGeneration;
 using Bearcat.Domain.UseCases.ManageReleases.ReleaseInfoResolution;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Infrastructure.Database;
@@ -739,7 +740,7 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
         var infoService = CreateReleaseInfoService();
 
         // Act
-        await infoService.GenerateNfoAsync(release.Id, CancellationToken.None);
+        await infoService.GenerateNfoAsync(release.Id, null, CancellationToken.None);
 
         // Assert
         DbContext.ChangeTracker.Clear();
@@ -768,6 +769,69 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
         persistedRelease
             .ExternalIdentifiers.ShouldHaveSingleItem()
             .Source.ShouldBe(ExternalIdentifierSource.Tmdb);
+    }
+
+    [Test]
+    public async Task GenerateNfoAsync_NfoTemplate_StoresRenderedTemplateWithoutUploads()
+    {
+        // Arrange
+        var release = await AddReleaseAsync("Bearcat.Nfo.Template.2026-GRP");
+        release.Metadata = new ReleaseMetadata
+        {
+            MetadataDatabaseClassName = TmdbMediaDatabaseClassName,
+            Title = "Bearcat Movie",
+        };
+        var template = new ForumPostTemplate
+        {
+            Name = "Own NFO",
+            Type = ForumPostTemplateType.Nfo,
+            OutputFormat = ForumPostTemplateOutputFormat.PlainText,
+            TemplateBody =
+                """{{ text.pad_right "Title" 17 "." }}: {{ release.title }}{{ uploads }}""",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+        DbContext.ForumPostTemplates.Add(template);
+        await DbContext.SaveChangesAsync();
+        var infoService = CreateReleaseInfoService();
+
+        // Act
+        await infoService.GenerateNfoAsync(release.Id, template.Id, CancellationToken.None);
+
+        // Assert
+        DbContext.ChangeTracker.Clear();
+        var persistedNfo = await DbContext.ReleaseNfos.SingleAsync();
+
+        persistedNfo.IsGenerated.ShouldBeTrue();
+        persistedNfo.Content.ShouldBe("Title............: Bearcat Movie");
+    }
+
+    [Test]
+    public async Task GenerateNfoAsync_ReleaseTemplate_ThrowsAndStoresNoNfo()
+    {
+        // Arrange
+        var release = await AddReleaseAsync("Bearcat.Release.Template.2026-GRP");
+        var template = new ForumPostTemplate
+        {
+            Name = "Forum post",
+            Type = ForumPostTemplateType.Release,
+            OutputFormat = ForumPostTemplateOutputFormat.BBCode,
+            TemplateBody = "{{ release.name }}",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+        DbContext.ForumPostTemplates.Add(template);
+        await DbContext.SaveChangesAsync();
+        var infoService = CreateReleaseInfoService();
+
+        // Act
+        var action = () =>
+            infoService.GenerateNfoAsync(release.Id, template.Id, CancellationToken.None);
+
+        // Assert
+        await action.ShouldThrowAsync<InvalidOperationException>();
+        DbContext.ChangeTracker.Clear();
+        (await DbContext.ReleaseNfos.AnyAsync()).ShouldBeFalse();
     }
 
     [Test]
@@ -1796,6 +1860,7 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
                 new Mock<ILogger<ReleaseClassificationService>>().Object
             ),
             CreateForumPostRenderService(),
+            new ForumPostTemplateRepository(DbContext, DbContext),
             new Mock<ILogger<ReleaseInfoService>>().Object
         );
     }
@@ -1827,7 +1892,7 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
 
         return new ForumPostRenderService(
             new ForumPostTemplateRepository(DbContext, DbContext),
-            [renderSource]
+            [renderSource, new ReleaseNfoRenderSource(renderModelBuilder)]
         );
     }
 

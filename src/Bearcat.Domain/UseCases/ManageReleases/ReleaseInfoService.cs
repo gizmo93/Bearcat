@@ -1,6 +1,7 @@
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Repositories;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageReleases.NfoGeneration;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
@@ -13,6 +14,7 @@ public class ReleaseInfoService(
     IReleaseInfoRepository repository,
     ReleaseClassificationService classificationService,
     ForumPostRenderService forumPostRenderService,
+    IForumPostTemplateReadRepository forumPostTemplateReadRepository,
     ILogger<ReleaseInfoService> logger
 )
 {
@@ -85,12 +87,20 @@ public class ReleaseInfoService(
         await repository.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task GenerateNfoAsync(int releaseId, CancellationToken cancellationToken = default)
+    public async Task GenerateNfoAsync(
+        int releaseId,
+        int? forumPostTemplateId,
+        CancellationToken cancellationToken = default
+    )
     {
+        var templateBody = forumPostTemplateId is null
+            ? DefaultNfoTemplate.Body
+            : await GetNfoTemplateBodyAsync(forumPostTemplateId.Value, cancellationToken);
+
         var renderResult = await forumPostRenderService.RenderTemplateBodyAsync(
-            type: ForumPostTemplateType.Release,
+            type: ForumPostTemplateType.Nfo,
             entityId: releaseId,
-            templateBody: DefaultNfoTemplate.Body,
+            templateBody: templateBody,
             distributionSiteRegistrationId: null,
             cancellationToken: cancellationToken
         );
@@ -122,6 +132,29 @@ public class ReleaseInfoService(
         }
 
         await repository.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<string> GetNfoTemplateBodyAsync(
+        int forumPostTemplateId,
+        CancellationToken cancellationToken
+    )
+    {
+        var template = await forumPostTemplateReadRepository.GetDetailAsync(
+            forumPostTemplateId,
+            cancellationToken
+        )
+            ?? throw new InvalidOperationException(
+                $"Forum post template {forumPostTemplateId} does not exist."
+            );
+
+        if (template.Type != ForumPostTemplateType.Nfo)
+        {
+            throw new InvalidOperationException(
+                $"Forum post template {forumPostTemplateId} is not an NFO template."
+            );
+        }
+
+        return template.TemplateBody;
     }
 
     public async Task UpdateNfoAsync(
