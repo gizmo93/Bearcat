@@ -14,7 +14,7 @@ Du kannst das Ergebnis von Hand kopieren oder es von [Postingregeln](/de/automat
 
 1. Öffne **Releaseeinstellungen > Postvorlagen** und klicke auf **+** neben dem Suchfeld.
 2. Wähle den Typ: **Release**, **Releasecollection** oder **NFO**. Du kannst ihn später nicht ändern.
-   [NFO-Vorlagen](#nfo-vorlagen) verwenden immer Klartext und überspringen den nächsten Schritt.
+   [NFO-Vorlagen](#nfo-vorlagen) nutzen immer Klartext, deshalb entfällt der nächste Schritt.
 3. Wähle das Ausgabeformat:
 
    | Ausgabeformat | Verwendung |
@@ -129,39 +129,39 @@ Releases in diesem Slot enthalten.
 {{~ end ~}}
 ```
 
-### Labels auffüllen
+### Beschriftungen ausrichten
 
-`text.pad_right wert breite zeichen` füllt `wert` mit `zeichen` auf `breite` Zeichen auf. So richtest du
-Labels aus:
+Mit `text.pad_right text breite zeichen` füllst du `text` rechts mit `zeichen` auf die angegebene Länge auf. So
+richtest du Beschriftungen sauber untereinander aus:
 
 ```text
 {{ text.pad_right "Title" 17 "." }}: {{ release.title }}
 ```
 
-Das ergibt `Title............: ` gefolgt vom Titel. `zeichen` muss genau ein Zeichen sein.
+Das ergibt `Title............: ` gefolgt vom Titel. Als Füllzeichen ist genau ein einzelnes Zeichen erlaubt.
 
-### Felder für Medienzusammenfassungen
+### Kompakte Medienfelder
 
-Diese Felder unter `release.main_video` sind für NFOs und kurze Releasebeschreibungen formatiert:
+Diese Felder unter `release.main_video` sind bereits für NFOs und kurze Releasebeschreibungen formatiert:
 
 | Variable | Beispiel |
 | --- | --- |
 | `container_short` | `MKV`, `MP4` |
-| `subtitle_summary` | `German Forced / Full, English Full (SRT)`, leer ohne Untertitel |
-| `video.rate_control` | `2pass`, `CRF`, `CBR`, leer, wenn die Datei es nicht angibt |
+| `subtitle_summary` | `German Forced / Full, English Full (SRT)` (leer ohne Untertitel) |
+| `video.rate_control` | `2pass`, `CRF`, `CBR` (leer, falls nicht in der Datei angegeben) |
 | `video.bitrate_mbps` | `16.5` |
 | `audio.codec_short` | `AC3`, `E-AC3`, `DTS-HD MA`, `TrueHD Atmos` |
 | `audio.channels_short` | `2.0`, `5.1` |
-| `audio.language_name` | `German`, `Unknown`, wenn nicht gesetzt |
+| `audio.language_name` | `German` (`Unknown`, wenn nicht gesetzt) |
 | `subtitle.format_short` | `SRT`, `PGS`, `WebVTT` |
-| `subtitle.language_name` | `German`, `Unknown`, wenn nicht gesetzt |
+| `subtitle.language_name` | `German` (`Unknown`, wenn nicht gesetzt) |
 
 `audio` und `subtitle` sind die Schleifenvariablen von `release.main_video.audio_streams` und
-`release.main_video.subtitle_streams`. Sprachnamen sind immer englisch.
+`release.main_video.subtitle_streams`. Die Sprachnamen in diesen Feldern sind immer auf Englisch.
 
-`release.title` ist der Titel des Films, der Serie oder des Spiels. Bearcat nimmt ihn aus den Metadaten
-einer Mediendatenbank, dann aus der Releaseinfo, dann aus dem geparsten Releasenamen und überspringt
-jeden Titel, der dem Releasenamen entspricht.
+`release.title` enthält den Titel des Films, der Serie oder des Spiels. Bearcat sucht ihn in dieser Reihenfolge:
+zuerst in den Metadaten einer Mediendatenbank, dann in den Releaseinfos und zuletzt im geparsten Releasenamen.
+Einträge, die identisch mit dem Releasenamen sind, werden dabei übersprungen.
 
 ### Ein Link für alle Hoster
 
@@ -218,11 +218,12 @@ Jede Bilduploadkonfiguration hat dafür diese Felder:
 
 ## NFO-Vorlagen
 
-NFO-Vorlagen legen das Layout [generierter NFOs](/de/release-information-and-metadata/#nfo-generieren) fest.
-Eine neue NFO-Vorlage startet mit dem eingebauten Layout. Sie haben dieselben Variablen wie
-Releasevorlagen ausser `uploads`, `link_crypters` und `imagelinks` und verwenden immer Klartext.
+NFO-Vorlagen bestimmen das Aussehen [generierter NFOs](/de/release-information-and-metadata/#nfo-generieren).
+Wenn du eine neue NFO-Vorlage anlegst, startet sie mit dem eingebauten Standardlayout. Dir stehen dieselben
+Variablen zur Verfügung wie in Releasevorlagen, nur ohne `uploads`, `link_crypters` und `imagelinks`. Die
+Ausgabe ist immer Klartext.
 
-NFO-Vorlagen kannst du nicht für Posts oder Postingregeln verwenden.
+Für Posts oder Postingregeln kannst du NFO-Vorlagen nicht verwenden.
 
 ## Post rendern
 

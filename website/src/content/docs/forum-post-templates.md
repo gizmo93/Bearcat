@@ -14,7 +14,7 @@ You can copy the result by hand or let [posting rules](/automatic-forum-posting/
 
 1. Open **Release settings > Post templates** and click **+** next to the search field.
 2. Choose the type: **Release**, **Release collection**, or **NFO**. You can't change it later.
-   [NFO templates](#nfo-templates) always use plain text and skip the next step.
+   [NFO templates](#nfo-templates) always use plain text, so the next step is skipped.
 3. Choose the output format:
 
    | Output format | Use |
@@ -129,39 +129,39 @@ in that slot.
 {{~ end ~}}
 ```
 
-### Pad labels
+### Aligning labels
 
-`text.pad_right value width char` fills `value` with `char` up to `width` characters. Use it to
-align labels:
+`text.pad_right value width char` pads `value` on the right with `char` until it reaches `width` characters.
+Use this to line up labels cleanly:
 
 ```text
 {{ text.pad_right "Title" 17 "." }}: {{ release.title }}
 ```
 
-This prints `Title............: ` followed by the title. `char` must be exactly one character.
+This prints `Title............: ` followed by the title. `char` must be a single character.
 
-### Media summary fields
+### Short media fields
 
-These fields under `release.main_video` are formatted for NFOs and short release descriptions:
+These fields under `release.main_video` are already formatted for NFOs and short release descriptions:
 
 | Variable | Example |
 | --- | --- |
 | `container_short` | `MKV`, `MP4` |
-| `subtitle_summary` | `German Forced / Full, English Full (SRT)`, empty without subtitles |
-| `video.rate_control` | `2pass`, `CRF`, `CBR`, empty if the file doesn't state it |
+| `subtitle_summary` | `German Forced / Full, English Full (SRT)` (empty without subtitles) |
+| `video.rate_control` | `2pass`, `CRF`, `CBR` (empty if not stated in the file) |
 | `video.bitrate_mbps` | `16.5` |
 | `audio.codec_short` | `AC3`, `E-AC3`, `DTS-HD MA`, `TrueHD Atmos` |
 | `audio.channels_short` | `2.0`, `5.1` |
-| `audio.language_name` | `German`, `Unknown` if not set |
+| `audio.language_name` | `German` (`Unknown` if not set) |
 | `subtitle.format_short` | `SRT`, `PGS`, `WebVTT` |
-| `subtitle.language_name` | `German`, `Unknown` if not set |
+| `subtitle.language_name` | `German` (`Unknown` if not set) |
 
 `audio` and `subtitle` are the loop variables of `release.main_video.audio_streams` and
-`release.main_video.subtitle_streams`. Language names are always English.
+`release.main_video.subtitle_streams`. Language names in these fields are always in English.
 
-`release.title` is the movie, series, or game title. Bearcat takes it from the metadata of a media
-database, then from the release info, then from the parsed release name, and skips any title that
-equals the release name.
+`release.title` holds the title of the movie, series, or game. Bearcat looks for it in this order: metadata
+from a media database, then release info, and finally the parsed release name. Any value that matches the
+release name itself is skipped.
 
 ### One link for all hosters
 
@@ -219,10 +219,10 @@ Each image upload configuration has these fields:
 ## NFO templates
 
 NFO templates define the layout of [generated NFOs](/release-information-and-metadata/#generate-an-nfo).
-A new NFO template starts with the built-in layout. They have the same variables as release templates
-except `uploads`, `link_crypters`, and `imagelinks`, and always use plain text.
+When you create a new NFO template, it starts with the built-in default layout. It has the same variables as
+a release template, except for `uploads`, `link_crypters`, and `imagelinks`, and always outputs plain text.
 
-NFO templates can't be used for posts or posting rules.
+NFO templates cannot be used for posts or posting rules.
 
 ## Render a post
 

@@ -86,40 +86,49 @@ Der Tab zeigt Metadaten und Sceneinfos getrennt. Verfügbare Aktionen:
 - **Aktualisieren** lädt die aktuellen Daten aus Bearcats Datenbank neu.
 - **Releaseinfo bearbeiten** öffnet den manuellen Editor.
 - **Auflösen** enthält:
-  - **Jetzt auflösen**, sichtbar, wenn die Sceneinfos fehlen oder das NFO generiert ist.
-  - **Metadaten abrufen**, fragt die aktiven Metadatenquellen erneut ab.
-  - **Metadatenzuordnung korrigieren**.
-- **NFO** enthält **NFO hinzufügen** und **NFO generieren**, wenn kein NFO gespeichert ist, sonst
-  **NFO bearbeiten**, **NFO-Datei speichern** und bei einem generierten NFO **NFO neu generieren**.
-  **NFO-Datei speichern** ist nur für Releases mit Releaseordner verfügbar, in dem noch keine `.nfo`-Datei liegt.
+  - **Jetzt auflösen**: sucht nach Sceneinfos und einem offiziellen NFO (sichtbar, wenn noch keine Sceneinfos
+    vorhanden sind oder das NFO generiert wurde).
+  - **Metadaten abrufen**: fragt die aktiven Metadatenquellen erneut ab.
+  - **Metadatenzuordnung korrigieren**: öffnet den Dialog, um eine falsche Zuordnung anzupassen.
+- **NFO** bietet je nach Zustand unterschiedliche Aktionen:
+  - Ohne gespeichertes NFO: **NFO hinzufügen** und **NFO generieren**.
+  - Mit gespeichertem NFO: **NFO bearbeiten**, **NFO-Datei speichern** (nur bei Releases mit Releaseordner ohne
+    vorhandene `.nfo`-Datei) sowie bei einem generierten NFO zusätzlich **NFO neu generieren** und
+    **Generiertes NFO löschen**.
 
 Im `...`-Menü kannst du das Cover herunterladen, Mediendaten extrahieren oder die ermittelten
 Releaseinformationen und Metadaten löschen.
 
-Das gespeicherte NFO wird mit Inhalt und Kopieren-Button angezeigt. Ein generiertes NFO ist als
-**Generiert** markiert.
+Ist ein NFO gespeichert, zeigt Bearcat den Inhalt direkt im Tab samt Kopierbutton an. Generierte NFOs tragen die
+Markierung **Generiert**.
 
 Jede externe IMDb-ID erscheint einmal mit allen Quellen, die sie gefunden haben.
 
 ## NFO generieren
 
-Für Releases ohne offizielles NFO, etwa P2P-Releases, erstellt **NFO generieren** ein kurzes NFO aus den
-Mediendaten des Hauptvideos. Extrahiere zuerst die Mediendaten, ohne sie ist der Eintrag deaktiviert.
+Für Releases ohne offizielles NFO, zum Beispiel P2P-Releases, erstellt **NFO generieren** ein kurzes NFO aus den
+Mediendaten des Hauptvideos. Extrahiere dafür zuerst die Mediendaten. Solange keine Mediendaten vorhanden sind,
+bleibt der Eintrag deaktiviert.
 
-Das Layout kommt aus einer [NFO-Vorlage](/de/forum-post-templates/#nfo-vorlagen). Ohne NFO-Vorlagen
-verwendet Bearcat das eingebaute Layout. Bei mehreren wählst du eine im Menü **NFO**.
+Das Layout stammt aus einer [NFO-Vorlage](/de/forum-post-templates/#nfo-vorlagen). Hast du keine eigene
+NFO-Vorlage angelegt, nutzt Bearcat das eingebaute Standardlayout. Gibt es mehrere Vorlagen, wählst du die
+gewünschte direkt im Menü **NFO** aus.
 
-- Das NFO ist als **Generiert** markiert und füllt das NFO-Feld der Prüfung
-  **Erforderliche Releaseinfos** der [Qualitätsprüfung](/de/quality-gates/).
-- Bearcat schreibt es nicht in den Releaseordner. Brauchst du die Datei, etwa für eine Prüfung mit dem
-  Dateimuster `*.nfo`, nutze **NFO > NFO-Datei speichern**.
-- Die Hintergrundaufgabe sucht nicht allein deshalb erneut, weil das NFO generiert ist. Klicke auf
-  **Auflösen > Jetzt auflösen**, um nach einem offiziellen NFO zu suchen. Ein offizielles NFO aus jeder Suche
-  ersetzt das generierte.
-- **NFO > NFO neu generieren** erzeugt es erneut, etwa nach einer Änderung der Vorlage.
-- **NFO > Generiertes NFO löschen** entfernt es. Eine gespeicherte NFO-Datei im Releaseordner bleibt
-  erhalten und wird bei der nächsten Auflösung als offizielles NFO gelesen.
-- Bearbeitest du ein generiertes NFO, wird es zu einem manuellen NFO.
+![generate-nfo-menu.png](../images/generate-nfo-menu.png)
+
+- Ein generiertes NFO wird als **Generiert** markiert und zählt in der [Qualitätsprüfung](/de/quality-gates/) unter
+  **Erforderliche Releaseinfos** als vorhandenes NFO.
+- Bearcat schreibt es nicht automatisch in den Releaseordner. Brauchst du es als Datei (etwa für eine Prüfung mit
+  dem Dateimuster `*.nfo`), wähle **NFO > NFO-Datei speichern**.
+- Die Hintergrundaufgabe sucht nicht allein deshalb erneut, weil ein NFO generiert wurde. Über
+  **Auflösen > Jetzt auflösen** kannst du jederzeit manuell nach einem offiziellen NFO suchen. Findet eine Suche ein
+  offizielles NFO, ersetzt es das generierte automatisch.
+- Mit **NFO > NFO neu generieren** erstellst du das NFO neu, zum Beispiel nachdem du die Vorlage angepasst hast.
+- Mit **NFO > Generiertes NFO löschen** entfernst du es wieder. Falls du es zuvor als Datei im Releaseordner
+  gespeichert hast, bleibt diese Datei bestehen und wird beim nächsten Auflösen als offizielles NFO eingelesen.
+- Sobald du ein generiertes NFO bearbeitest, behandelt Bearcat es als manuelles NFO.
+
+![generated-nfo.png](../images/generated-nfo.png)
 
 ## Falsche Zuordnung korrigieren
 

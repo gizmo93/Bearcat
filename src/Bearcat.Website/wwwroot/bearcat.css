@@ -3354,6 +3354,15 @@ button .bearcat-nav-group-label:hover {
     display: none;
 }
 
+.bearcat-release-info-content > .bearcat-release-nfo:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.bearcat-release-nfo .bearcat-raw-text-body {
+    margin-top: 0;
+}
+
 .bearcat-release-nfo-chevron {
     transition: transform 150ms ease;
 }
