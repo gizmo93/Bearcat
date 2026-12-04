@@ -62,18 +62,7 @@ public partial class CreateOrEditReleaseDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        [
-            new(string.Empty, L["Unknown"]),
-            .. CultureInfo
-                .GetCultures(CultureTypes.NeutralCultures)
-                .Where(culture => culture.TwoLetterISOLanguageName.Length == 2)
-                .DistinctBy(culture => culture.TwoLetterISOLanguageName)
-                .OrderBy(culture => culture.NativeName)
-                .Select(culture => new SelectOption<string>(
-                    culture.TwoLetterISOLanguageName,
-                    culture.NativeName
-                )),
-        ];
+        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
 
     private string GetReleaseGroupDisplayText(int releaseGroupId)
     {

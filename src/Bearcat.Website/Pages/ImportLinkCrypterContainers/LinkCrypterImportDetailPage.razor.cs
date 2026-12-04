@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bearcat.Abstractions.Hoster;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Dto;
@@ -6,6 +5,7 @@ using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Exceptions;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.ReadModels;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Bearcat.Website.Formatting;
 using Bearcat.Website.ScopedOperations;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
@@ -125,8 +125,7 @@ public partial class LinkCrypterImportDetailPage(
             return L["NotSet"];
         }
 
-        var culture = CultureInfo.GetCultureInfo(languageCode);
-        return $"{culture.NativeName} ({culture.TwoLetterISOLanguageName})";
+        return LanguageFormatting.FormatLanguageWithCode(languageCode);
     }
 
     private IReadOnlyList<SelectOption<int?>> GetHosterRegistrationOptions(

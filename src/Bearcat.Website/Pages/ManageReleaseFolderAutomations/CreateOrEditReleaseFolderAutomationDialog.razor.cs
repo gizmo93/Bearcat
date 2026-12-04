@@ -1,9 +1,9 @@
-using System.Globalization;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.ManageReleaseFolderAutomations;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
@@ -38,18 +38,7 @@ public partial class CreateOrEditReleaseFolderAutomationDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        [
-            new(string.Empty, L["Unknown"]),
-            .. CultureInfo
-                .GetCultures(CultureTypes.NeutralCultures)
-                .Where(culture => culture.TwoLetterISOLanguageName.Length == 2)
-                .DistinctBy(culture => culture.TwoLetterISOLanguageName)
-                .OrderBy(culture => culture.NativeName)
-                .Select(culture => new SelectOption<string>(
-                    culture.TwoLetterISOLanguageName,
-                    culture.NativeName
-                )),
-        ];
+        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
 
     private ReleaseType? SelectedReleaseType =>
         releaseTemplates

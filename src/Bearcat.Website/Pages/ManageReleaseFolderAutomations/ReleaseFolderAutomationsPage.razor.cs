@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bearcat.Domain.UseCases.ManageReleaseFolderAutomations;
 using Bearcat.Domain.UseCases.ManageReleaseFolderAutomations.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseFolderAutomations.Repositories;
@@ -137,12 +136,6 @@ public partial class ReleaseFolderAutomationsPage(
     private static string GetFolderName(string folderPath)
     {
         return Path.GetFileName(Path.TrimEndingDirectorySeparator(folderPath));
-    }
-
-    private static string GetLanguageDisplayName(string languageCode)
-    {
-        var culture = CultureInfo.GetCultureInfo(languageCode);
-        return $"{culture.NativeName} ({culture.TwoLetterISOLanguageName})";
     }
 
     private async Task DeleteAsync(ReleaseFolderAutomationReadModel automation)
