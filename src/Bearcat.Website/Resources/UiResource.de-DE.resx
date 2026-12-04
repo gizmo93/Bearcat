@@ -1270,6 +1270,7 @@
   <data name="RuleField.ReleaseName" xml:space="preserve"><value>Releasename</value></data>
   <data name="RuleField.Resolution" xml:space="preserve"><value>Auflösung</value></data>
   <data name="RuleField.PrimaryLanguage" xml:space="preserve"><value>Hauptsprache</value></data>
+  <data name="RuleField.MainVideoAudioLanguage" xml:space="preserve"><value>Audiosprache des Hauptvideos</value></data>
   <data name="RuleField.IsMultiLanguage" xml:space="preserve"><value>Mehrsprachig</value></data>
   <data name="RuleField.ContentType" xml:space="preserve"><value>Inhaltstyp</value></data>
   <data name="RuleField.Platform" xml:space="preserve"><value>Plattform</value></data>

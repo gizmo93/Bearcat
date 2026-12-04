@@ -75,6 +75,9 @@ public static class RuleFieldCatalog
         CreateTextField("PrimaryLanguage", LanguageOperators, fieldValues =>
             fieldValues.PrimaryLanguage
         ),
+        CreateTextField("MainVideoAudioLanguage", LanguageOperators, fieldValues =>
+            fieldValues.MainVideoAudioLanguage
+        ),
         new RuleFieldDescriptor(
             Name: "IsMultiLanguage",
             ValueKind: RuleFieldValueKind.Boolean,

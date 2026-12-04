@@ -103,6 +103,7 @@ public class AutoForumPostingRepository(
             .Include(release => release.Classification)
             .Include(release => release.ReleaseGroup)
             .Include(release => release.Metadata)
+            .Include(release => release.MediaFiles)
             .ToListAsync(cancellationToken);
     }
 
@@ -118,6 +119,8 @@ public class AutoForumPostingRepository(
                 .ThenInclude(release => release.Classification)
             .Include(collection => collection.Releases)
                 .ThenInclude(release => release.Metadata)
+            .Include(collection => collection.Releases)
+                .ThenInclude(release => release.MediaFiles)
             .ToListAsync(cancellationToken);
     }
 
