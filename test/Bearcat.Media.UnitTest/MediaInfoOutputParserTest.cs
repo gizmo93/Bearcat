@@ -167,6 +167,139 @@ public class MediaInfoOutputParserTest
     }
 
     [Test]
+    public void Parse_X264TwoPassEncode_ReadsRateControlFromEncoderSettings()
+    {
+        // Arrange
+        const string json = """
+            {
+                "media": {
+                    "track": [
+                        { "@type": "General", "Format": "Matroska", "Duration": "6275.102" },
+                        {
+                            "@type": "Video",
+                            "Format": "AVC",
+                            "Width": "1920",
+                            "Height": "1040",
+                            "BitRate": "16450000",
+                            "Duration": "6275.102000000",
+                            "Encoded_Library_Settings": "cabac=1 / ref=4 / me=umh / rc_lookahead=60 / rc=2pass / mbtree=1 / bitrate=16450 / ratetol=1.0"
+                        },
+                        {
+                            "@type": "Text",
+                            "Format": "UTF-8",
+                            "CodecID": "S_TEXT/UTF8",
+                            "Title": "German Forced",
+                            "Language": "de",
+                            "Forced": "No"
+                        }
+                    ]
+                }
+            }
+            """;
+
+        // Act
+        var metadata = MediaInfoOutputParser.Parse(json);
+
+        // Assert
+        metadata.ShouldNotBeNull();
+        metadata.VideoStream.ShouldNotBeNull();
+        metadata.VideoStream.RateControl.ShouldBe("2pass");
+        metadata.VideoStream.BitrateKbps.ShouldBe(16450);
+        metadata.SubtitleStreams[0].CodecId.ShouldBe("S_TEXT/UTF8");
+    }
+
+    [Test]
+    public void Parse_X265ConstantBitrateEncode_ReadsUppercasedRateControl()
+    {
+        // Arrange
+        const string json = """
+            {
+                "media": {
+                    "track": [
+                        { "@type": "General", "Format": "Matroska" },
+                        {
+                            "@type": "Video",
+                            "Format": "HEVC",
+                            "BitRate": "8056000",
+                            "Encoded_Library_Settings": "cpuid=1111039 / frame-threads=4 / cbqpoffs=0 / crqpoffs=0 / rc=cbr / bitrate=8100 / qcomp=0.50"
+                        }
+                    ]
+                }
+            }
+            """;
+
+        // Act
+        var metadata = MediaInfoOutputParser.Parse(json);
+
+        // Assert
+        metadata.ShouldNotBeNull();
+        metadata.VideoStream.ShouldNotBeNull();
+        metadata.VideoStream.RateControl.ShouldBe("CBR");
+    }
+
+    [Test]
+    public void Parse_NoEncoderSettings_UsesBitRateModeAsRateControl()
+    {
+        // Arrange
+        const string json = """
+            {
+                "media": {
+                    "track": [
+                        { "@type": "General", "Format": "Matroska" },
+                        {
+                            "@type": "Video",
+                            "Format": "AVC",
+                            "BitRate_Mode": "CBR",
+                            "BitRate": "9219000",
+                            "BitRate_Nominal": "10000000"
+                        }
+                    ]
+                }
+            }
+            """;
+
+        // Act
+        var metadata = MediaInfoOutputParser.Parse(json);
+
+        // Assert
+        metadata.ShouldNotBeNull();
+        metadata.VideoStream.ShouldNotBeNull();
+        metadata.VideoStream.RateControl.ShouldBe("CBR");
+        metadata.VideoStream.BitrateKbps.ShouldBe(9219);
+    }
+
+    [Test]
+    public void Parse_FfmpegMuxedStreamWithoutBitrate_CalculatesBitrateFromStreamSizeAndDuration()
+    {
+        // Arrange
+        const string json = """
+            {
+                "media": {
+                    "track": [
+                        { "@type": "General", "Format": "Matroska", "Encoded_Application": "Lavf58.76.100" },
+                        {
+                            "@type": "Video",
+                            "Format": "AVC",
+                            "Duration": "5271.183000000",
+                            "StreamSize": "6818390016",
+                            "Encoded_Library": "AVC Coding"
+                        }
+                    ]
+                }
+            }
+            """;
+
+        // Act
+        var metadata = MediaInfoOutputParser.Parse(json);
+
+        // Assert
+        metadata.ShouldNotBeNull();
+        metadata.VideoStream.ShouldNotBeNull();
+        metadata.VideoStream.RateControl.ShouldBeNull();
+        metadata.VideoStream.BitrateKbps.ShouldBe(10348);
+    }
+
+    [Test]
     public void Parse_InvalidJson_ReturnsNull()
     {
         // Act / Assert

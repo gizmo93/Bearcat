@@ -23,7 +23,8 @@ public record ReleaseVideoStreamReadModel(
     int? Height,
     double? Fps,
     string? PixelFormat,
-    int? BitrateKbps
+    int? BitrateKbps,
+    string? RateControl
 );
 
 public record ReleaseAudioStreamReadModel(
@@ -42,6 +43,7 @@ public record ReleaseAudioStreamReadModel(
 public record ReleaseSubtitleStreamReadModel(
     int StreamIndex,
     string Codec,
+    string? CodecId,
     bool IsDefault,
     bool Forced,
     string? Language,

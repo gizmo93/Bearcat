@@ -142,6 +142,11 @@ public sealed record ForumPostTemplateCollectionReleaseModel
     [ForumPostTemplateVariable("Release name.")]
     public required string Name { get; init; }
 
+    [ForumPostTemplateVariable(
+        "Title of the movie, show or game. Taken from the media database metadata, then from the release info, then from the parsed release name. Titles equal to the release name are skipped."
+    )]
+    public required string Title { get; init; }
+
     [ForumPostTemplateVariable("Primary language name.")]
     public required string PrimaryLanguage { get; init; }
 

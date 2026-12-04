@@ -2143,7 +2143,8 @@ public class ReleaseReadRepository(
                     metadata.VideoStream.Height,
                     metadata.VideoStream.Fps,
                     metadata.VideoStream.PixelFormat,
-                    metadata.VideoStream.BitrateKbps
+                    metadata.VideoStream.BitrateKbps,
+                    metadata.VideoStream.RateControl
                 ),
             metadata
                 ?.AudioStreams.Select(stream => new ReleaseAudioStreamReadModel(
@@ -2164,6 +2165,7 @@ public class ReleaseReadRepository(
                 ?.SubtitleStreams.Select(stream => new ReleaseSubtitleStreamReadModel(
                     stream.Index,
                     stream.Codec,
+                    stream.CodecId,
                     stream.IsDefault,
                     stream.Forced,
                     stream.Language,

@@ -87,6 +87,7 @@ public static class MediaInfoOutputParser
             Fps: ParseDouble(GetString(track, "FrameRate")),
             PixelFormat: ComposePixelFormat(track),
             BitrateKbps: ParseBitrateKbps(track),
+            RateControl: ParseRateControl(track),
             TransferCharacteristics: GetString(track, "transfer_characteristics"),
             HdrFormat: GetString(track, "HDR_Format")
         );
@@ -114,6 +115,7 @@ public static class MediaInfoOutputParser
         return new MediaSubtitleStreamMetadata(
             Index: ParseInt(GetString(track, "StreamOrder")) ?? 0,
             Codec: GetString(track, "Format") ?? "unknown",
+            CodecId: GetString(track, "CodecID"),
             IsDefault: ParseYesNo(GetString(track, "Default")),
             Forced: ParseYesNo(GetString(track, "Forced")),
             Language: GetString(track, "Language"),
@@ -148,8 +150,38 @@ public static class MediaInfoOutputParser
 
     private static int? ParseBitrateKbps(JsonElement track)
     {
-        var bitrate = ParseInt(GetString(track, "BitRate"));
-        return bitrate is > 0 ? bitrate / 1000 : null;
+        var bitrate = ParseLong(GetString(track, "BitRate"))
+            ?? ParseLong(GetString(track, "BitRate_Nominal"));
+
+        if (bitrate is > 0)
+        {
+            return (int)(bitrate.Value / 1000);
+        }
+
+        var streamSizeBytes = ParseLong(GetString(track, "StreamSize"));
+        var durationSeconds = ParseDouble(GetString(track, "Duration"));
+
+        if (streamSizeBytes is not > 0 || durationSeconds is not > 0)
+        {
+            return null;
+        }
+
+        return (int)Math.Round(streamSizeBytes.Value * 8 / durationSeconds.Value / 1000);
+    }
+
+    private static string? ParseRateControl(JsonElement track)
+    {
+        var rateControl = GetString(track, "Encoded_Library_Settings")
+            ?.Split(" / ", StringSplitOptions.TrimEntries)
+            .FirstOrDefault(setting => setting.StartsWith("rc=", StringComparison.Ordinal))
+            ?["rc=".Length..];
+
+        if (string.IsNullOrWhiteSpace(rateControl))
+        {
+            return GetString(track, "BitRate_Mode");
+        }
+
+        return rateControl == "2pass" ? rateControl : rateControl.ToUpperInvariant();
     }
 
     private static TimeSpan? ParseDuration(string? value)

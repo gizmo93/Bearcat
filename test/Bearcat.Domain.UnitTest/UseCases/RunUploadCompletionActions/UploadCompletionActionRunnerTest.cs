@@ -1,5 +1,6 @@
 using Bearcat.Abstractions.ImageHoster;
 using Bearcat.Abstractions.LinkCrypter;
+using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Abstractions.Security;
 using Bearcat.Abstractions.UploadCompletionAction;
 using Bearcat.Abstractions.UploadCompletionAction.Dto;
@@ -361,7 +362,10 @@ public class UploadCompletionActionRunnerTest
             releaseForumPostRenderModelBuilder: new ReleaseForumPostRenderModelBuilder(
                 releaseReadRepository: CreateReleaseReadRepository(),
                 uploadRepository: uploadRepository.Object,
-                imageLinkRepository: imageLinkRepository.Object
+                imageLinkRepository: imageLinkRepository.Object,
+                mediaMetadataDatabaseFactory: Mock.Of<IMediaMetadataDatabaseFactory>(factory =>
+                    factory.GetByClassName() == new Dictionary<string, IMediaMetadataDatabase>()
+                )
             ),
             releaseCollectionForumPostRepository: Mock.Of<IReleaseCollectionForumPostRepository>(),
             imageLinkRepository: imageLinkRepository.Object,

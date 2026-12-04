@@ -15,6 +15,8 @@ public class ForumPostRenderService(
     IEnumerable<IForumPostRenderSource> renderSources
 ) : IForumPostContentRenderer
 {
+    private const string TextFunctionsName = "text";
+
     public IReadOnlyList<ForumPostTemplateVariableNode> GetVariables(ForumPostTemplateType type)
     {
         return GetSource(type)?.GetVariables() ?? [];
@@ -105,6 +107,14 @@ public class ForumPostRenderService(
         );
     }
 
+    private static ScriptObject CreateTextFunctionGlobals()
+    {
+        var textFunctions = new ScriptObject();
+        textFunctions.Import(typeof(ForumPostTemplateTextFunctions));
+
+        return new ScriptObject { [TextFunctionsName] = textFunctions };
+    }
+
     private IForumPostRenderSource? GetSource(ForumPostTemplateType type)
     {
         return renderSources.FirstOrDefault(source => source.Type == type);
@@ -140,6 +150,8 @@ public class ForumPostRenderService(
             EnableRelaxedIndexerAccess = true,
             MemberFilter = ForumPostTemplateVariableCatalog.ShouldExposeMember,
         };
+
+        context.PushGlobal(CreateTextFunctionGlobals());
 
         foreach (var globals in globalsInPushOrder)
         {

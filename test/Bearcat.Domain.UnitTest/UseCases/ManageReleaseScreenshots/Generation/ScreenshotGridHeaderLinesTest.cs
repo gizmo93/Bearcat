@@ -78,6 +78,7 @@ public class ScreenshotGridHeaderLinesTest
             Fps: 23.976,
             PixelFormat: null,
             BitrateKbps: null,
+            RateControl: null,
             TransferCharacteristics: transferCharacteristics,
             HdrFormat: hdrFormat
         );
