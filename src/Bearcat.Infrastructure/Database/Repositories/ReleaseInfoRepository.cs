@@ -139,6 +139,11 @@ public class ReleaseInfoRepository(
         dbWrite.Remove(metadata);
     }
 
+    public void Remove(ReleaseNfo releaseNfo)
+    {
+        dbWrite.Remove(releaseNfo);
+    }
+
     public void Remove(ImageUpload imageUpload)
     {
         dbWrite.Remove(imageUpload);

@@ -184,6 +184,9 @@
   <data name="GenerateNfo" xml:space="preserve"><value>Generate NFO</value></data>
   <data name="RegenerateNfo" xml:space="preserve"><value>Regenerate NFO</value></data>
   <data name="Generated" xml:space="preserve"><value>Generated</value></data>
+  <data name="DeleteGeneratedNfo" xml:space="preserve"><value>Delete generated NFO</value></data>
+  <data name="DeleteGeneratedNfoConfirmation" xml:space="preserve"><value>Delete the generated NFO of {0}? A saved NFO file in the release folder stays.</value></data>
+  <data name="GeneratedNfoDeleted" xml:space="preserve"><value>Generated NFO deleted</value></data>
   <data name="NfoGenerated" xml:space="preserve"><value>NFO generated</value></data>
   <data name="NfoGenerationFailed" xml:space="preserve"><value>NFO could not be generated: {0}</value></data>
   <data name="NfoGenerationNeedsMainVideo" xml:space="preserve"><value>Generating needs a main video with media data. Extract media data first.</value></data>

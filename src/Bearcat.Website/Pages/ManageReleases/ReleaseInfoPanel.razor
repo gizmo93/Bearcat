@@ -103,6 +103,13 @@
                                                   Disabled="isGeneratingNfo"
                                                   DisabledReason="@NfoGenerationDisabledReason"
                                                   OnGenerate="GenerateNfoAsync" />
+                            <BbDropdownMenuSeparator />
+                            <BbDropdownMenuItem Class="text-destructive focus:text-destructive" OnClick="DeleteGeneratedNfoAsync">
+                                <Icon>
+                                    <LucideIcon Name="trash-2" class="h-4 w-4" />
+                                </Icon>
+                                <ChildContent>@L["DeleteGeneratedNfo"]</ChildContent>
+                            </BbDropdownMenuItem>
                         }
                     }
                 </BbDropdownMenuContent>

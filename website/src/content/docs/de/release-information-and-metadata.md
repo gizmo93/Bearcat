@@ -117,6 +117,8 @@ verwendet Bearcat das eingebaute Layout. Bei mehreren wählst du eine im Menü *
   **Auflösen > Jetzt auflösen**, um nach einem offiziellen NFO zu suchen. Ein offizielles NFO aus jeder Suche
   ersetzt das generierte.
 - **NFO > NFO neu generieren** erzeugt es erneut, etwa nach einer Änderung der Vorlage.
+- **NFO > Generiertes NFO löschen** entfernt es. Eine gespeicherte NFO-Datei im Releaseordner bleibt
+  erhalten und wird bei der nächsten Auflösung als offizielles NFO gelesen.
 - Bearbeitest du ein generiertes NFO, wird es zu einem manuellen NFO.
 
 ## Falsche Zuordnung korrigieren

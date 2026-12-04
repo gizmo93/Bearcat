@@ -114,6 +114,8 @@ Bearcat uses the built-in layout. With several, choose one in the **NFO** menu.
 - The background task doesn't search again just because the NFO is generated. Click **Resolve > Resolve now**
   to look for an official NFO. An official NFO found by any search replaces the generated one.
 - **NFO > Regenerate NFO** renders it again, for example after changing the template.
+- **NFO > Delete generated NFO** removes it. A saved NFO file in the release folder stays and is
+  read as an official NFO by the next resolution.
 - Editing a generated NFO makes it a manual NFO.
 
 ## Correct a wrong match

@@ -340,6 +340,32 @@ public partial class ReleaseInfoPanel(
         }
     }
 
+    private async Task DeleteGeneratedNfoAsync()
+    {
+        var result = await dialogService.ConfirmAsync(
+            L["DeleteGeneratedNfo"],
+            L["DeleteGeneratedNfoConfirmation", ReleaseName],
+            new ConfirmDialogOptions
+            {
+                ConfirmText = L["Delete"],
+                CancelText = L["Cancel"],
+                Destructive = true,
+            }
+        );
+
+        if (!result.Confirmed)
+        {
+            return;
+        }
+
+        await operationRunner.RunAsync(
+            (ReleaseInfoService service) => service.DeleteGeneratedNfoAsync(ReleaseId)
+        );
+
+        toastService.Success(L["GeneratedNfoDeleted"]);
+        await LoadReleaseInfoAsync();
+    }
+
     private async Task DeleteReleaseInfoAsync()
     {
         var result = await dialogService.ConfirmAsync(

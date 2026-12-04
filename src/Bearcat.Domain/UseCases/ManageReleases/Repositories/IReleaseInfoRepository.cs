@@ -33,6 +33,8 @@ public interface IReleaseInfoRepository
 
     void Remove(ReleaseMetadata metadata);
 
+    void Remove(ReleaseNfo releaseNfo);
+
     void Remove(ImageUpload imageUpload);
 
     void DetachPendingReleaseInfo(Release release);

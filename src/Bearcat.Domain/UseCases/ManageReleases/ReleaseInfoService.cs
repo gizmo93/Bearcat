@@ -157,6 +157,24 @@ public class ReleaseInfoService(
         return template.TemplateBody;
     }
 
+    public async Task DeleteGeneratedNfoAsync(
+        int releaseId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var release = await repository.GetReleaseWithInfoAsync(releaseId, cancellationToken);
+
+        if (release.ReleaseNfo is not { IsGenerated: true })
+        {
+            throw new InvalidOperationException(
+                $"Release {release.Name} has no generated NFO to delete"
+            );
+        }
+
+        repository.Remove(release.ReleaseNfo);
+        await repository.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task UpdateNfoAsync(
         int releaseId,
         string? fileName,
