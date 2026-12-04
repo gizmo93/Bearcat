@@ -1,6 +1,8 @@
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
+using Bearcat.Domain.UseCases.ManageReleases.NfoGeneration;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
@@ -10,6 +12,7 @@ namespace Bearcat.Domain.UseCases.ManageReleases;
 public class ReleaseInfoService(
     IReleaseInfoRepository repository,
     ReleaseClassificationService classificationService,
+    ForumPostRenderService forumPostRenderService,
     ILogger<ReleaseInfoService> logger
 )
 {
@@ -82,6 +85,45 @@ public class ReleaseInfoService(
         await repository.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task GenerateNfoAsync(int releaseId, CancellationToken cancellationToken = default)
+    {
+        var renderResult = await forumPostRenderService.RenderTemplateBodyAsync(
+            type: ForumPostTemplateType.Release,
+            entityId: releaseId,
+            templateBody: DefaultNfoTemplate.Body,
+            distributionSiteRegistrationId: null,
+            cancellationToken: cancellationToken
+        );
+
+        if (renderResult.Errors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Rendering the NFO template failed: {string.Join("; ", renderResult.Errors)}"
+            );
+        }
+
+        var release = await repository.GetReleaseWithInfoAsync(releaseId, cancellationToken);
+        var fileName = ReleaseNfoService.GetSafeNfoFileName(release.Name, release.Name);
+
+        if (release.ReleaseNfo is null)
+        {
+            release.ReleaseNfo = new ReleaseNfo
+            {
+                FileName = fileName,
+                Content = renderResult.Content,
+                IsGenerated = true,
+            };
+        }
+        else
+        {
+            release.ReleaseNfo.FileName = fileName;
+            release.ReleaseNfo.Content = renderResult.Content;
+            release.ReleaseNfo.IsGenerated = true;
+        }
+
+        await repository.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task UpdateNfoAsync(
         int releaseId,
         string? fileName,
@@ -104,6 +146,7 @@ public class ReleaseInfoService(
         {
             release.ReleaseNfo.FileName = safeFileName;
             release.ReleaseNfo.Content = content;
+            release.ReleaseNfo.IsGenerated = false;
         }
 
         ReleaseExternalIdentifierService.SyncImdbIds(

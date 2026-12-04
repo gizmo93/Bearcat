@@ -1468,7 +1468,8 @@ public class ReleaseReadRepository(
                 Nfo = new ReleaseNfoReadModel(
                     release.ReleaseNfo!.Id,
                     release.ReleaseNfo.FileName,
-                    release.ReleaseNfo.Content
+                    release.ReleaseNfo.Content,
+                    release.ReleaseNfo.IsGenerated
                 ),
             })
             .ToDictionaryAsync(

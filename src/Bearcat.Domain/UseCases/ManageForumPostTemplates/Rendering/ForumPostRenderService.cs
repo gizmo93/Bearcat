@@ -44,13 +44,30 @@ public class ForumPostRenderService(
             );
         }
 
-        var source = GetSource(template.Type);
+        return await RenderTemplateBodyAsync(
+            type: template.Type,
+            entityId: entityId,
+            templateBody: template.TemplateBody,
+            distributionSiteRegistrationId: distributionSiteRegistrationId,
+            cancellationToken: cancellationToken
+        );
+    }
+
+    public async Task<ForumPostTemplateRenderResult> RenderTemplateBodyAsync(
+        ForumPostTemplateType type,
+        int entityId,
+        string templateBody,
+        int? distributionSiteRegistrationId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var source = GetSource(type);
 
         if (source is null)
         {
             return new ForumPostTemplateRenderResult(
                 Content: string.Empty,
-                Errors: [$"No render source available for template type {template.Type}."],
+                Errors: [$"No render source available for template type {type}."],
                 BlockedReasons: [],
                 CoverImageUrl: null
             );
@@ -63,7 +80,7 @@ public class ForumPostRenderService(
         );
 
         var result = await RenderTemplateBodyAsync(
-            templateBody: template.TemplateBody,
+            templateBody: templateBody,
             globalsInPushOrder: [renderGlobals?.Globals ?? new ScriptObject()]
         );
 

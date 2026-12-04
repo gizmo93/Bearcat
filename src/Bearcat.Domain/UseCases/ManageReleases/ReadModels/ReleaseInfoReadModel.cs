@@ -23,7 +23,12 @@ public record ReleaseMetadataReadModel(
     string? MetadataDatabaseUrl
 );
 
-public record ReleaseNfoReadModel(int ReleaseNfoId, string FileName, string Content);
+public record ReleaseNfoReadModel(
+    int ReleaseNfoId,
+    string FileName,
+    string Content,
+    bool IsGenerated
+);
 
 public record ReleaseExternalInfoReadModel(
     int ReleaseExternalInfoId,

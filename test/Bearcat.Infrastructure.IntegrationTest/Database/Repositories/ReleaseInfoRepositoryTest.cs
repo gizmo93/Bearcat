@@ -92,10 +92,44 @@ public class ReleaseInfoRepositoryTest(DatabaseProvider databaseProvider)
         result.ShouldHaveSingleItem().Id.ShouldBe(uncheckedRelease.Id);
     }
 
+    [Test]
+    public async Task GetReleasesWithoutInfoAsync_ResolvedReleaseWithGeneratedNfo_IsExcluded()
+    {
+        // Arrange
+        await AddReleaseAsync(
+            "Generated",
+            LocalNow.AddDays(-3),
+            nfo: new ReleaseNfo
+            {
+                FileName = "generated.nfo",
+                Content = "generated",
+                IsGenerated = true,
+            }
+        );
+        await AddReleaseAsync(
+            "Official",
+            LocalNow.AddDays(-2),
+            nfo: new ReleaseNfo { FileName = "official.nfo", Content = "official" }
+        );
+
+        // Act
+        var result = await repository.GetReleasesWithoutInfoAsync(
+            count: 100,
+            lastCheckedThreshold: LocalNow.AddDays(-1),
+            afterCreatedAt: null,
+            afterReleaseId: 0,
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        result.ShouldBeEmpty();
+    }
+
     private async Task<Release> AddReleaseAsync(
         string name,
         DateTime createdAt,
-        DateTime? checkedAt = null
+        DateTime? checkedAt = null,
+        ReleaseNfo? nfo = null
     )
     {
         var release = new Release
@@ -112,6 +146,17 @@ public class ReleaseInfoRepositoryTest(DatabaseProvider databaseProvider)
                 NumberOfHoursUntilReupload = 24,
             },
         };
+
+        if (nfo is not null)
+        {
+            release.ReleaseNfo = nfo;
+            release.ReleaseInfo = ReleaseInfo.CreatePlaceholder(ReleaseInfo.ManualSource, name);
+            release.Metadata = new ReleaseMetadata
+            {
+                MetadataDatabaseClassName = ReleaseMetadata.ManualSource,
+                Title = name,
+            };
+        }
 
         DbContext.Releases.Add(release);
         await DbContext.SaveChangesAsync();

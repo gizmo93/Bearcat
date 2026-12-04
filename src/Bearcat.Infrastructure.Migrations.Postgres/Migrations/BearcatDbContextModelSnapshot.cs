@@ -2231,6 +2231,9 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("IsGenerated")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("ReleaseId")
                         .HasColumnType("integer");
 

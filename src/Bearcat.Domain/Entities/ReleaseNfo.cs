@@ -11,4 +11,6 @@ public class ReleaseNfo
     public string FileName { get; set; } = null!;
 
     public string Content { get; set; } = null!;
+
+    public bool IsGenerated { get; set; }
 }

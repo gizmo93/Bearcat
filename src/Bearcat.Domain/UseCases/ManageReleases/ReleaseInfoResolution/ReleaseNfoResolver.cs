@@ -18,25 +18,31 @@ public class ReleaseNfoResolver(
         CancellationToken cancellationToken
     )
     {
-        if (release.ReleaseNfo is not null)
+        if (release.ReleaseNfo is { IsGenerated: false })
         {
             return false;
         }
 
         var localNfo = await ReleaseNfoService.GetLocalNfoAsync(release.ReleaseFolderPath);
 
-        if (localNfo is not null)
+        if (localNfo is not null && !IsGeneratedNfoContent(release, localNfo.Content))
         {
             AttachNfo(release, localNfo.FileName, localNfo.Content);
             return true;
         }
 
-        return await TryResolveNfoAsync(release, registrations, cancellationToken);
+        return await TryResolveNfoAsync(
+            release: release,
+            registrations: registrations,
+            overwriteLocalNfoFile: localNfo is not null,
+            cancellationToken: cancellationToken
+        );
     }
 
     private async Task<bool> TryResolveNfoAsync(
         Release release,
         IReadOnlyList<ActiveNfoDatabaseRegistrationReadModel> registrations,
+        bool overwriteLocalNfoFile,
         CancellationToken cancellationToken
     )
     {
@@ -73,6 +79,7 @@ public class ReleaseNfoResolver(
                     release: release,
                     fileName: nfo.FileName,
                     content: nfo.Content,
+                    overwrite: overwriteLocalNfoFile,
                     cancellationToken: cancellationToken
                 );
 
@@ -116,9 +123,30 @@ public class ReleaseNfoResolver(
             .ToList();
     }
 
+    private static bool IsGeneratedNfoContent(Release release, string content)
+    {
+        return release.ReleaseNfo is { IsGenerated: true }
+            && NormalizeNfoContent(release.ReleaseNfo.Content) == NormalizeNfoContent(content);
+    }
+
+    private static string NormalizeNfoContent(string content)
+    {
+        return content.ReplaceLineEndings("\n").Trim();
+    }
+
     private static void AttachNfo(Release release, string fileName, string content)
     {
-        release.ReleaseNfo = new DomainReleaseNfo { FileName = fileName, Content = content };
+        if (release.ReleaseNfo is null)
+        {
+            release.ReleaseNfo = new DomainReleaseNfo { FileName = fileName, Content = content };
+        }
+        else
+        {
+            release.ReleaseNfo.FileName = fileName;
+            release.ReleaseNfo.Content = content;
+            release.ReleaseNfo.IsGenerated = false;
+        }
+
         ReleaseExternalIdentifierService.SyncImdbIds(
             release: release,
             source: ExternalIdentifierSource.Nfo,
@@ -135,6 +163,7 @@ public class ReleaseNfoResolver(
         Release release,
         string fileName,
         string content,
+        bool overwrite,
         CancellationToken cancellationToken
     )
     {
@@ -145,6 +174,7 @@ public class ReleaseNfoResolver(
                 fileName: fileName,
                 releaseName: release.Name,
                 content: content,
+                overwrite: overwrite,
                 cancellationToken: cancellationToken
             );
 

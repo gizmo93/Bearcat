@@ -1,10 +1,16 @@
+using Bearcat.Abstractions.Archiver;
+using Bearcat.Abstractions.Hoster;
 using Bearcat.Abstractions.ImageHoster.Results;
+using Bearcat.Abstractions.LinkCrypter;
 using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Abstractions.NfoDatabase;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared.MediaMetadataResolution;
+using Bearcat.Domain.UseCases.ManageDistributionSites.Repositories;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
+using Bearcat.Domain.UseCases.ManageReleases.ForumPostRendering;
 using Bearcat.Domain.UseCases.ManageReleases.ReleaseInfoResolution;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Infrastructure.Database;
@@ -16,6 +22,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
+using DomainReleaseNfo = Bearcat.Domain.Entities.ReleaseNfo;
 using NfoReleaseInfo = Bearcat.Abstractions.NfoDatabase.ReleaseInfo;
 using ReleaseNfo = Bearcat.Abstractions.NfoDatabase.ReleaseNfo;
 using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
@@ -29,6 +36,75 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
     private const string NfoProviderDatabaseClassName = "NfoProviderDatabase";
     private const string OtherWorkerNfoDatabaseClassName = "OtherWorkerNfoDatabase";
     private const string SerializedConfig = "{\"apiKey\":\"secret\"}";
+    private const string TmdbMediaDatabaseClassName = "TmdbMediaDatabase";
+
+    private const string DieFliegeMediaInfoJson = """
+        {
+            "media": {
+                "track": [
+                    { "@type": "General", "Format": "Matroska", "Duration": "6275.102" },
+                    {
+                        "@type": "Video",
+                        "StreamOrder": "0",
+                        "Format": "AVC",
+                        "Width": "1920",
+                        "Height": "1040",
+                        "BitRate": "16450000",
+                        "Duration": "6275.102000000",
+                        "Language": "en",
+                        "Default": "Yes",
+                        "Encoded_Library_Settings": "cabac=1 / ref=4 / me=umh / rc_lookahead=60 / rc=2pass / mbtree=1 / bitrate=16450 / ratetol=1.0"
+                    },
+                    {
+                        "@type": "Audio",
+                        "StreamOrder": "1",
+                        "Format": "AC-3",
+                        "Format_Commercial_IfAny": "Dolby Digital",
+                        "Title": "German [ DVD Audio ]",
+                        "Language": "de",
+                        "Channels": "6",
+                        "BitRate": "384000",
+                        "Default": "Yes"
+                    },
+                    {
+                        "@type": "Audio",
+                        "StreamOrder": "2",
+                        "Format": "AC-3",
+                        "Format_Commercial_IfAny": "Dolby Digital",
+                        "Language": "en",
+                        "Channels": "6",
+                        "BitRate": "640000",
+                        "Default": "Yes"
+                    },
+                    {
+                        "@type": "Text",
+                        "StreamOrder": "3",
+                        "Format": "UTF-8",
+                        "CodecID": "S_TEXT/UTF8",
+                        "Title": "German Forced",
+                        "Language": "de",
+                        "Forced": "No"
+                    },
+                    {
+                        "@type": "Text",
+                        "StreamOrder": "4",
+                        "Format": "UTF-8",
+                        "CodecID": "S_TEXT/UTF8",
+                        "Language": "de",
+                        "Forced": "No"
+                    },
+                    {
+                        "@type": "Text",
+                        "StreamOrder": "5",
+                        "Format": "UTF-8",
+                        "CodecID": "S_TEXT/UTF8",
+                        "Language": "en",
+                        "Forced": "No"
+                    }
+                ]
+            }
+        }
+        """;
 
     private Mock<INfoDatabaseFactory> nfoDatabaseFactoryMock = null!;
     private Dictionary<string, INfoDatabase> nfoDatabasesByClassName = null!;
@@ -598,9 +674,16 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
-    public async Task UpdateNfoAsync_ManualNfo_PersistsNfoAndImdbWithoutReleaseInfoPlaceholder()
+    public async Task UpdateNfoAsync_ManualNfoReplacesGeneratedNfo_PersistsNfoAndImdbAndClearsGeneratedFlag()
     {
         var release = await AddReleaseAsync("Manual.Nfo.Release.2026-GRP");
+        release.ReleaseNfo = new DomainReleaseNfo
+        {
+            FileName = "generated.nfo",
+            Content = "generated nfo content",
+            IsGenerated = true,
+        };
+        await DbContext.SaveChangesAsync();
         var infoService = CreateReleaseInfoService();
 
         await infoService.UpdateNfoAsync(
@@ -619,7 +702,153 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
 
         persistedRelease.ReleaseInfo.ShouldBeNull();
         persistedRelease.ReleaseNfo!.FileName.ShouldBe("manual.nfo");
+        persistedRelease.ReleaseNfo.IsGenerated.ShouldBeFalse();
         persistedRelease.ExternalIdentifiers.ShouldHaveSingleItem().Value.ShouldBe("tt7654321");
+    }
+
+    [Test]
+    public async Task GenerateNfoAsync_ReleaseWithMediaInfo_StoresRenderedDefaultTemplateAsGeneratedNfo()
+    {
+        // Arrange
+        var release = await AddReleaseAsync(
+            "Die.Fliege.II.Die.Geburt.einer.neuen.Generation.1989.German.AC3D.DL.1080p.BluRay.x264-toto"
+        );
+        release.Metadata = new ReleaseMetadata
+        {
+            MetadataDatabaseClassName = TmdbMediaDatabaseClassName,
+            Title = "Die Fliege II: Die Geburt einer neuen Generation",
+        };
+        release.ExternalIdentifiers.Add(
+            new ReleaseExternalIdentifier
+            {
+                Type = ExternalIdentifierType.Imdb,
+                Value = "tt0097368",
+                Source = ExternalIdentifierSource.Tmdb,
+            }
+        );
+        release.MediaFiles.Add(
+            new ReleaseMediaFile
+            {
+                RelativePath = "Die.Fliege.II.mkv",
+                SizeBytes = 13_700_000_000,
+                MediaInfoJson = DieFliegeMediaInfoJson,
+                MediaInfoText = "media info",
+            }
+        );
+        await DbContext.SaveChangesAsync();
+        var infoService = CreateReleaseInfoService();
+
+        // Act
+        await infoService.GenerateNfoAsync(release.Id, CancellationToken.None);
+
+        // Assert
+        DbContext.ChangeTracker.Clear();
+        var persistedRelease = await DbContext
+            .Releases.Include(item => item.ReleaseNfo)
+            .Include(item => item.ExternalIdentifiers)
+            .SingleAsync();
+
+        persistedRelease.ReleaseNfo!.IsGenerated.ShouldBeTrue();
+        persistedRelease.ReleaseNfo.FileName.ShouldBe(
+            "Die.Fliege.II.Die.Geburt.einer.neuen.Generation.1989.German.AC3D.DL.1080p.BluRay.x264-toto.nfo"
+        );
+        persistedRelease.ReleaseNfo.Content.ShouldBe(
+            """
+            Title............: Die Fliege II: Die Geburt einer neuen Generation
+            IMDb.............: https://www.imdb.com/title/tt0097368
+
+            Format...........: AVC @ MKV
+            Video............: 1920x1040 (2pass) @ 16.5 Mb/s
+            Audio............: German AC3 5.1 @ 384 kb/s
+            Audio2...........: English AC3 5.1 @ 640 kb/s
+            Subtitles........: German Forced / Full, English Full (SRT)
+            Runtime..........: 01:44:35
+            """
+        );
+        persistedRelease
+            .ExternalIdentifiers.ShouldHaveSingleItem()
+            .Source.ShouldBe(ExternalIdentifierSource.Tmdb);
+    }
+
+    [Test]
+    public async Task ResolveAsync_LocalNfoEqualsGeneratedNfo_ReplacesGeneratedNfoWithProviderNfo()
+    {
+        // Arrange
+        const string xrelDatabaseClassName = "XrelNfoDatabase";
+        const string releaseName = "Bearcat.Generated.Nfo.2026-GRP";
+        var releaseFolderPath = CreateTempReleaseFolder();
+        await File.WriteAllTextAsync(
+            Path.Combine(releaseFolderPath, $"{releaseName}.nfo"),
+            "generated\r\nnfo content\r\n"
+        );
+        var release = await AddReleaseAsync(releaseName, releaseFolderPath);
+        release.ReleaseNfo = new DomainReleaseNfo
+        {
+            FileName = $"{releaseName}.nfo",
+            Content = "generated\nnfo content",
+            IsGenerated = true,
+        };
+        await DbContext.SaveChangesAsync();
+        var generatedNfoId = release.ReleaseNfo.Id;
+        await AddNfoDatabaseRegistrationAsync(xrelDatabaseClassName, isActive: true);
+        await AddNfoDatabaseRegistrationAsync(NfoProviderDatabaseClassName, isActive: true);
+
+        SetupNfoDatabase(xrelDatabaseClassName, releaseName, CreateReleaseInfo(releaseName));
+        SetupNfoProvider(
+            NfoProviderDatabaseClassName,
+            releaseName,
+            new ReleaseNfo("remote.nfo", "remote nfo content")
+        );
+
+        // Act
+        await service.ResolveAsync(release.Id, CancellationToken.None);
+
+        // Assert
+        DbContext.ChangeTracker.Clear();
+        var persistedNfo = await DbContext.ReleaseNfos.SingleAsync();
+
+        persistedNfo.Id.ShouldBe(generatedNfoId);
+        persistedNfo.FileName.ShouldBe("remote.nfo");
+        persistedNfo.Content.ShouldBe("remote nfo content");
+        persistedNfo.IsGenerated.ShouldBeFalse();
+
+        var nfoFilePath = Directory.GetFiles(releaseFolderPath, "*.nfo").ShouldHaveSingleItem();
+        Path.GetFileName(nfoFilePath).ShouldBe("remote.nfo");
+        (await File.ReadAllTextAsync(nfoFilePath)).ShouldBe("remote nfo content");
+    }
+
+    [Test]
+    public async Task ResolveAsync_LocalNfoDiffersFromGeneratedNfo_ReplacesGeneratedNfoWithLocalNfo()
+    {
+        // Arrange
+        const string releaseName = "Bearcat.Generated.Local.2026-GRP";
+        var releaseFolderPath = CreateTempReleaseFolder();
+        await File.WriteAllTextAsync(
+            Path.Combine(releaseFolderPath, "official.nfo"),
+            "official nfo content"
+        );
+        var release = await AddReleaseAsync(releaseName, releaseFolderPath);
+        release.ReleaseNfo = new DomainReleaseNfo
+        {
+            FileName = $"{releaseName}.nfo",
+            Content = "generated nfo content",
+            IsGenerated = true,
+        };
+        await DbContext.SaveChangesAsync();
+        await AddNfoDatabaseRegistrationAsync(WorkingDatabaseClassName, isActive: true);
+
+        SetupNfoDatabase(WorkingDatabaseClassName, releaseName, CreateReleaseInfo(releaseName));
+
+        // Act
+        await service.ResolveAsync(release.Id, CancellationToken.None);
+
+        // Assert
+        DbContext.ChangeTracker.Clear();
+        var persistedNfo = await DbContext.ReleaseNfos.SingleAsync();
+
+        persistedNfo.FileName.ShouldBe("official.nfo");
+        persistedNfo.Content.ShouldBe("official nfo content");
+        persistedNfo.IsGenerated.ShouldBeFalse();
     }
 
     [Test]
@@ -1566,7 +1795,39 @@ public class ReleaseInfoResolutionServiceTest(DatabaseProvider databaseProvider)
                 CreateTimeProvider(),
                 new Mock<ILogger<ReleaseClassificationService>>().Object
             ),
+            CreateForumPostRenderService(),
             new Mock<ILogger<ReleaseInfoService>>().Object
+        );
+    }
+
+    private ForumPostRenderService CreateForumPostRenderService()
+    {
+        var releaseReadRepository = new ReleaseReadRepository(
+            ReadDbContext,
+            Mock.Of<IArchiverFactory>(factory => factory.GetArchivers() == new List<ArchiverDto>()),
+            Mock.Of<ILinkCrypterFactory>(),
+            Mock.Of<IHosterFactory>()
+        );
+        var mediaMetadataDatabasesByClassName = new Dictionary<string, IMediaMetadataDatabase>
+        {
+            [TmdbMediaDatabaseClassName] = Mock.Of<IMediaMetadataDatabase>(),
+        };
+        var renderModelBuilder = new ReleaseForumPostRenderModelBuilder(
+            releaseReadRepository: releaseReadRepository,
+            uploadRepository: releaseReadRepository,
+            imageLinkRepository: releaseReadRepository,
+            mediaMetadataDatabaseFactory: Mock.Of<IMediaMetadataDatabaseFactory>(factory =>
+                factory.GetByClassName() == mediaMetadataDatabasesByClassName
+            )
+        );
+        var renderSource = new ReleaseForumPostRenderSource(
+            renderModelBuilder,
+            Mock.Of<IDistributionSiteRegistrationReadRepository>()
+        );
+
+        return new ForumPostRenderService(
+            new ForumPostTemplateRepository(DbContext, DbContext),
+            [renderSource]
         );
     }
 
