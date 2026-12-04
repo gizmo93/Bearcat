@@ -39,7 +39,7 @@
 
             @if (Node.Operator.IsMultiValue())
             {
-                @if (Descriptor.ValueKind is RuleFieldValueKind.Enumeration)
+                @if (Descriptor.ValueKind is RuleFieldValueKind.Enumeration or RuleFieldValueKind.Language)
                 {
                     <BbMultiSelect TValue="string"
                                    Values="Node.Values"
@@ -90,7 +90,7 @@
                     </div>
                 }
             }
-            else if (Descriptor.ValueKind is RuleFieldValueKind.Enumeration)
+            else if (Descriptor.ValueKind is RuleFieldValueKind.Enumeration or RuleFieldValueKind.Language)
             {
                 <BbCombobox TValue="string"
                             Value="Node.Value"
@@ -162,10 +162,28 @@
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> OptionValues =>
-        Descriptor.Options.Select(option => new SelectOption<string>(option, option)).ToList();
+        Descriptor.ValueKind is RuleFieldValueKind.Language
+            ? BuildLanguageOptions()
+            : Descriptor.Options.Select(option => new SelectOption<string>(option, option)).ToList();
 
     private IReadOnlyList<SelectOption<string>> BooleanOptions =>
         [new("true", L["Yes"]), new("false", L["No"])];
+
+    private IReadOnlyList<SelectOption<string>> BuildLanguageOptions()
+    {
+        var languageOptions = LanguageSelectOptions.CreateWithEnglishNameValues();
+
+        var storedValuesWithoutOption = Node
+            .Values.Append(Node.Value)
+            .Where(value =>
+                !string.IsNullOrWhiteSpace(value)
+                && languageOptions.All(option => option.Value != value)
+            )
+            .Distinct()
+            .Select(value => new SelectOption<string>(value, value));
+
+        return languageOptions.Concat(storedValuesWithoutOption).ToList();
+    }
 
     private void ChangeField(string? field)
     {

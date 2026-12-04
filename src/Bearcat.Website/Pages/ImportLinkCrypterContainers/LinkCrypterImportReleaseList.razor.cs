@@ -6,8 +6,8 @@ using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.ReadModels;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Formatting;
-using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared;
 using Bearcat.Website.Shared.BulkActions;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
@@ -78,8 +78,8 @@ public partial class LinkCrypterImportReleaseList(
         ];
 
     private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
-        PrimaryLanguageSelectOptions
-            .Create(L["NotSet"])
+        LanguageSelectOptions
+            .CreateWithIsoCodeValues(L["NotSet"])
             .Select(option =>
                 BulkActionMenuEntry.CreateAction(
                     option.Text,

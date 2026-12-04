@@ -6,7 +6,6 @@ using Bearcat.Domain.UseCases.ManageReleases.Exceptions;
 using Bearcat.Domain.UseCases.ManageReleases.ReleaseNameParsing;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.Repositories;
-using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
@@ -48,7 +47,7 @@ public partial class CreateReleaseFromTemplateDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     private string SubmitButtonText
     {

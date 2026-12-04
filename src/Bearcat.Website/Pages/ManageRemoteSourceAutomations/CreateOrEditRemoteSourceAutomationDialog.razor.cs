@@ -5,7 +5,6 @@ using Bearcat.Domain.UseCases.ManageRemoteSourceAutomations;
 using Bearcat.Domain.UseCases.ManageRemoteSources.ReadModels;
 using Bearcat.Domain.UseCases.ManageRemoteSources.Repositories;
 using Bearcat.Domain.ValueObjects;
-using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
@@ -47,7 +46,7 @@ public partial class CreateOrEditRemoteSourceAutomationDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     protected override async Task OnInitializedAsync()
     {

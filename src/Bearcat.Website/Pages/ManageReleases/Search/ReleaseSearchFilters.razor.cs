@@ -5,6 +5,7 @@ using Bearcat.Domain.UseCases.ManageReleaseGroups.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Localization;
+using Bearcat.Website.Shared;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 
@@ -47,7 +48,7 @@ public partial class ReleaseSearchFilters : ComponentBase
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> PrimaryLanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["NotSet"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["NotSet"]);
 
     private IReadOnlyList<SelectOption<int?>> ReleaseGroupOptions =>
         ReleaseGroups

@@ -62,7 +62,7 @@ public partial class CreateOrEditReleaseDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     private string GetReleaseGroupDisplayText(int releaseGroupId)
     {

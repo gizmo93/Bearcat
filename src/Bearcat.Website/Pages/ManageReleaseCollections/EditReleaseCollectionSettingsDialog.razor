@@ -1,5 +1,4 @@
 @using Bearcat.Domain.UseCases.ManageReleaseCollections
-@using Bearcat.Website.Pages.ManageReleases
 @using Bearcat.Website.ScopedOperations
 @inject IScopedOperationRunner OperationRunner
 
@@ -51,7 +50,7 @@
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     protected override void OnInitialized()
     {
