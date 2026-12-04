@@ -5,7 +5,6 @@ using Bearcat.Domain.UseCases.ManageLinkCrypters.ReadModels;
 using Bearcat.Domain.UseCases.ManageLinkCrypters.Repositories;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.Repositories;
-using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
@@ -52,7 +51,7 @@ public partial class NewLinkCrypterImportDialog(
         new[] { new SelectOption<int?>(null, L["None"]) }.Concat(ReleaseTemplateOptions).ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        PrimaryLanguageSelectOptions.Create(L["Unknown"]);
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     protected override async Task OnInitializedAsync()
     {

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseTemplates.Repositories;
@@ -47,18 +46,7 @@ public partial class CreateOrEditRemoteSourceAutomationDialog(
             .ToList();
 
     private IReadOnlyList<SelectOption<string>> LanguageOptions =>
-        [
-            new(string.Empty, L["Unknown"]),
-            .. CultureInfo
-                .GetCultures(CultureTypes.NeutralCultures)
-                .Where(culture => culture.TwoLetterISOLanguageName.Length == 2)
-                .DistinctBy(culture => culture.TwoLetterISOLanguageName)
-                .OrderBy(culture => culture.NativeName)
-                .Select(culture => new SelectOption<string>(
-                    culture.TwoLetterISOLanguageName,
-                    culture.NativeName
-                )),
-        ];
+        LanguageSelectOptions.CreateWithIsoCodeValues(L["Unknown"]);
 
     protected override async Task OnInitializedAsync()
     {

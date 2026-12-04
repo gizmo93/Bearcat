@@ -86,8 +86,7 @@
                         }
                         else
                         {
-                            var culture = CultureInfo.GetCultureInfo(releaseCollection.PrimaryLanguageCode);
-                            @($"{culture.NativeName} ({culture.TwoLetterISOLanguageName})")
+                            @LanguageFormatting.FormatLanguageWithCode(releaseCollection.PrimaryLanguageCode)
                         }
                     </span>
                     <span class="inline-flex items-center gap-1.5" title="@L["Releases"]">

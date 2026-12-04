@@ -118,8 +118,8 @@ public partial class ReleaseBulkActionBar(
             .ToList();
 
     private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
-        PrimaryLanguageSelectOptions
-            .Create(L["NotSet"])
+        LanguageSelectOptions
+            .CreateWithIsoCodeValues(L["NotSet"])
             .Select(option =>
                 BulkActionMenuEntry.CreateAction(
                     option.Text,

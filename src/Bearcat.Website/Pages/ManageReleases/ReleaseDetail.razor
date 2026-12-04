@@ -117,8 +117,7 @@
                         }
                         else
                         {
-                            var culture = CultureInfo.GetCultureInfo(release.PrimaryLanguageCode);
-                            @($"{culture.NativeName} ({culture.TwoLetterISOLanguageName})")
+                            @LanguageFormatting.FormatLanguageWithCode(release.PrimaryLanguageCode)
                         }
                     </span>
                 </div>

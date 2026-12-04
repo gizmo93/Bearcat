@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Dto;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Exceptions;
@@ -6,8 +5,9 @@ using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Preview;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.ReadModels;
 using Bearcat.Domain.UseCases.ImportLinkCrypterContainers.Repositories;
 using Bearcat.Domain.ValueObjects;
-using Bearcat.Website.Pages.ManageReleases;
+using Bearcat.Website.Formatting;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared;
 using Bearcat.Website.Shared.BulkActions;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
@@ -78,8 +78,8 @@ public partial class LinkCrypterImportReleaseList(
         ];
 
     private IReadOnlyList<BulkActionMenuEntry> PrimaryLanguageMenuEntries =>
-        PrimaryLanguageSelectOptions
-            .Create(L["NotSet"])
+        LanguageSelectOptions
+            .CreateWithIsoCodeValues(L["NotSet"])
             .Select(option =>
                 BulkActionMenuEntry.CreateAction(
                     option.Text,
@@ -367,8 +367,7 @@ public partial class LinkCrypterImportReleaseList(
             return L["NotSet"];
         }
 
-        var culture = CultureInfo.GetCultureInfo(languageCode);
-        return $"{culture.NativeName} ({culture.TwoLetterISOLanguageName})";
+        return LanguageFormatting.FormatLanguageWithCode(languageCode);
     }
 
     private string GetHosterName(string? hosterClassName)

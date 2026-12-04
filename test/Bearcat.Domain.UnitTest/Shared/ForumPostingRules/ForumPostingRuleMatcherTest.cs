@@ -208,6 +208,7 @@ public class ForumPostingRuleMatcherTest
             ReleaseName: "Some.Movie.2021.1080p.BluRay.REMUX-GROUP",
             Resolution: ReleaseResolution.R1080p,
             PrimaryLanguage: "English",
+            MainVideoAudioLanguage: null,
             IsMultiLanguage: false,
             ContentType: ReleaseContentType.Movie,
             Platform: ReleasePlatform.Unknown,

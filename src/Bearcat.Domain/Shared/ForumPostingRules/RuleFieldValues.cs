@@ -1,3 +1,4 @@
+using Bearcat.Abstractions.Media;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.ValueObjects;
 
@@ -7,6 +8,7 @@ public sealed record RuleFieldValues(
     string ReleaseName,
     ReleaseResolution Resolution,
     string? PrimaryLanguage,
+    string? MainVideoAudioLanguage,
     bool IsMultiLanguage,
     ReleaseContentType ContentType,
     ReleasePlatform Platform,
@@ -27,6 +29,7 @@ public sealed record RuleFieldValues(
             ReleaseName: release.Name,
             Resolution: classification?.Resolution ?? ReleaseResolution.Unknown,
             PrimaryLanguage: ReleaseLanguageResolver.Resolve(release),
+            MainVideoAudioLanguage: ResolveMainVideoAudioLanguage(release),
             IsMultiLanguage: classification?.IsMultiLanguage ?? false,
             ContentType: ResolveContentType(release) ?? ReleaseContentType.Other,
             Platform: classification?.Platform ?? ReleasePlatform.Unknown,
@@ -55,6 +58,10 @@ public sealed record RuleFieldValues(
                 fallbackValue: ReleaseResolution.Unknown
             ),
             PrimaryLanguage: ResolveCollectionLanguage(collection),
+            MainVideoAudioLanguage: GetCommonValueOrFallback(
+                collection.Releases.Select(ResolveMainVideoAudioLanguage).OfType<string>().ToList(),
+                fallbackValue: null
+            ),
             IsMultiLanguage: GetCommonValueOrFallback(
                 classifications,
                 selectValue: classification => classification.IsMultiLanguage,
@@ -96,6 +103,25 @@ public sealed record RuleFieldValues(
                 fallbackValue: null
             )
         );
+    }
+
+    private static string? ResolveMainVideoAudioLanguage(Release release)
+    {
+        var mainVideoMetadata = release
+            .MediaFiles.OrderByDescending(mediaFile => mediaFile.SizeBytes)
+            .Select(mediaFile => MediaInfoOutputParser.Parse(mediaFile.MediaInfoJson))
+            .FirstOrDefault(metadata => metadata?.VideoStream is not null);
+
+        if (mainVideoMetadata is null)
+        {
+            return null;
+        }
+
+        var primaryAudioStream = mainVideoMetadata.AudioStreams.FirstOrDefault(stream =>
+            stream.IsDefault
+        ) ?? mainVideoMetadata.AudioStreams.FirstOrDefault();
+
+        return LanguageCatalog.Resolve(primaryAudioStream?.Language);
     }
 
     private static ReleaseContentType? ResolveContentType(Release release)

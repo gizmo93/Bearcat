@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared.ForumPostingRules;
 using Bearcat.Domain.ValueObjects;
@@ -237,6 +238,58 @@ public class RuleFieldValuesTest
         fieldValues.ContentType.ShouldBe(ReleaseContentType.Movie);
     }
 
+    [Test]
+    public void FromRelease_LargestVideoFileHasDefaultAudioStream_UsesDefaultStreamLanguage()
+    {
+        // Arrange
+        var release = new Release
+        {
+            Name = "Some.Movie.2021.German.DL.1080p.BluRay-GROUP",
+            MediaFiles =
+            [
+                CreateMediaFile(sizeBytes: 900, hasVideo: false, (Language: "en", IsDefault: true)),
+                CreateMediaFile(
+                    sizeBytes: 500,
+                    hasVideo: true,
+                    (Language: "de", IsDefault: false),
+                    (Language: "ja", IsDefault: true)
+                ),
+                CreateMediaFile(sizeBytes: 100, hasVideo: true, (Language: "fr", IsDefault: true)),
+            ],
+        };
+
+        // Act
+        var fieldValues = RuleFieldValues.FromRelease(release);
+
+        // Assert
+        fieldValues.MainVideoAudioLanguage.ShouldBe("Japanese");
+    }
+
+    [Test]
+    public void FromRelease_MainVideoWithoutDefaultAudioStream_UsesFirstStreamLanguage()
+    {
+        // Arrange
+        var release = new Release
+        {
+            Name = "Some.Movie.2021.1080p.BluRay-GROUP",
+            MediaFiles =
+            [
+                CreateMediaFile(
+                    sizeBytes: 500,
+                    hasVideo: true,
+                    (Language: "ja", IsDefault: false),
+                    (Language: "de", IsDefault: false)
+                ),
+            ],
+        };
+
+        // Act
+        var fieldValues = RuleFieldValues.FromRelease(release);
+
+        // Assert
+        fieldValues.MainVideoAudioLanguage.ShouldBe("Japanese");
+    }
+
     private static ReleaseCollection CollectionWith(params Release[] releases)
     {
         return new ReleaseCollection
@@ -271,6 +324,46 @@ public class RuleFieldValuesTest
             ReleaseGroupToken = "GROUP",
             PrimaryLanguage = "English",
             IsMultiLanguage = true,
+        };
+    }
+
+    private static ReleaseMediaFile CreateMediaFile(
+        long sizeBytes,
+        bool hasVideo,
+        params (string Language, bool IsDefault)[] audioStreams
+    )
+    {
+        var videoTracks = hasVideo
+            ? new List<Dictionary<string, string>>
+            {
+                new() { ["@type"] = "Video", ["Format"] = "AVC" },
+            }
+            : [];
+
+        var audioTracks = audioStreams
+            .Select(stream => new Dictionary<string, string>
+            {
+                ["@type"] = "Audio",
+                ["Format"] = "AAC",
+                ["Language"] = stream.Language,
+                ["Default"] = stream.IsDefault ? "Yes" : "No",
+            })
+            .ToList();
+
+        var tracks = new List<Dictionary<string, string>>
+        {
+            new() { ["@type"] = "General", ["Format"] = "Matroska" },
+        }
+            .Concat(videoTracks)
+            .Concat(audioTracks)
+            .ToList();
+
+        return new ReleaseMediaFile
+        {
+            RelativePath = "file.mkv",
+            SizeBytes = sizeBytes,
+            MediaInfoJson = JsonSerializer.Serialize(new { media = new { track = tracks } }),
+            MediaInfoText = string.Empty,
         };
     }
 }

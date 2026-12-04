@@ -72,8 +72,9 @@ public static class RuleFieldCatalog
         CreateEnumerationField("Resolution", ResolutionOperators, fieldValues =>
             fieldValues.Resolution
         ),
-        CreateTextField("PrimaryLanguage", LanguageOperators, fieldValues =>
-            fieldValues.PrimaryLanguage
+        CreateLanguageField("PrimaryLanguage", fieldValues => fieldValues.PrimaryLanguage),
+        CreateLanguageField("MainVideoAudioLanguage", fieldValues =>
+            fieldValues.MainVideoAudioLanguage
         ),
         new RuleFieldDescriptor(
             Name: "IsMultiLanguage",
@@ -132,6 +133,21 @@ public static class RuleFieldCatalog
             Name: name,
             ValueKind: RuleFieldValueKind.Text,
             AllowedOperators: allowedOperators,
+            Options: [],
+            GetValue: getValue,
+            ParseValue: value => value
+        );
+    }
+
+    private static RuleFieldDescriptor CreateLanguageField(
+        string name,
+        Func<RuleFieldValues, string?> getValue
+    )
+    {
+        return new RuleFieldDescriptor(
+            Name: name,
+            ValueKind: RuleFieldValueKind.Language,
+            AllowedOperators: LanguageOperators,
             Options: [],
             GetValue: getValue,
             ParseValue: value => value
