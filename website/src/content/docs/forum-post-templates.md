@@ -247,7 +247,10 @@ Open a release or release collection and click **Render post** in the arrow menu
   `{{ release.audio_languages | array.join ", " }}` to print them as a comma-separated list. The names are in
   the release's primary language (or English if none is set). If the primary language is present, it comes
   first. The matching two-letter codes such as `de` are in `release.audio_language_codes` and
-  `release.subtitle_language_codes`.
+  `release.subtitle_language_codes`. For subtitles, Bearcat also includes external subtitle files in the
+  release folder (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`). It reads `.idx` languages from the file itself
+  and takes the language for the other formats from the end of the file name, such as `Movie.de.srt` or
+  `Movie.German.forced.srt`.
 - **Upload names:** name your upload configurations the way they should appear in the post, for
   example `Rapidgator`. Then you can use `{{ upload.name }}` directly.
 - **Hoster names:** `upload.hoster_name` shows the hoster name of the latest upload, for example `Rapidgator`.

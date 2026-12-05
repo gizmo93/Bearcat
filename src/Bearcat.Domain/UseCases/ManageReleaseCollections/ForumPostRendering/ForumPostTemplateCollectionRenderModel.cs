@@ -85,7 +85,7 @@ public sealed record ForumPostTemplateCollectionModel
     public required IReadOnlyList<string> AudioLanguages { get; init; }
 
     [ForumPostTemplateVariable(
-        "Distinct two-letter language codes of the subtitle streams of the main videos of all releases of the collection, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        "Distinct two-letter language codes of the subtitle streams of the main videos and of the external subtitle files (.idx, .srt, .ass, .ssa, .sup) in the release folders of all releases of the collection, e.g. de. The language of .srt, .ass, .ssa and .sup files is taken from a language code or name as last part of the file name, e.g. Movie.de.srt. The primary language comes first. Subtitles without a language are skipped.",
         LoopVariable = "language_code"
     )]
     public required IReadOnlyList<string> SubtitleLanguageCodes { get; init; }
@@ -194,7 +194,7 @@ public sealed record ForumPostTemplateCollectionReleaseModel
     public required IReadOnlyList<string> AudioLanguages { get; init; }
 
     [ForumPostTemplateVariable(
-        "Distinct two-letter language codes of the subtitle streams of the main video, e.g. de. The primary language comes first. Streams without a language are skipped.",
+        "Distinct two-letter language codes of the subtitle streams of the main video and of the external subtitle files (.idx, .srt, .ass, .ssa, .sup) in the release folder, e.g. de. The language of .srt, .ass, .ssa and .sup files is taken from a language code or name as last part of the file name, e.g. Movie.de.srt. The primary language comes first. Subtitles without a language are skipped.",
         LoopVariable = "language_code"
     )]
     public required IReadOnlyList<string> SubtitleLanguageCodes { get; init; }

@@ -1,0 +1,38 @@
+<div class="bearcat-media-table-wrap">
+    <BbTable TData="MediaStreamRow" Data="Rows" EnableKeyboardNavigation="false" Class="bearcat-media-table">
+        <BbTableHeader>
+            <BbTableRow TData="MediaStreamRow">
+                <BbTableHeaderCell TData="MediaStreamRow">@L["Type"]</BbTableHeaderCell>
+                <BbTableHeaderCell TData="MediaStreamRow">@L["Codec"]</BbTableHeaderCell>
+                <BbTableHeaderCell TData="MediaStreamRow">@L["Language"]</BbTableHeaderCell>
+                <BbTableHeaderCell TData="MediaStreamRow">@L["Details"]</BbTableHeaderCell>
+                <BbTableHeaderCell TData="MediaStreamRow">@L["Title"]</BbTableHeaderCell>
+                <BbTableHeaderCell TData="MediaStreamRow"></BbTableHeaderCell>
+            </BbTableRow>
+        </BbTableHeader>
+        <BbTableBody>
+            @foreach (var row in Rows)
+            {
+                <BbTableRow TData="MediaStreamRow" Item="row">
+                    <BbTableCell>@row.Kind</BbTableCell>
+                    <BbTableCell>@row.Codec</BbTableCell>
+                    <BbTableCell>@row.Language</BbTableCell>
+                    <BbTableCell>@row.Details</BbTableCell>
+                    <BbTableCell>@row.Title</BbTableCell>
+                    <BbTableCell>
+                        <div class="bearcat-media-flags">
+                            @if (row.IsDefault)
+                            {
+                                <BbBadge Variant="BadgeVariant.Secondary">@L["Default"]</BbBadge>
+                            }
+                            @if (row.Forced)
+                            {
+                                <BbBadge Variant="BadgeVariant.Outline">@L["Forced"]</BbBadge>
+                            }
+                        </div>
+                    </BbTableCell>
+                </BbTableRow>
+            }
+        </BbTableBody>
+    </BbTable>
+</div>

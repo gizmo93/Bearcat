@@ -39,6 +39,7 @@ public partial class ReleaseInfoPanel(
     private ReleaseNfoReadModel? releaseNfo;
     private IReadOnlyList<ReleaseExternalIdentifierReadModel> externalIdentifiers = [];
     private IReadOnlyList<ReleaseMediaFileReadModel> mediaFiles = [];
+    private IReadOnlyList<ReleaseExternalSubtitleReadModel> externalSubtitles = [];
     private ReleaseClassificationReadModel? classification;
     private IReadOnlyList<ForumPostTemplateSummaryReadModel> nfoTemplates = [];
     private bool isLoading;
@@ -83,6 +84,7 @@ public partial class ReleaseInfoPanel(
                     ReleaseId
                 );
                 mediaFiles = await repository.GetMediaFilesAsync(ReleaseId);
+                externalSubtitles = await repository.GetExternalSubtitlesAsync(ReleaseId);
                 classification = await repository.GetClassificationAsync(ReleaseId);
             });
 

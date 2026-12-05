@@ -1949,6 +1949,32 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                     b.ToTable("ReleaseExternalInfos");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseExternalSubtitle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Language")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("ReleaseId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReleaseId");
+
+                    b.ToTable("ReleaseExternalSubtitles");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseFolderAutomation", b =>
                 {
                     b.Property<int>("Id")
@@ -3734,6 +3760,17 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                     b.Navigation("Urls");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseExternalSubtitle", b =>
+                {
+                    b.HasOne("Bearcat.Domain.Entities.Release", "Release")
+                        .WithMany("ExternalSubtitles")
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Release");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseFolderAutomation", b =>
                 {
                     b.HasOne("Bearcat.Domain.Entities.ReleaseTemplate", "ReleaseTemplate")
@@ -4184,6 +4221,8 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                     b.Navigation("Classification");
 
                     b.Navigation("ExternalIdentifiers");
+
+                    b.Navigation("ExternalSubtitles");
 
                     b.Navigation("ImageUploadConfigs");
 

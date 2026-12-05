@@ -13,6 +13,7 @@ public class MediaMetadataRepository(IBearcatWriteDbContext dbWrite) : IMediaMet
     {
         return await dbWrite
             .Releases.Include(release => release.MediaFiles)
+            .Include(release => release.ExternalSubtitles)
             .Include(release => release.Classification)
             .Include(release => release.ReleaseInfo)
             .Include(release => release.ReleaseNfo)
@@ -22,6 +23,11 @@ public class MediaMetadataRepository(IBearcatWriteDbContext dbWrite) : IMediaMet
     public void RemoveMediaFile(ReleaseMediaFile mediaFile)
     {
         dbWrite.Remove(mediaFile);
+    }
+
+    public void RemoveExternalSubtitle(ReleaseExternalSubtitle externalSubtitle)
+    {
+        dbWrite.Remove(externalSubtitle);
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

@@ -245,9 +245,12 @@ Vorlage, klicke auf **Post kopieren** und füge das Ergebnis in deinem Forum ode
 - **Sprachen:** `release.audio_languages` und `release.subtitle_languages` enthalten die Sprachen der
   Audiospuren und Untertitel des Hauptvideos ohne Duplikate. Mit
   `{{ release.audio_languages | array.join ", " }}` gibst du sie kommagetrennt aus. Die Namen erscheinen in der
-  Primärsprache des Releases (oder auf Englisch, wenn keine gesetzt ist). Kommt sie in den Spuren vor, steht sie
-  zuerst. Die passenden zweistelligen Codes wie `de` findest du in `release.audio_language_codes` und
-  `release.subtitle_language_codes`.
+  Primärsprache des Releases (oder auf Englisch, wenn keine gesetzt ist). Kommt sie vor, steht sie zuerst. Die
+  passenden zweistelligen Codes wie `de` findest du in `release.audio_language_codes` und
+  `release.subtitle_language_codes`. Bei den Untertiteln berücksichtigt Bearcat zusätzlich externe
+  Untertiteldateien im Releaseordner (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`): Bei `.idx` liest es die Sprachen
+  aus der Datei, bei den übrigen Formaten erkennt es sie am Ende des Dateinamens (zum Beispiel `Movie.de.srt` oder
+  `Movie.German.forced.srt`).
 - **Uploadnamen:** Benenne deine Uploadkonfigurationen so, wie sie im Post erscheinen sollen, zum
   Beispiel `Rapidgator`. Dann kannst du `{{ upload.name }}` direkt verwenden.
 - **Hosternamen:** `upload.hoster_name` zeigt den Hosternamen des letzten Uploads, zum Beispiel `Rapidgator`.

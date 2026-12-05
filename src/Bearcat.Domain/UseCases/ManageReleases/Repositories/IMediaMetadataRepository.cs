@@ -11,5 +11,7 @@ public interface IMediaMetadataRepository
 
     void RemoveMediaFile(ReleaseMediaFile mediaFile);
 
+    void RemoveExternalSubtitle(ReleaseExternalSubtitle externalSubtitle);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

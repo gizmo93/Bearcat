@@ -1,4 +1,4 @@
-@if (MediaFiles.Count > 0)
+@if (MediaFiles.Count > 0 || ExternalSubtitles.Count > 0)
 {
     <div class="bearcat-release-info-external">
         <div class="bearcat-release-info-external-heading">
@@ -39,44 +39,7 @@
                         </span>
                     </BbCollapsibleTrigger>
                     <BbCollapsibleContent Class="bearcat-media-content">
-                        <div class="bearcat-media-table-wrap">
-                            <BbTable TData="MediaStreamRow" Data="rows" EnableKeyboardNavigation="false" Class="bearcat-media-table">
-                                <BbTableHeader>
-                                    <BbTableRow TData="MediaStreamRow">
-                                        <BbTableHeaderCell TData="MediaStreamRow">@L["Type"]</BbTableHeaderCell>
-                                        <BbTableHeaderCell TData="MediaStreamRow">@L["Codec"]</BbTableHeaderCell>
-                                        <BbTableHeaderCell TData="MediaStreamRow">@L["Language"]</BbTableHeaderCell>
-                                        <BbTableHeaderCell TData="MediaStreamRow">@L["Details"]</BbTableHeaderCell>
-                                        <BbTableHeaderCell TData="MediaStreamRow">@L["Title"]</BbTableHeaderCell>
-                                        <BbTableHeaderCell TData="MediaStreamRow"></BbTableHeaderCell>
-                                    </BbTableRow>
-                                </BbTableHeader>
-                                <BbTableBody>
-                                    @foreach (var row in rows)
-                                    {
-                                        <BbTableRow TData="MediaStreamRow" Item="row">
-                                            <BbTableCell>@row.Kind</BbTableCell>
-                                            <BbTableCell>@row.Codec</BbTableCell>
-                                            <BbTableCell>@row.Language</BbTableCell>
-                                            <BbTableCell>@row.Details</BbTableCell>
-                                            <BbTableCell>@row.Title</BbTableCell>
-                                            <BbTableCell>
-                                                <div class="bearcat-media-flags">
-                                                    @if (row.IsDefault)
-                                                    {
-                                                        <BbBadge Variant="BadgeVariant.Secondary">@L["Default"]</BbBadge>
-                                                    }
-                                                    @if (row.Forced)
-                                                    {
-                                                        <BbBadge Variant="BadgeVariant.Outline">@L["Forced"]</BbBadge>
-                                                    }
-                                                </div>
-                                            </BbTableCell>
-                                        </BbTableRow>
-                                    }
-                                </BbTableBody>
-                            </BbTable>
-                        </div>
+                        <MediaStreamTable Rows="rows" />
 
                         @if (!string.IsNullOrWhiteSpace(file.MediaInfoText))
                         {
@@ -88,6 +51,26 @@
                                 </div>
                             </details>
                         }
+                    </BbCollapsibleContent>
+                </BbCollapsible>
+            }
+
+            @foreach (var externalSubtitleFile in ExternalSubtitleFiles)
+            {
+                var rows = MediaStreamRowBuilder.BuildForExternalSubtitleFile(externalSubtitleFile.ToList(), L);
+
+                <BbCollapsible DefaultOpen="false" Class="bearcat-media-collapsible">
+                    <BbCollapsibleTrigger AsChild="false" Class="bearcat-media-trigger">
+                        <LucideIcon Name="chevron-down" class="bearcat-media-chevron h-4 w-4" />
+                        <span class="bearcat-media-trigger-main">
+                            <BbBadge Variant="BadgeVariant.Outline">@L["ExternalSubtitle"]</BbBadge>
+                            <span class="bearcat-release-info-external-title" title="@externalSubtitleFile.Key">
+                                @externalSubtitleFile.Key
+                            </span>
+                        </span>
+                    </BbCollapsibleTrigger>
+                    <BbCollapsibleContent Class="bearcat-media-content">
+                        <MediaStreamTable Rows="rows" />
                     </BbCollapsibleContent>
                 </BbCollapsible>
             }

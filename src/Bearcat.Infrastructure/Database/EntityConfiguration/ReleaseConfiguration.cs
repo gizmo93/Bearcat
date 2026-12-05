@@ -103,6 +103,14 @@ public class ReleaseConfiguration : IEntityTypeConfiguration<Release>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder
+            .HasMany(r => r.ExternalSubtitles)
+            .WithOne(subtitle => subtitle.Release)
+            .HasForeignKey(subtitle => subtitle.ReleaseId)
+            .HasPrincipalKey(r => r.Id)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder
             .HasMany(r => r.Screenshots)
             .WithOne(screenshot => screenshot.Release)
             .HasForeignKey(screenshot => screenshot.ReleaseId)

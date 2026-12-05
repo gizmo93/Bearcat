@@ -1592,6 +1592,55 @@ public class ReleaseReadRepository(
             );
     }
 
+    public async Task<IReadOnlyList<ReleaseExternalSubtitleReadModel>> GetExternalSubtitlesAsync(
+        int releaseId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var externalSubtitlesByReleaseId = await GetExternalSubtitlesByReleaseIdAsync(
+            [releaseId],
+            cancellationToken
+        );
+
+        return externalSubtitlesByReleaseId.GetValueOrDefault(releaseId, []);
+    }
+
+    public async Task<
+        IReadOnlyDictionary<int, IReadOnlyList<ReleaseExternalSubtitleReadModel>>
+    > GetExternalSubtitlesByReleaseIdAsync(
+        IReadOnlyList<int> releaseIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var externalSubtitles = await dbRead
+            .ReleaseExternalSubtitles.Where(subtitle =>
+                EF.Parameter(releaseIds).Contains(subtitle.ReleaseId)
+            )
+            .OrderBy(subtitle => subtitle.RelativePath)
+            .ThenBy(subtitle => subtitle.Id)
+            .Select(subtitle => new
+            {
+                subtitle.ReleaseId,
+                subtitle.RelativePath,
+                subtitle.Language,
+            })
+            .ToListAsync(cancellationToken);
+
+        return externalSubtitles
+            .GroupBy(subtitle => subtitle.ReleaseId)
+            .ToDictionary(
+                group => group.Key,
+                group =>
+                    (IReadOnlyList<ReleaseExternalSubtitleReadModel>)
+                        group
+                            .Select(subtitle => new ReleaseExternalSubtitleReadModel(
+                                subtitle.RelativePath,
+                                subtitle.Language
+                            ))
+                            .ToList()
+            );
+    }
+
     public async Task<ReleaseClassificationReadModel?> GetClassificationAsync(
         int releaseId,
         CancellationToken cancellationToken = default
