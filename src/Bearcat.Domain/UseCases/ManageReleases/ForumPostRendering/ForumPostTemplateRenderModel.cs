@@ -44,6 +44,7 @@ public sealed record ForumPostTemplateReleaseModel
         new()
         {
             Name = string.Empty,
+            Title = string.Empty,
             PrimaryLanguage = string.Empty,
             Nfo = string.Empty,
             SteamAppId = string.Empty,
@@ -62,6 +63,11 @@ public sealed record ForumPostTemplateReleaseModel
 
     [ForumPostTemplateVariable("Release name.")]
     public required string Name { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Title of the movie, show or game. Taken from the media database metadata, then from the release info, then from the parsed release name. Titles equal to the release name are skipped."
+    )]
+    public required string Title { get; init; }
 
     [ForumPostTemplateVariable("Primary language name.")]
     public required string PrimaryLanguage { get; init; }
@@ -132,6 +138,8 @@ public sealed record ForumPostTemplateMediaFileModel
             SizeBytes = 0,
             Duration = string.Empty,
             Container = string.Empty,
+            ContainerShort = string.Empty,
+            SubtitleSummary = string.Empty,
             MediaInfo = string.Empty,
             Video = ForumPostTemplateVideoStreamModel.Empty,
             DefaultAudio = ForumPostTemplateAudioStreamModel.Empty,
@@ -156,6 +164,14 @@ public sealed record ForumPostTemplateMediaFileModel
 
     [ForumPostTemplateVariable("Container format, e.g. Matroska / WebM.")]
     public required string Container { get; init; }
+
+    [ForumPostTemplateVariable("Short container name, e.g. MKV or MP4.")]
+    public required string ContainerShort { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Subtitle languages grouped with counts, forced markers and formats, e.g. German Forced / Full, English Full (SRT). Empty when there are no subtitles."
+    )]
+    public required string SubtitleSummary { get; init; }
 
     [ForumPostTemplateVariable("Video stream metadata.", IncludeChildren = true)]
     public required ForumPostTemplateVideoStreamModel Video { get; init; }
@@ -193,6 +209,8 @@ public sealed record ForumPostTemplateVideoStreamModel
             Language = string.Empty,
             Title = string.Empty,
             BitrateKbps = null,
+            BitrateMbps = string.Empty,
+            RateControl = string.Empty,
         };
 
     [ForumPostTemplateVariable("Video codec, e.g. hevc.")]
@@ -224,6 +242,14 @@ public sealed record ForumPostTemplateVideoStreamModel
 
     [ForumPostTemplateVariable("Bitrate in kbit/s.")]
     public required int? BitrateKbps { get; init; }
+
+    [ForumPostTemplateVariable("Bitrate in Mbit/s with one decimal, e.g. 16.5.")]
+    public required string BitrateMbps { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Encoder rate control, e.g. 2pass, CRF or CBR. Empty when the file does not state it."
+    )]
+    public required string RateControl { get; init; }
 }
 
 public sealed record ForumPostTemplateAudioStreamModel
@@ -240,10 +266,24 @@ public sealed record ForumPostTemplateAudioStreamModel
             SampleRate = null,
             BitrateKbps = null,
             IsDefault = false,
+            CodecShort = string.Empty,
+            ChannelsShort = string.Empty,
+            LanguageName = string.Empty,
         };
 
     [ForumPostTemplateVariable("Audio codec, e.g. dts.")]
     public required string Codec { get; init; }
+
+    [ForumPostTemplateVariable(
+        "Short audio codec name, e.g. AC3, E-AC3, DTS-HD MA or TrueHD Atmos."
+    )]
+    public required string CodecShort { get; init; }
+
+    [ForumPostTemplateVariable("Channels as layout, e.g. 2.0 or 5.1.")]
+    public required string ChannelsShort { get; init; }
+
+    [ForumPostTemplateVariable("English language name, e.g. German. Unknown when not set.")]
+    public required string LanguageName { get; init; }
 
     [ForumPostTemplateVariable("Audio codec profile, e.g. DTS-HD MA.")]
     public required string Profile { get; init; }
@@ -274,6 +314,12 @@ public sealed record ForumPostTemplateSubtitleStreamModel
 {
     [ForumPostTemplateVariable("Subtitle codec, e.g. subrip.")]
     public required string Codec { get; init; }
+
+    [ForumPostTemplateVariable("Short subtitle format, e.g. SRT, PGS or WebVTT.")]
+    public required string FormatShort { get; init; }
+
+    [ForumPostTemplateVariable("English language name, e.g. German. Unknown when not set.")]
+    public required string LanguageName { get; init; }
 
     [ForumPostTemplateVariable("Stream language, e.g. ger.")]
     public required string Language { get; init; }

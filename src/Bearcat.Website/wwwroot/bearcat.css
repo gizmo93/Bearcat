@@ -3310,11 +3310,11 @@ button .bearcat-nav-group-label:hover {
     gap: 0.3rem;
 }
 
-.bearcat-media-raw {
+.bearcat-raw-text {
     margin-top: 0.75rem;
 }
 
-.bearcat-media-raw > summary {
+.bearcat-raw-text > summary {
     cursor: pointer;
     font-size: 0.8rem;
     font-weight: 600;
@@ -3322,7 +3322,7 @@ button .bearcat-nav-group-label:hover {
     user-select: none;
 }
 
-.bearcat-media-raw-body {
+.bearcat-raw-text-body {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -3330,7 +3330,8 @@ button .bearcat-nav-group-label:hover {
     margin-top: 0.6rem;
 }
 
-.bearcat-media-raw pre {
+.bearcat-raw-text pre,
+.bearcat-raw-text-pre {
     width: 100%;
     margin: 0;
     max-height: 22rem;
@@ -3341,6 +3342,42 @@ button .bearcat-nav-group-label:hover {
     font-size: 0.78rem;
     line-height: 1.35;
     white-space: pre;
+}
+
+.bearcat-release-nfo-summary {
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+
+.bearcat-release-nfo-summary::-webkit-details-marker {
+    display: none;
+}
+
+.bearcat-release-info-content > .bearcat-release-nfo:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.bearcat-release-nfo .bearcat-raw-text-body {
+    margin-top: 0;
+}
+
+.bearcat-release-nfo-chevron {
+    transition: transform 150ms ease;
+}
+
+.bearcat-release-nfo[open] .bearcat-release-nfo-chevron {
+    transform: rotate(90deg);
+}
+
+.bearcat-release-nfo-file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    text-transform: none;
 }
 
 .bearcat-classification-meta {

@@ -84,20 +84,56 @@ Aktionen auch manuell im Tab **Releaseinfo** starten.
 Der Tab zeigt Metadaten und Sceneinfos getrennt. Verfügbare Aktionen:
 
 - **Aktualisieren** lädt die aktuellen Daten aus Bearcats Datenbank neu.
-- **Metadaten abrufen** fragt die aktiven Metadatenquellen erneut ab.
 - **Releaseinfo bearbeiten** öffnet den manuellen Editor.
-- **Jetzt auflösen** erscheint, wenn die Sceneinfos fehlen.
-- **NFO hinzufügen** erscheint, wenn kein NFO gespeichert ist.
+- **Auflösen** enthält:
+  - **Jetzt auflösen**: sucht nach Sceneinfos und einem offiziellen NFO (sichtbar, wenn noch keine Sceneinfos
+    vorhanden sind oder das NFO generiert wurde).
+  - **Metadaten abrufen**: fragt die aktiven Metadatenquellen erneut ab.
+  - **Metadatenzuordnung korrigieren**: öffnet den Dialog, um eine falsche Zuordnung anzupassen.
+- **NFO** bietet je nach Zustand unterschiedliche Aktionen:
+  - Ohne gespeichertes NFO: **NFO hinzufügen** und **NFO generieren**.
+  - Mit gespeichertem NFO: **NFO bearbeiten**, **NFO-Datei speichern** (nur bei Releases mit Releaseordner ohne
+    vorhandene `.nfo`-Datei) sowie bei einem generierten NFO zusätzlich **NFO neu generieren** und
+    **Generiertes NFO löschen**.
 
-Im `...`-Menü kannst du das Cover herunterladen, ein vorhandenes NFO bearbeiten, Mediendaten
-extrahieren oder die ermittelten Releaseinformationen und Metadaten löschen.
+Im `...`-Menü kannst du das Cover herunterladen, Mediendaten extrahieren oder die ermittelten
+Releaseinformationen und Metadaten löschen.
+
+Ist ein NFO gespeichert, zeigt Bearcat den Inhalt direkt im Tab samt Kopierbutton an. Generierte NFOs tragen die
+Markierung **Generiert**.
 
 Jede externe IMDb-ID erscheint einmal mit allen Quellen, die sie gefunden haben.
+
+## NFO generieren
+
+Für Releases ohne offizielles NFO, zum Beispiel P2P-Releases, erstellt **NFO generieren** ein kurzes NFO aus den
+Mediendaten des Hauptvideos. Extrahiere dafür zuerst die Mediendaten. Solange keine Mediendaten vorhanden sind,
+bleibt der Eintrag deaktiviert.
+
+Das Layout stammt aus einer [NFO-Vorlage](/de/forum-post-templates/#nfo-vorlagen). Hast du keine eigene
+NFO-Vorlage angelegt, nutzt Bearcat das eingebaute Standardlayout. Gibt es mehrere Vorlagen, wählst du die
+gewünschte direkt im Menü **NFO** aus.
+
+![generate-nfo-menu.png](../images/generate-nfo-menu.png)
+
+- Ein generiertes NFO wird als **Generiert** markiert und zählt in der [Qualitätsprüfung](/de/quality-gates/) unter
+  **Erforderliche Releaseinfos** als vorhandenes NFO.
+- Bearcat schreibt es nicht automatisch in den Releaseordner. Brauchst du es als Datei (etwa für eine Prüfung mit
+  dem Dateimuster `*.nfo`), wähle **NFO > NFO-Datei speichern**.
+- Die Hintergrundaufgabe sucht nicht allein deshalb erneut, weil ein NFO generiert wurde. Über
+  **Auflösen > Jetzt auflösen** kannst du jederzeit manuell nach einem offiziellen NFO suchen. Findet eine Suche ein
+  offizielles NFO, ersetzt es das generierte automatisch.
+- Mit **NFO > NFO neu generieren** erstellst du das NFO neu, zum Beispiel nachdem du die Vorlage angepasst hast.
+- Mit **NFO > Generiertes NFO löschen** entfernst du es wieder. Falls du es zuvor als Datei im Releaseordner
+  gespeichert hast, bleibt diese Datei bestehen und wird beim nächsten Auflösen als offizielles NFO eingelesen.
+- Sobald du ein generiertes NFO bearbeitest, behandelt Bearcat es als manuelles NFO.
+
+![generated-nfo.png](../images/generated-nfo.png)
 
 ## Falsche Zuordnung korrigieren
 
 Hat Bearcat den falschen Film, die falsche Serie oder das falsche Spiel gefunden, wähle
-**Metadatenzuordnung korrigieren** und gib die ID oder den Link zum richtigen Eintrag ein. Bearcat zeigt
+**Auflösen > Metadatenzuordnung korrigieren** und gib die ID oder den Link zum richtigen Eintrag ein. Bearcat zeigt
 eine Vorschau. Klicke auf **Übernehmen**, um die Metadaten zu ersetzen.
 
 ![correct-metadata-match-dialog.png](../images/correct-metadata-match-dialog.png)

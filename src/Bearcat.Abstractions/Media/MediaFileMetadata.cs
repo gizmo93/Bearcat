@@ -21,6 +21,7 @@ public sealed record MediaVideoStreamMetadata(
     double? Fps,
     string? PixelFormat,
     int? BitrateKbps,
+    string? RateControl,
     string? TransferCharacteristics,
     string? HdrFormat
 );
@@ -41,6 +42,7 @@ public sealed record MediaAudioStreamMetadata(
 public sealed record MediaSubtitleStreamMetadata(
     int Index,
     string Codec,
+    string? CodecId,
     bool IsDefault,
     bool Forced,
     string? Language,

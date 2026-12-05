@@ -7,6 +7,7 @@ using Bearcat.Domain.UseCases.ManagePostedLocations;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Dto;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Repositories;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
+using Bearcat.Domain.ValueObjects;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -176,19 +177,27 @@ public class ReleasePostedLocationsController(
             );
         }
 
-        if (
-            request.ForumPostTemplateId is { } forumPostTemplateId
-            && await forumPostTemplateReadRepository.GetDetailAsync(
+        if (request.ForumPostTemplateId is { } forumPostTemplateId)
+        {
+            var template = await forumPostTemplateReadRepository.GetDetailAsync(
                 forumPostTemplateId,
                 cancellationToken
-            )
-                is null
-        )
-        {
-            ModelState.AddModelError(
-                nameof(request.ForumPostTemplateId),
-                $"Forum post template {forumPostTemplateId} does not exist."
             );
+
+            if (template is null)
+            {
+                ModelState.AddModelError(
+                    nameof(request.ForumPostTemplateId),
+                    $"Forum post template {forumPostTemplateId} does not exist."
+                );
+            }
+            else if (template.Type != ForumPostTemplateType.Release)
+            {
+                ModelState.AddModelError(
+                    nameof(request.ForumPostTemplateId),
+                    $"Forum post template {forumPostTemplateId} is not a release template."
+                );
+            }
         }
     }
 

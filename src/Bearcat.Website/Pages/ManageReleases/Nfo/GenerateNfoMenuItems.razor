@@ -1,0 +1,26 @@
+@if (Templates.Count > 1)
+{
+    <BbDropdownMenuLabel>@Label</BbDropdownMenuLabel>
+    @foreach (var template in Templates)
+    {
+        <BbDropdownMenuItem Disabled="IsDisabled"
+                            title="@DisabledReason"
+                            OnClick="() => OnGenerate.InvokeAsync(template.ForumPostTemplateId)">
+            <Icon>
+                <LucideIcon Name="file-cog" class="h-4 w-4" />
+            </Icon>
+            <ChildContent>@template.Name</ChildContent>
+        </BbDropdownMenuItem>
+    }
+}
+else
+{
+    <BbDropdownMenuItem Disabled="IsDisabled"
+                        title="@DisabledReason"
+                        OnClick="GenerateWithOnlyAvailableChoiceAsync">
+        <Icon>
+            <LucideIcon Name="@IconName" class="h-4 w-4" />
+        </Icon>
+        <ChildContent>@Label</ChildContent>
+    </BbDropdownMenuItem>
+}

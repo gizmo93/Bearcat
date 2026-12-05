@@ -89,7 +89,9 @@ public class ReleaseClassificationService(
             releaseName: release.Name,
             mediaFiles: release.MediaFiles,
             contentKind: release.ReleaseInfo?.ContentKind,
-            nfoContent: release.ReleaseNfo?.Content
+            nfoContent: release.ReleaseNfo is { IsGenerated: false }
+                ? release.ReleaseNfo.Content
+                : null
         );
         built.ClassifiedAt = timeProvider.GetLocalNow();
 

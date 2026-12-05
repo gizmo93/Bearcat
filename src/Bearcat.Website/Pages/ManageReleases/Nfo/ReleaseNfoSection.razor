@@ -1,0 +1,23 @@
+@if (ReleaseNfo is not null)
+{
+    <details class="bearcat-release-info-external bearcat-release-nfo">
+        <summary class="bearcat-release-info-external-heading bearcat-release-nfo-summary">
+            <LucideIcon Name="chevron-right" class="bearcat-release-nfo-chevron h-3.5 w-3.5" />
+            <LucideIcon Name="file-text" class="h-3.5 w-3.5" />
+            <span>NFO</span>
+            @if (ReleaseNfo.IsGenerated)
+            {
+                <BbBadge Variant="BadgeVariant.Secondary">@L["Generated"]</BbBadge>
+            }
+            else
+            {
+                <span class="bearcat-release-nfo-file-name" title="@ReleaseNfo.FileName">@ReleaseNfo.FileName</span>
+            }
+        </summary>
+
+        <div class="bearcat-raw-text-body">
+            <CopyButton Value="@ReleaseNfo.Content" Label="@L["Copy"]" ShowLabel="true" />
+            <pre class="bearcat-raw-text-pre">@ReleaseNfo.Content</pre>
+        </div>
+    </details>
+}

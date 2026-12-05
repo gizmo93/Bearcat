@@ -2,6 +2,7 @@ using Bearcat.Abstractions.Archiver;
 using Bearcat.Abstractions.Hoster;
 using Bearcat.Abstractions.ImageHoster.Results;
 using Bearcat.Abstractions.LinkCrypter;
+using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared.ForumPostRendering;
 using Bearcat.Domain.UseCases.ManageDistributionSites.Repositories;
@@ -45,7 +46,10 @@ public class ReleaseCollectionForumPostRenderTest(DatabaseProvider databaseProvi
         var releaseRenderModelBuilder = new ReleaseForumPostRenderModelBuilder(
             releaseReadRepository: releaseReadRepository,
             uploadRepository: releaseReadRepository,
-            imageLinkRepository: releaseReadRepository
+            imageLinkRepository: releaseReadRepository,
+            mediaMetadataDatabaseFactory: Mock.Of<IMediaMetadataDatabaseFactory>(factory =>
+                factory.GetByClassName() == new Dictionary<string, IMediaMetadataDatabase>()
+            )
         );
 
         var collectionSource = new ReleaseCollectionForumPostRenderSource(
@@ -385,6 +389,7 @@ public class ReleaseCollectionForumPostRenderTest(DatabaseProvider databaseProvi
             .Children.Select(node => node.Name)
             .ShouldBe([
                 "name",
+                "title",
                 "primary_language",
                 "nfo",
                 "steam_app_id",

@@ -244,6 +244,7 @@ public class ReleaseCollectionForumPostRenderSource(
         return new ForumPostTemplateCollectionReleaseModel
         {
             Name = release.Name,
+            Title = release.Title,
             PrimaryLanguage = release.PrimaryLanguage,
             Nfo = release.Nfo,
             SteamAppId = release.SteamAppId,

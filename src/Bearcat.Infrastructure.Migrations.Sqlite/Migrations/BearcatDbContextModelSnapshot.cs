@@ -2129,6 +2129,9 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsGenerated")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ReleaseId")
                         .HasColumnType("INTEGER");
 

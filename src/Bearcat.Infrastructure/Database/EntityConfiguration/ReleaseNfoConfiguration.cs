@@ -13,6 +13,7 @@ public class ReleaseNfoConfiguration : IEntityTypeConfiguration<ReleaseNfo>
         builder.Property(nfo => nfo.ReleaseId).IsRequired();
         builder.Property(nfo => nfo.FileName).IsRequired().HasMaxLength(500);
         builder.Property(nfo => nfo.Content).IsRequired();
+        builder.Property(nfo => nfo.IsGenerated).IsRequired();
 
         builder.HasIndex(nfo => nfo.ReleaseId).IsUnique();
     }

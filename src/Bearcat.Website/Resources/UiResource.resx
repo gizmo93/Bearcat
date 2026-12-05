@@ -162,6 +162,7 @@
   <data name="AddReleaseInfo" xml:space="preserve"><value>Add release info</value></data>
   <data name="EditReleaseInfoDescription" xml:space="preserve"><value>Edit the release info manually, e.g. when no database returned a match. Changing the cover re-uploads it to the image hosters.</value></data>
   <data name="ReleaseInfoUpdated" xml:space="preserve"><value>Release info updated</value></data>
+  <data name="ResolveActions" xml:space="preserve"><value>Resolve</value></data>
   <data name="ResolveReleaseInfo" xml:space="preserve"><value>Resolve now</value></data>
   <data name="ExtractMediaMetadata" xml:space="preserve"><value>Extract media data</value></data>
   <data name="MediaMetadata" xml:space="preserve"><value>Media files</value></data>
@@ -180,6 +181,15 @@
   <data name="ReleaseMetadataNotResolved" xml:space="preserve"><value>No matching metadata found</value></data>
   <data name="AddNfo" xml:space="preserve"><value>Add NFO</value></data>
   <data name="EditNfo" xml:space="preserve"><value>Edit NFO</value></data>
+  <data name="GenerateNfo" xml:space="preserve"><value>Generate NFO</value></data>
+  <data name="RegenerateNfo" xml:space="preserve"><value>Regenerate NFO</value></data>
+  <data name="Generated" xml:space="preserve"><value>Generated</value></data>
+  <data name="DeleteGeneratedNfo" xml:space="preserve"><value>Delete generated NFO</value></data>
+  <data name="DeleteGeneratedNfoConfirmation" xml:space="preserve"><value>Delete the generated NFO of {0}? A saved NFO file in the release folder stays.</value></data>
+  <data name="GeneratedNfoDeleted" xml:space="preserve"><value>Generated NFO deleted</value></data>
+  <data name="NfoGenerated" xml:space="preserve"><value>NFO generated</value></data>
+  <data name="NfoGenerationFailed" xml:space="preserve"><value>NFO could not be generated: {0}</value></data>
+  <data name="NfoGenerationNeedsMainVideo" xml:space="preserve"><value>Generating needs a main video with media data. Extract media data first.</value></data>
   <data name="EditNfoDescription" xml:space="preserve"><value>Add or edit the NFO manually, e.g. when no NFO file exists, none could be downloaded, or the existing one is wrong. The NFO is also written to the release folder as a file.</value></data>
   <data name="NfoUpdated" xml:space="preserve"><value>NFO updated</value></data>
   <data name="NfoFileName" xml:space="preserve"><value>NFO file name</value></data>
@@ -854,6 +864,7 @@
   <data name="ForumPostTemplateType" xml:space="preserve"><value>Type</value></data>
   <data name="ForumPostTemplateTypeRelease" xml:space="preserve"><value>Release</value></data>
   <data name="ForumPostTemplateTypeReleaseCollection" xml:space="preserve"><value>Release collection</value></data>
+  <data name="ForumPostTemplateTypeNfo" xml:space="preserve"><value>NFO</value></data>
   <data name="ForumPostTemplateOutputFormat" xml:space="preserve"><value>Output format</value></data>
   <data name="ForumPostTemplateOutputFormatBBCode" xml:space="preserve"><value>BBCode</value></data>
   <data name="ForumPostTemplateOutputFormatPlainText" xml:space="preserve"><value>Plain text</value></data>

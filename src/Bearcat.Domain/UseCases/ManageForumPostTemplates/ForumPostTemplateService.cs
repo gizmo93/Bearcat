@@ -17,6 +17,8 @@ public class ForumPostTemplateService(IForumPostTemplateWriteRepository writeRep
         CancellationToken cancellationToken = default
     )
     {
+        EnsureOutputFormatMatchesType(type, outputFormat);
+
         var now = DateTime.UtcNow;
 
         var template = new ForumPostTemplate
@@ -44,6 +46,8 @@ public class ForumPostTemplateService(IForumPostTemplateWriteRepository writeRep
     )
     {
         var template = await writeRepository.GetByIdAsync(forumPostTemplateId, cancellationToken);
+
+        EnsureOutputFormatMatchesType(template.Type, outputFormat);
 
         template.Name = name.Trim();
         template.OutputFormat = outputFormat;
@@ -90,6 +94,20 @@ public class ForumPostTemplateService(IForumPostTemplateWriteRepository writeRep
         var template = await writeRepository.GetByIdAsync(forumPostTemplateId, cancellationToken);
         writeRepository.Remove(template);
         await writeRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void EnsureOutputFormatMatchesType(
+        ForumPostTemplateType type,
+        ForumPostTemplateOutputFormat outputFormat
+    )
+    {
+        if (
+            type == ForumPostTemplateType.Nfo
+            && outputFormat != ForumPostTemplateOutputFormat.PlainText
+        )
+        {
+            throw new ArgumentException("NFO templates must use the plain text output format.");
+        }
     }
 
     public static ForumPostTemplateValidationResult Validate(string? templateBody)

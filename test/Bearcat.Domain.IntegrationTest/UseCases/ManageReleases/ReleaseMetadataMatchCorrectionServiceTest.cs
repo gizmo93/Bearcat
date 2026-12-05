@@ -3,6 +3,8 @@ using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Abstractions.NfoDatabase;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared.MediaMetadataResolution;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Rendering;
+using Bearcat.Domain.UseCases.ManageForumPostTemplates.Repositories;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.MetadataMatchCorrection;
 using Bearcat.Domain.UseCases.ManageReleases.Parsers;
@@ -95,6 +97,8 @@ public class ReleaseMetadataMatchCorrectionServiceTest(DatabaseProvider database
                     timeProvider,
                     new Mock<ILogger<ReleaseClassificationService>>().Object
                 ),
+                new ForumPostRenderService(Mock.Of<IForumPostTemplateReadRepository>(), []),
+                Mock.Of<IForumPostTemplateReadRepository>(),
                 new Mock<ILogger<ReleaseInfoService>>().Object
             ),
             timeProvider: timeProvider

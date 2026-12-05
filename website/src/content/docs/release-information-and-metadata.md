@@ -83,19 +83,53 @@ run these actions manually from the **Release Info** tab.
 The tab shows metadata and scene information separately. Available actions:
 
 - **Refresh** reloads the current data from Bearcat's database.
-- **Resolve metadata** asks the active metadata sources again.
 - **Edit release info** opens the manual editor.
-- **Resolve now** is shown when no scene release information exists.
-- **Add NFO** is shown when no NFO is stored.
+- **Resolve** contains:
+  - **Resolve now**: looks up scene information and an official NFO (shown when no scene release information exists
+    or the NFO is generated).
+  - **Resolve metadata**: queries the active metadata sources again.
+  - **Correct metadata match**: opens the dialog to fix a wrong match.
+- **NFO** shows different actions depending on whether an NFO is stored:
+  - Without a stored NFO: **Add NFO** and **Generate NFO**.
+  - With a stored NFO: **Edit NFO**, **Save NFO file** (only available for releases with a release folder that has
+    no `.nfo` file yet), and for generated NFOs also **Regenerate NFO** and **Delete generated NFO**.
 
-Use the `...` menu to download the cover, edit an existing NFO, extract media data, or delete
-the resolved release information and metadata.
+Use the `...` menu to download the cover, extract media data, or delete the resolved release
+information and metadata.
+
+When an NFO is stored, Bearcat displays its text directly in the tab along with a copy button. Generated NFOs are
+labeled **Generated**.
 
 Each external IMDb ID appears once, with all sources that found it.
 
+## Generate an NFO
+
+For releases without an official NFO, such as P2P releases, **Generate NFO** creates a short NFO from the media
+data of the main video. Extract the media data first. Until media data is available, this option stays disabled.
+
+The layout comes from an [NFO template](/forum-post-templates/#nfo-templates). If you have not created any custom
+NFO templates, Bearcat uses the built-in default layout. If you have multiple templates, pick the one you want
+directly in the **NFO** menu.
+
+![generate-nfo-menu.png](images/generate-nfo-menu.png)
+
+- A generated NFO is labeled **Generated** and counts as an existing NFO for the **Required release infos**
+  [quality check](/quality-gates/).
+- Bearcat does not write it to the release folder automatically. If you need it as a file (for example, for a
+  `*.nfo` file pattern check), use **NFO > Save NFO file**.
+- The background task does not search again just because an NFO is generated. Click **Resolve > Resolve now** to
+  look for an official NFO manually. If any lookup finds an official NFO, it replaces the generated one
+  automatically.
+- Use **NFO > Regenerate NFO** to render it again, for example after updating the template.
+- Use **NFO > Delete generated NFO** to remove it. If you previously saved it as a file in the release folder,
+  that file stays and will be read as an official NFO during the next resolution.
+- Once you edit a generated NFO, Bearcat treats it as a manual NFO.
+
+![generated-nfo.png](images/generated-nfo.png)
+
 ## Correct a wrong match
 
-If Bearcat found the wrong movie, series, or game, select **Correct metadata match** and enter the
+If Bearcat found the wrong movie, series, or game, select **Resolve > Correct metadata match** and enter the
 right ID or link. Bearcat shows a preview. Click **Apply** to replace the metadata.
 
 ![correct-metadata-match-dialog.png](images/correct-metadata-match-dialog.png)

@@ -157,8 +157,12 @@ public class ReleaseInfoResolutionService(
     )
     {
         var lastCheckedThresholdDate = timeProvider.GetLocalNow() - lastCheckedThreshold;
+
+        var nfoNeedsResolution =
+            release.ReleaseNfo is null || (!respectLastCheckedAt && release.ReleaseNfo.IsGenerated);
+
         var releaseInfoNeedsResolution =
-            (release.ReleaseInfo is null || release.ReleaseNfo is null)
+            (release.ReleaseInfo is null || nfoNeedsResolution)
             && (
                 !respectLastCheckedAt
                 || release.ReleaseInfoCheckedAt is null

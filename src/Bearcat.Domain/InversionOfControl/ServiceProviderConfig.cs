@@ -89,6 +89,7 @@ using Bearcat.Domain.UseCases.ManageReleaseGroups;
 using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleases.ForumPostRendering;
 using Bearcat.Domain.UseCases.ManageReleases.MetadataMatchCorrection;
+using Bearcat.Domain.UseCases.ManageReleases.NfoGeneration;
 using Bearcat.Domain.UseCases.ManageReleases.ReleaseInfoResolution;
 using Bearcat.Domain.UseCases.ManageReleaseScreenshots.Generation;
 using Bearcat.Domain.UseCases.ManageReleaseScreenshots.Storage;
@@ -180,6 +181,7 @@ public static class ServiceProviderConfig
             services.AddScoped<ReleaseForumPostRenderModelBuilder>();
             services.AddScoped<IForumPostRenderSource, ReleaseForumPostRenderSource>();
             services.AddScoped<IForumPostRenderSource, ReleaseCollectionForumPostRenderSource>();
+            services.AddScoped<IForumPostRenderSource, ReleaseNfoRenderSource>();
             services.AddScoped<ReleaseInfoService>();
             services.AddScoped<ReleaseInfoResolutionService>();
             services.AddScoped<ReleaseNfoResolver>();

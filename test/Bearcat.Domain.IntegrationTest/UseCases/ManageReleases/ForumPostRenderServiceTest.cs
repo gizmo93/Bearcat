@@ -2,6 +2,7 @@ using Bearcat.Abstractions.Archiver;
 using Bearcat.Abstractions.Hoster;
 using Bearcat.Abstractions.ImageHoster.Results;
 using Bearcat.Abstractions.LinkCrypter;
+using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared.ForumPostRendering;
 using Bearcat.Domain.UseCases.ManageDistributionSites.Repositories;
@@ -34,7 +35,10 @@ public class ForumPostRenderServiceTest(DatabaseProvider databaseProvider)
         var renderModelBuilder = new ReleaseForumPostRenderModelBuilder(
             releaseReadRepository: releaseReadRepository,
             uploadRepository: releaseReadRepository,
-            imageLinkRepository: releaseReadRepository
+            imageLinkRepository: releaseReadRepository,
+            mediaMetadataDatabaseFactory: Mock.Of<IMediaMetadataDatabaseFactory>(factory =>
+                factory.GetByClassName() == new Dictionary<string, IMediaMetadataDatabase>()
+            )
         );
         var renderSource = new ReleaseForumPostRenderSource(
             renderModelBuilder,

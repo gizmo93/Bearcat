@@ -286,7 +286,10 @@
         </BbTabsContent>
 
         <BbTabsContent Value="@ReleaseDetailTab.ReleaseInfos" Class="space-y-4">
-            <ReleaseInfoPanel ReleaseId="@ReleaseId" ReleaseName="@release.Name" ReleaseType="@release.ReleaseType" />
+            <ReleaseInfoPanel ReleaseId="@ReleaseId"
+                              ReleaseName="@release.Name"
+                              ReleaseType="@release.ReleaseType"
+                              ReleaseFolderPath="@release.ReleaseFolderPath" />
         </BbTabsContent>
 
         <BbTabsContent Value="@ReleaseDetailTab.Archives" Class="space-y-4">

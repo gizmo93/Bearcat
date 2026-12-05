@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bearcat.Abstractions.MediaMetadataDatabase;
 using Bearcat.Domain.Shared.ForumPostRendering;
 using Bearcat.Domain.UseCases.ManageReleases.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
@@ -9,7 +10,8 @@ namespace Bearcat.Domain.UseCases.ManageReleases.ForumPostRendering;
 public class ReleaseForumPostRenderModelBuilder(
     IReleaseReadRepository releaseReadRepository,
     IReleaseForumPostUploadRepository uploadRepository,
-    IForumPostImageLinkRepository imageLinkRepository
+    IForumPostImageLinkRepository imageLinkRepository,
+    IMediaMetadataDatabaseFactory mediaMetadataDatabaseFactory
 )
 {
     public async Task<IReadOnlyDictionary<int, ReleaseForumPostServiceLinks>> LoadServiceLinksAsync(
@@ -97,6 +99,7 @@ public class ReleaseForumPostRenderModelBuilder(
                 cancellationToken
             );
 
+        var mediaMetadataDatabasesByClassName = mediaMetadataDatabaseFactory.GetByClassName();
         var renderDataByReleaseId = new Dictionary<int, ReleaseForumPostRenderData>();
 
         foreach (var release in releasesById.Values)
@@ -111,6 +114,16 @@ public class ReleaseForumPostRenderModelBuilder(
             {
                 Release = ToReleaseModel(
                     release: release,
+                    title: ReleaseTitleSelector.SelectTitle(
+                        releaseName: release.Name,
+                        info: info,
+                        metadata: metadata,
+                        isMetadataFromMediaDatabase: metadata is not null
+                            && mediaMetadataDatabasesByClassName.ContainsKey(
+                                metadata.MetadataDatabaseClassName
+                            ),
+                        classificationTitle: classification?.Title
+                    ),
                     nfo: nfosByReleaseId.GetValueOrDefault(releaseId)?.Content,
                     mediaFiles: mediaFilesByReleaseId.GetValueOrDefault(releaseId, []),
                     externalIdentifiers: externalIdentifiersByReleaseId.GetValueOrDefault(
@@ -147,6 +160,7 @@ public class ReleaseForumPostRenderModelBuilder(
 
     private static ForumPostTemplateReleaseModel ToReleaseModel(
         ReleaseReadModel release,
+        string title,
         string? nfo,
         IReadOnlyList<ReleaseMediaFileReadModel> mediaFiles,
         IReadOnlyList<ReleaseExternalIdentifierReadModel> externalIdentifiers
@@ -172,6 +186,7 @@ public class ReleaseForumPostRenderModelBuilder(
         return new ForumPostTemplateReleaseModel
         {
             Name = release.Name,
+            Title = title,
             PrimaryLanguage = GetLanguageName(release.PrimaryLanguageCode),
             Nfo = nfo ?? string.Empty,
             SteamAppId = steamAppId,
@@ -277,6 +292,8 @@ public class ReleaseForumPostRenderModelBuilder(
                 ? string.Empty
                 : file.Duration.Value.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture),
             Container = file.ContainerFormat ?? string.Empty,
+            ContainerShort = MediaStreamDisplayNames.GetContainerShortName(file.ContainerFormat),
+            SubtitleSummary = MediaStreamDisplayNames.BuildSubtitleSummary(file.SubtitleStreams),
             Video = file.VideoStream is null
                 ? ForumPostTemplateVideoStreamModel.Empty
                 : ToVideoStreamModel(file.VideoStream),
@@ -317,6 +334,8 @@ public class ReleaseForumPostRenderModelBuilder(
             Language = stream.Language ?? string.Empty,
             Title = stream.Title ?? string.Empty,
             BitrateKbps = stream.BitrateKbps,
+            BitrateMbps = MediaStreamDisplayNames.FormatBitrateMbps(stream.BitrateKbps),
+            RateControl = stream.RateControl ?? string.Empty,
         };
     }
 
@@ -335,6 +354,12 @@ public class ReleaseForumPostRenderModelBuilder(
             SampleRate = stream.SampleRate,
             BitrateKbps = stream.BitrateKbps,
             IsDefault = stream.IsDefault,
+            CodecShort = MediaStreamDisplayNames.GetAudioCodecShortName(
+                stream.Codec,
+                stream.CodecProfile
+            ),
+            ChannelsShort = MediaStreamDisplayNames.GetChannelsShortName(stream.Channels),
+            LanguageName = MediaStreamDisplayNames.GetLanguageEnglishName(stream.Language),
         };
     }
 
@@ -345,6 +370,11 @@ public class ReleaseForumPostRenderModelBuilder(
         return new ForumPostTemplateSubtitleStreamModel
         {
             Codec = stream.Codec,
+            FormatShort = MediaStreamDisplayNames.GetSubtitleFormatShortName(
+                stream.CodecId,
+                stream.Codec
+            ),
+            LanguageName = MediaStreamDisplayNames.GetLanguageEnglishName(stream.Language),
             Language = stream.Language ?? string.Empty,
             Title = stream.Title ?? string.Empty,
             Forced = stream.Forced,

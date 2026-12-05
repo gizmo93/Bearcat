@@ -13,7 +13,8 @@ You can copy the result by hand or let [posting rules](/automatic-forum-posting/
 ## Create a template
 
 1. Open **Release settings > Post templates** and click **+** next to the search field.
-2. Choose the type: **Release** or **Release collection**. You can't change it later.
+2. Choose the type: **Release**, **Release collection**, or **NFO**. You can't change it later.
+   [NFO templates](#nfo-templates) always use plain text, so the next step is skipped.
 3. Choose the output format:
 
    | Output format | Use |
@@ -128,6 +129,40 @@ in that slot.
 {{~ end ~}}
 ```
 
+### Aligning labels
+
+`text.pad_right value width char` pads `value` on the right with `char` until it reaches `width` characters.
+Use this to line up labels cleanly:
+
+```text
+{{ text.pad_right "Title" 17 "." }}: {{ release.title }}
+```
+
+This prints `Title............: ` followed by the title. `char` must be a single character.
+
+### Short media fields
+
+These fields under `release.main_video` are already formatted for NFOs and short release descriptions:
+
+| Variable | Example |
+| --- | --- |
+| `container_short` | `MKV`, `MP4` |
+| `subtitle_summary` | `German Forced / Full, English Full (SRT)` (empty without subtitles) |
+| `video.rate_control` | `2pass`, `CRF`, `CBR` (empty if not stated in the file) |
+| `video.bitrate_mbps` | `16.5` |
+| `audio.codec_short` | `AC3`, `E-AC3`, `DTS-HD MA`, `TrueHD Atmos` |
+| `audio.channels_short` | `2.0`, `5.1` |
+| `audio.language_name` | `German` (`Unknown` if not set) |
+| `subtitle.format_short` | `SRT`, `PGS`, `WebVTT` |
+| `subtitle.language_name` | `German` (`Unknown` if not set) |
+
+`audio` and `subtitle` are the loop variables of `release.main_video.audio_streams` and
+`release.main_video.subtitle_streams`. Language names in these fields are always in English.
+
+`release.title` holds the title of the movie, series, or game. Bearcat looks for it in this order: metadata
+from a media database, then release info, and finally the parsed release name. Any value that matches the
+release name itself is skipped.
+
 ### One link for all hosters
 
 Use `link_crypters` to access the containers for **Release (all hosters as mirrors)**.
@@ -180,6 +215,14 @@ Each image upload configuration has these fields:
 {{~ end ~}}
 [IMG]{{ imagelinks.pixhost.screenshotgrid.full }}[/IMG]
 ```
+
+## NFO templates
+
+NFO templates define the layout of [generated NFOs](/release-information-and-metadata/#generate-an-nfo).
+When you create a new NFO template, it starts with the built-in default layout. It has the same variables as
+a release template, except for `uploads`, `link_crypters`, and `imagelinks`, and always outputs plain text.
+
+NFO templates cannot be used for posts or posting rules.
 
 ## Render a post
 

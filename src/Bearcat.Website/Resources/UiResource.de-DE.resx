@@ -162,6 +162,7 @@
   <data name="AddReleaseInfo" xml:space="preserve"><value>Releaseinfo hinzufügen</value></data>
   <data name="EditReleaseInfoDescription" xml:space="preserve"><value>Bearbeite die Releaseinfo manuell, z. B. wenn keine Datenbank einen Treffer geliefert hat. Beim Ändern des Covers wird es erneut zu den ImageHostern hochgeladen.</value></data>
   <data name="ReleaseInfoUpdated" xml:space="preserve"><value>Releaseinfo aktualisiert</value></data>
+  <data name="ResolveActions" xml:space="preserve"><value>Auflösen</value></data>
   <data name="ResolveReleaseInfo" xml:space="preserve"><value>Jetzt auflösen</value></data>
   <data name="ExtractMediaMetadata" xml:space="preserve"><value>Mediendaten extrahieren</value></data>
   <data name="MediaMetadata" xml:space="preserve"><value>Mediendateien</value></data>
@@ -180,6 +181,15 @@
   <data name="ReleaseMetadataNotResolved" xml:space="preserve"><value>Keine passenden Metadaten gefunden</value></data>
   <data name="AddNfo" xml:space="preserve"><value>NFO hinzufügen</value></data>
   <data name="EditNfo" xml:space="preserve"><value>NFO bearbeiten</value></data>
+  <data name="GenerateNfo" xml:space="preserve"><value>NFO generieren</value></data>
+  <data name="RegenerateNfo" xml:space="preserve"><value>NFO neu generieren</value></data>
+  <data name="Generated" xml:space="preserve"><value>Generiert</value></data>
+  <data name="DeleteGeneratedNfo" xml:space="preserve"><value>Generiertes NFO löschen</value></data>
+  <data name="DeleteGeneratedNfoConfirmation" xml:space="preserve"><value>Generiertes NFO von {0} löschen? Eine gespeicherte NFO-Datei im Releaseordner bleibt erhalten.</value></data>
+  <data name="GeneratedNfoDeleted" xml:space="preserve"><value>Generiertes NFO gelöscht</value></data>
+  <data name="NfoGenerated" xml:space="preserve"><value>NFO generiert</value></data>
+  <data name="NfoGenerationFailed" xml:space="preserve"><value>NFO konnte nicht generiert werden: {0}</value></data>
+  <data name="NfoGenerationNeedsMainVideo" xml:space="preserve"><value>Zum Generieren wird ein Hauptvideo mit Mediendaten benötigt. Extrahiere zuerst die Mediendaten.</value></data>
   <data name="EditNfoDescription" xml:space="preserve"><value>Füge die NFO manuell hinzu oder bearbeite sie, z. B. wenn keine NFO-Datei existiert, keine heruntergeladen werden konnte oder die vorhandene falsch ist. Die NFO wird zusätzlich als Datei in den Releaseordner geschrieben.</value></data>
   <data name="NfoUpdated" xml:space="preserve"><value>NFO aktualisiert</value></data>
   <data name="NfoFileName" xml:space="preserve"><value>NFO-Dateiname</value></data>
@@ -854,6 +864,7 @@
   <data name="ForumPostTemplateType" xml:space="preserve"><value>Typ</value></data>
   <data name="ForumPostTemplateTypeRelease" xml:space="preserve"><value>Release</value></data>
   <data name="ForumPostTemplateTypeReleaseCollection" xml:space="preserve"><value>Releasecollection</value></data>
+  <data name="ForumPostTemplateTypeNfo" xml:space="preserve"><value>NFO</value></data>
   <data name="ForumPostTemplateOutputFormat" xml:space="preserve"><value>Ausgabeformat</value></data>
   <data name="ForumPostTemplateOutputFormatBBCode" xml:space="preserve"><value>BBCode</value></data>
   <data name="ForumPostTemplateOutputFormatPlainText" xml:space="preserve"><value>Klartext</value></data>

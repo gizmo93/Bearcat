@@ -50,12 +50,15 @@
         </BbBadge>
     }
 
-    <BbSelect TValue="ForumPostTemplateOutputFormat"
-              Value="OutputFormat"
-              ValueChanged="OutputFormatChanged"
-              Options="OutputFormatOptions"
-              AriaLabel="@L["ForumPostTemplateOutputFormat"]"
-              Class="bearcat-forum-template-editor-toolbar-select bearcat-forum-template-editor-output-format-select" />
+    @if (Type != ForumPostTemplateType.Nfo)
+    {
+        <BbSelect TValue="ForumPostTemplateOutputFormat"
+                  Value="OutputFormat"
+                  ValueChanged="OutputFormatChanged"
+                  Options="OutputFormatOptions"
+                  AriaLabel="@L["ForumPostTemplateOutputFormat"]"
+                  Class="bearcat-forum-template-editor-toolbar-select bearcat-forum-template-editor-output-format-select" />
+    }
 
     <div class="bearcat-forum-template-editor-preview-entity">
         <span class="bearcat-forum-template-editor-preview-entity-label">@L["PreviewWith"]</span>
