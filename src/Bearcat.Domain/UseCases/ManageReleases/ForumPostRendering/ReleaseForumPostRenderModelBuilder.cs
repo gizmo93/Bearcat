@@ -87,6 +87,12 @@ public class ReleaseForumPostRenderModelBuilder(
             cancellationToken
         );
 
+        var externalSubtitlesByReleaseId =
+            await releaseReadRepository.GetExternalSubtitlesByReleaseIdAsync(
+                existingReleaseIds,
+                cancellationToken
+            );
+
         var externalIdentifiersByReleaseId =
             await releaseReadRepository.GetReleaseExternalIdentifiersByReleaseIdAsync(
                 existingReleaseIds,
@@ -126,6 +132,10 @@ public class ReleaseForumPostRenderModelBuilder(
                     ),
                     nfo: nfosByReleaseId.GetValueOrDefault(releaseId)?.Content,
                     mediaFiles: mediaFilesByReleaseId.GetValueOrDefault(releaseId, []),
+                    externalSubtitles: externalSubtitlesByReleaseId.GetValueOrDefault(
+                        releaseId,
+                        []
+                    ),
                     externalIdentifiers: externalIdentifiersByReleaseId.GetValueOrDefault(
                         releaseId,
                         []
@@ -163,6 +173,7 @@ public class ReleaseForumPostRenderModelBuilder(
         string title,
         string? nfo,
         IReadOnlyList<ReleaseMediaFileReadModel> mediaFiles,
+        IReadOnlyList<ReleaseExternalSubtitleReadModel> externalSubtitles,
         IReadOnlyList<ReleaseExternalIdentifierReadModel> externalIdentifiers
     )
     {
@@ -174,8 +185,15 @@ public class ReleaseForumPostRenderModelBuilder(
             release.PrimaryLanguageCode
         );
 
+        var subtitleStreamLanguages = mainVideo
+            ?.SubtitleStreams.Select(stream => stream.Language)
+            .ToList()
+            ?? [];
+
         var subtitleLanguageCodes = ForumPostTemplateLanguageListBuilder.BuildLanguageCodes(
-            mainVideo?.SubtitleStreams.Select(stream => stream.Language).ToList() ?? [],
+            subtitleStreamLanguages
+                .Concat(externalSubtitles.Select(subtitle => subtitle.Language))
+                .ToList(),
             release.PrimaryLanguageCode
         );
 

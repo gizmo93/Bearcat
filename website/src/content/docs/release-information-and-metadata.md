@@ -9,7 +9,8 @@ Bearcat stores three kinds of information for a release:
   database links, and other release details.
 - **Metadata** describes the movie, TV show, or game: title, genre, description, cover image, and provider link.
 - **Media data** is read from the local video files with MediaInfo. It contains codecs,
-  resolution, duration, audio tracks, and subtitle tracks.
+  resolution, duration, audio tracks, and subtitle tracks. External subtitle files (`.idx`, `.srt`, `.ass`,
+  `.ssa`, `.sup`) in the release folder are listed as well.
 
 For example, Bearcat combines scene information from xREL with the title, description, and
 higher-resolution cover from TMDB.

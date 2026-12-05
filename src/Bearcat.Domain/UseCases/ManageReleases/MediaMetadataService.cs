@@ -1,6 +1,7 @@
 using Bearcat.Abstractions;
 using Bearcat.Abstractions.Media;
 using Bearcat.Domain.Entities;
+using Bearcat.Domain.UseCases.ManageReleases.Parsers;
 using Bearcat.Domain.UseCases.ManageReleases.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
@@ -27,13 +28,7 @@ public class MediaMetadataService(
             return;
         }
 
-        release.MediaFiles = await BuildMediaFilesAsync(
-            release.ReleaseFolderPath,
-            cancellationToken
-        );
-        release.MediaMetadataExtractedAt = timeProvider.GetLocalNow();
-
-        classificationService.Classify(release);
+        await ExtractIntoReleaseAsync(release, cancellationToken);
     }
 
     public async Task ExtractForReleaseAsync(
@@ -53,34 +48,53 @@ public class MediaMetadataService(
             repository.RemoveMediaFile(existingMediaFile);
         }
 
-        release.MediaFiles = await BuildMediaFilesAsync(
-            release.ReleaseFolderPath,
-            cancellationToken
-        );
-        release.MediaMetadataExtractedAt = timeProvider.GetLocalNow();
+        foreach (var existingExternalSubtitle in release.ExternalSubtitles.ToList())
+        {
+            repository.RemoveExternalSubtitle(existingExternalSubtitle);
+        }
 
-        classificationService.Classify(release);
+        await ExtractIntoReleaseAsync(release, cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<List<ReleaseMediaFile>> BuildMediaFilesAsync(
-        string? releaseFolderPath,
-        CancellationToken cancellationToken
-    )
+    private async Task ExtractIntoReleaseAsync(Release release, CancellationToken cancellationToken)
     {
+        var releaseFolderPath = release.ReleaseFolderPath;
+
         if (string.IsNullOrWhiteSpace(releaseFolderPath) || !Directory.Exists(releaseFolderPath))
         {
-            return [];
+            release.MediaFiles = [];
+            release.ExternalSubtitles = [];
+        }
+        else
+        {
+            var filePaths = GetFilePathsInReleaseFolder(releaseFolderPath);
+
+            release.MediaFiles = await BuildMediaFilesAsync(
+                releaseFolderPath: releaseFolderPath,
+                filePaths: filePaths,
+                cancellationToken: cancellationToken
+            );
+
+            release.ExternalSubtitles = await BuildExternalSubtitlesAsync(
+                releaseFolderPath: releaseFolderPath,
+                filePaths: filePaths,
+                cancellationToken: cancellationToken
+            );
         }
 
-        List<string> filePaths;
+        release.MediaMetadataExtractedAt = timeProvider.GetLocalNow();
 
+        classificationService.Classify(release);
+    }
+
+    private List<string> GetFilePathsInReleaseFolder(string releaseFolderPath)
+    {
         try
         {
-            filePaths = fileSystemService
+            return fileSystemService
                 .GetFilesInPath(releaseFolderPath, recursive: true)
-                .Where(MediaFileTypes.IsVideoFile)
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
@@ -93,10 +107,17 @@ public class MediaMetadataService(
             );
             return [];
         }
+    }
 
+    private async Task<List<ReleaseMediaFile>> BuildMediaFilesAsync(
+        string releaseFolderPath,
+        List<string> filePaths,
+        CancellationToken cancellationToken
+    )
+    {
         var mediaFiles = new List<ReleaseMediaFile>();
 
-        foreach (var filePath in filePaths)
+        foreach (var filePath in filePaths.Where(MediaFileTypes.IsVideoFile))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -127,5 +148,61 @@ public class MediaMetadataService(
         }
 
         return mediaFiles;
+    }
+
+    private async Task<List<ReleaseExternalSubtitle>> BuildExternalSubtitlesAsync(
+        string releaseFolderPath,
+        List<string> filePaths,
+        CancellationToken cancellationToken
+    )
+    {
+        var externalSubtitles = new List<ReleaseExternalSubtitle>();
+
+        foreach (var filePath in filePaths.Where(MediaFileTypes.IsExternalSubtitleFile))
+        {
+            List<string?> languages;
+
+            try
+            {
+                languages = await ReadExternalSubtitleLanguagesAsync(filePath, cancellationToken);
+            }
+            catch (Exception exception)
+                when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(
+                    exception,
+                    "Failed to read external subtitle file {FilePath}",
+                    filePath
+                );
+                continue;
+            }
+
+            var relativePath = Path.GetRelativePath(releaseFolderPath, filePath);
+
+            externalSubtitles.AddRange(
+                languages.Select(language => new ReleaseExternalSubtitle
+                {
+                    RelativePath = relativePath,
+                    Language = language,
+                })
+            );
+        }
+
+        return externalSubtitles;
+    }
+
+    private static async Task<List<string?>> ReadExternalSubtitleLanguagesAsync(
+        string filePath,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!MediaFileTypes.IsVobSubIndexFile(filePath))
+        {
+            return [ExternalSubtitleLanguageParser.ParseFileNameLanguage(filePath)];
+        }
+
+        var lines = await File.ReadAllLinesAsync(filePath, cancellationToken);
+
+        return ExternalSubtitleLanguageParser.ParseVobSubIndexLanguages(lines);
     }
 }

@@ -243,7 +243,10 @@ Vorlage, klicke auf **Post kopieren** und füge das Ergebnis in deinem Forum ode
   Managed Releases. Bearcat liest sie bei Releases, die aus einem Releasetemplate erstellt wurden,
   automatisch aus. Bei anderen Releases öffnest du den Tab **Releaseinfo** und wählst im `...`-Menü **Mediendaten extrahieren**.
 - **Sprachen:** `release.audio_languages` und `release.subtitle_languages` enthalten die Sprachen der
-  Audiospuren und Untertitel des Hauptvideos ohne Duplikate. Mit
+  Audiospuren und Untertitel des Hauptvideos ohne Duplikate. `release.subtitle_languages` enthält zusätzlich
+  externe Untertiteldateien im Releaseordner (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`). Bei `.srt`, `.ass`, `.ssa`
+  und `.sup` liest Bearcat die Sprache am Ende des Dateinamens, zum Beispiel `Movie.de.srt` oder
+  `Movie.German.forced.srt`. Mit
   `{{ release.audio_languages | array.join ", " }}` gibst du sie kommagetrennt aus. Die Namen erscheinen in der
   Primärsprache des Releases (oder auf Englisch, wenn keine gesetzt ist). Kommt sie in den Spuren vor, steht sie
   zuerst. Die passenden zweistelligen Codes wie `de` findest du in `release.audio_language_codes` und

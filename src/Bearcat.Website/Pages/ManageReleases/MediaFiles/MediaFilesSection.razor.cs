@@ -12,6 +12,14 @@ public partial class MediaFilesSection : ComponentBase
     [EditorRequired]
     public IReadOnlyList<ReleaseMediaFileReadModel> MediaFiles { get; set; } = [];
 
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<ReleaseExternalSubtitleReadModel> ExternalSubtitles { get; set; } = [];
+
+    private IEnumerable<
+        IGrouping<string, ReleaseExternalSubtitleReadModel>
+    > ExternalSubtitleFiles => ExternalSubtitles.GroupBy(subtitle => subtitle.RelativePath);
+
     private ReleaseMediaFileReadModel? MainVideo =>
         ReleaseMediaFileSelector.SelectMainVideo(MediaFiles);
 

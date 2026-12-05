@@ -70,6 +70,24 @@ public static class MediaStreamRowBuilder
         return rows;
     }
 
+    public static IReadOnlyList<MediaStreamRow> BuildForExternalSubtitleFile(
+        IReadOnlyList<ReleaseExternalSubtitleReadModel> externalSubtitles,
+        IStringLocalizer localizer
+    )
+    {
+        return externalSubtitles
+            .Select(subtitle => new MediaStreamRow(
+                Kind: localizer["Subtitle"],
+                Codec: Path.GetExtension(subtitle.RelativePath).TrimStart('.').ToUpperInvariant(),
+                Language: ValueOrDash(subtitle.Language),
+                Title: "-",
+                Details: "-",
+                IsDefault: false,
+                Forced: false
+            ))
+            .ToList();
+    }
+
     private static string FormatCodec(string codec, string? profile) =>
         string.IsNullOrWhiteSpace(profile) ? codec : $"{codec} ({profile})";
 

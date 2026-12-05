@@ -168,6 +168,7 @@
   <data name="MediaMetadata" xml:space="preserve"><value>Media files</value></data>
   <data name="MediaMetadataExtracted" xml:space="preserve"><value>Media data extracted</value></data>
   <data name="MainVideo" xml:space="preserve"><value>Main video</value></data>
+  <data name="ExternalSubtitle" xml:space="preserve"><value>External subtitle</value></data>
   <data name="Codec" xml:space="preserve"><value>Codec</value></data>
   <data name="Details" xml:space="preserve"><value>Details</value></data>
   <data name="Video" xml:space="preserve"><value>Video</value></data>

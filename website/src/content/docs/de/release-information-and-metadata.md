@@ -9,7 +9,8 @@ Bearcat speichert drei Arten von Informationen zu einem Release:
   Datenbanklinks und weitere Angaben zum Release.
 - **Metadaten** beschreiben den Film, die Serie oder das Spiel: Titel, Genre, Beschreibung, Coverbild und Anbieterlink.
 - **Mediendaten** werden mit MediaInfo aus den lokalen Videodateien gelesen. Sie enthalten Codecs,
-  Auflösung, Laufzeit, Audiospuren und Untertitelspuren.
+  Auflösung, Laufzeit, Audiospuren und Untertitelspuren. Externe Untertiteldateien (`.idx`, `.srt`, `.ass`,
+  `.ssa`, `.sup`) im Releaseordner werden ebenfalls aufgeführt.
 
 Zum Beispiel kombiniert Bearcat Sceneinfos von xREL mit Titel, Beschreibung und einem höher
 aufgelösten Cover von TMDB.

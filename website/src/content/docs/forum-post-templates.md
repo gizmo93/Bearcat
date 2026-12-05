@@ -243,7 +243,10 @@ Open a release or release collection and click **Render post** in the arrow menu
   releases. Bearcat reads them automatically for releases created from a release template. For other
   releases, open **Release info** and choose **Extract media data** from the `...` menu.
 - **Languages:** `release.audio_languages` and `release.subtitle_languages` contain the languages of the
-  main video's audio and subtitle tracks without duplicates. Use
+  main video's audio and subtitle tracks without duplicates. `release.subtitle_languages` also includes
+  external subtitle files in the release folder (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`). For `.srt`, `.ass`,
+  `.ssa`, and `.sup`, Bearcat takes the language from the end of the file name, for example `Movie.de.srt` or
+  `Movie.German.forced.srt`. Use
   `{{ release.audio_languages | array.join ", " }}` to print them as a comma-separated list. The names are in
   the release's primary language (or English if none is set). If the primary language is present, it comes
   first. The matching two-letter codes such as `de` are in `release.audio_language_codes` and

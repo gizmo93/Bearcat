@@ -52,6 +52,8 @@ public class Release
 
     public List<ReleaseMediaFile> MediaFiles { get; set; } = [];
 
+    public List<ReleaseExternalSubtitle> ExternalSubtitles { get; set; } = [];
+
     public DateTime? MediaMetadataExtractedAt { get; set; }
 
     public bool CreateScreenshots { get; set; }

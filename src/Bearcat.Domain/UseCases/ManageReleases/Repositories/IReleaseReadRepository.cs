@@ -122,6 +122,18 @@ public interface IReleaseReadRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<ReleaseExternalSubtitleReadModel>> GetExternalSubtitlesAsync(
+        int releaseId,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<
+        IReadOnlyDictionary<int, IReadOnlyList<ReleaseExternalSubtitleReadModel>>
+    > GetExternalSubtitlesByReleaseIdAsync(
+        IReadOnlyList<int> releaseIds,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ReleaseClassificationReadModel?> GetClassificationAsync(
         int releaseId,
         CancellationToken cancellationToken = default

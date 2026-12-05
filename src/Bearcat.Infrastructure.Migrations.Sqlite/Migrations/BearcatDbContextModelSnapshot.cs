@@ -1863,6 +1863,30 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.ToTable("ReleaseExternalInfos");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseExternalSubtitle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Language")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ReleaseId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReleaseId");
+
+                    b.ToTable("ReleaseExternalSubtitles");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseFolderAutomation", b =>
                 {
                     b.Property<int>("Id")
@@ -3600,6 +3624,17 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.Navigation("Urls");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseExternalSubtitle", b =>
+                {
+                    b.HasOne("Bearcat.Domain.Entities.Release", "Release")
+                        .WithMany("ExternalSubtitles")
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Release");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ReleaseFolderAutomation", b =>
                 {
                     b.HasOne("Bearcat.Domain.Entities.ReleaseTemplate", "ReleaseTemplate")
@@ -4050,6 +4085,8 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.Navigation("Classification");
 
                     b.Navigation("ExternalIdentifiers");
+
+                    b.Navigation("ExternalSubtitles");
 
                     b.Navigation("ImageUploadConfigs");
 

@@ -17,8 +17,32 @@ public static class MediaFileTypes
         ".webm",
     };
 
+    private const string VobSubIndexExtension = ".idx";
+
+    private static readonly HashSet<string> ExternalSubtitleExtensions = new(
+        StringComparer.OrdinalIgnoreCase
+    )
+    {
+        VobSubIndexExtension,
+        ".srt",
+        ".ass",
+        ".ssa",
+        ".sup",
+    };
+
     public static bool IsVideoFile(string filePath)
     {
         return VideoExtensions.Contains(Path.GetExtension(filePath));
+    }
+
+    public static bool IsExternalSubtitleFile(string filePath)
+    {
+        return ExternalSubtitleExtensions.Contains(Path.GetExtension(filePath));
+    }
+
+    public static bool IsVobSubIndexFile(string filePath)
+    {
+        return Path.GetExtension(filePath)
+            .Equals(VobSubIndexExtension, StringComparison.OrdinalIgnoreCase);
     }
 }
