@@ -1370,6 +1370,83 @@ public class XenForoForumClientTest
         </html>
         """;
 
+    [Test]
+    public async Task FindPostOfUserInThreadAsync_OwnPostOnMiddlePage_ReturnsItsUrlWithoutLoadingLaterPages()
+    {
+        // Arrange
+        string? middlePageRequestUri = null;
+        using var handler = new TestHttpMessageHandler();
+        handler.Enqueue(_ =>
+            HtmlResponse(
+                """
+                <html data-csrf="page-token">
+                    <article class="message message--post" data-author="Someone">
+                        <div class="message-attribution-main"><a href="/threads/my-release.42/post-1"></a></div>
+                    </article>
+                    <div class="pageNav-main">
+                        <li class="pageNav-page"><a href="/threads/my-release.42/">1</a></li>
+                        <li class="pageNav-page"><a href="/threads/my-release.42/page-2">2</a></li>
+                        <li class="pageNav-page"><a href="/threads/my-release.42/page-3">3</a></li>
+                    </div>
+                </html>
+                """
+            )
+        );
+        handler.Enqueue(request =>
+        {
+            middlePageRequestUri = request.RequestUri?.ToString();
+            return HtmlResponse(ThreadWithPostsPage);
+        });
+
+        using var client = CreateClient(handler);
+
+        // Act
+        var postUrl = await client.FindPostOfUserInThreadAsync(
+            threadUrl: "https://www.data-load.me/threads/my-release.42/",
+            username: "bearcat",
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        postUrl.ShouldBe("https://www.data-load.me/threads/my-release.42/post-99");
+        middlePageRequestUri.ShouldBe("https://www.data-load.me/threads/my-release.42/page-2");
+        handler.SentRequestCount.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task FindPostOfUserInThreadAsync_MorePagesThanTheLimit_ThrowsWithoutLoadingFurtherPages()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        handler.Enqueue(_ =>
+            HtmlResponse(
+                """
+                <html data-csrf="page-token">
+                    <div class="pageNav-main">
+                        <li class="pageNav-page"><a href="/threads/my-release.42/">1</a></li>
+                        <li class="pageNav-page"><a href="/threads/my-release.42/page-51">51</a></li>
+                    </div>
+                </html>
+                """
+            )
+        );
+
+        using var client = CreateClient(handler);
+
+        // Act
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            client.FindPostOfUserInThreadAsync(
+                threadUrl: "https://www.data-load.me/threads/my-release.42/",
+                username: "bearcat",
+                cancellationToken: CancellationToken.None
+            )
+        );
+
+        // Assert
+        exception.Message.ShouldContain("51 pages");
+        handler.SentRequestCount.ShouldBe(1);
+    }
+
     private static XenForoForumClient CreateClient(
         HttpMessageHandler handler,
         string baseUrl = "https://www.data-load.me/",

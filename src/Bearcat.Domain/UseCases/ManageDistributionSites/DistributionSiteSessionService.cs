@@ -275,6 +275,24 @@ public class DistributionSiteSessionService(
         );
     }
 
+    public async Task<string?> FindPostOfLoggedInUserAsync(
+        int registrationId,
+        IReadOnlyList<string> threadUrls,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var (forum, session) = await GetForumSiteAndValidSessionAsync(
+            registrationId,
+            cancellationToken
+        );
+
+        return await forum.FindPostOfLoggedInUserAsync(
+            session: session,
+            threadUrls: threadUrls,
+            cancellationToken: cancellationToken
+        );
+    }
+
     public async Task<string?> FindUrlOfSubmittedPostAsync(
         int registrationId,
         ForumTargetId target,

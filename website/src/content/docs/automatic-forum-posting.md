@@ -278,3 +278,8 @@ Posts skipped because of the hoster rules do not trigger a notification.
 
 Bearcat records each site in **Posted locations** and shows **Posted** instead of offering to post again.
 The background task only updates outdated posts on those sites. Changing the rules does not trigger a new post.
+
+On forums, Bearcat also checks the threads with a matching title for a post from your account before posting,
+in both posting modes. It reads every page of each thread. Threads with more than 50 pages are not checked;
+Bearcat stops with an error instead of posting.
+If it finds one, it replaces that post's content and saves its URL instead of posting again.

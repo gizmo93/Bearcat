@@ -120,3 +120,5 @@ In the dialog:
 **Posted locations** lists the URLs where a release or collection has been published,
 such as forum threads or WordPress posts. Confirming a post adds its URL here.
 You can find the list on the **Overview** tab of the release or collection, and add or remove links there by hand.
+When you add a link, choose its distribution site. Bearcat preselects the site with the same address.
+Only links with a site count as posted for [automatic posting](/automatic-forum-posting/).

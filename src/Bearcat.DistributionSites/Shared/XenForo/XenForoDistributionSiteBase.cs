@@ -236,6 +236,36 @@ public abstract class XenForoDistributionSiteBase<TConfig>(IHttpClientFactory ht
             );
     }
 
+    public async Task<string?> FindPostOfLoggedInUserAsync(
+        DistributionSession session,
+        IReadOnlyList<string> threadUrls,
+        CancellationToken cancellationToken
+    )
+    {
+        using var client = CreateClient(session);
+
+        var username = await client.GetLoggedInUsernameAsync(cancellationToken)
+            ?? throw new InvalidOperationException(
+                "Could not determine the logged in XenForo user."
+            );
+
+        foreach (var threadUrl in threadUrls)
+        {
+            var postUrl = await client.FindPostOfUserInThreadAsync(
+                threadUrl: threadUrl,
+                username: username,
+                cancellationToken: cancellationToken
+            );
+
+            if (postUrl is not null)
+            {
+                return postUrl;
+            }
+        }
+
+        return null;
+    }
+
     private XenForoForumClient CreateClient(DistributionSession session)
     {
         var baseUri = new Uri(

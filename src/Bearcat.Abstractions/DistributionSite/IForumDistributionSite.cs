@@ -49,6 +49,12 @@ public interface IForumDistributionSite : IDistributionSite
         CancellationToken cancellationToken
     );
 
+    Task<string?> FindPostOfLoggedInUserAsync(
+        DistributionSession session,
+        IReadOnlyList<string> threadUrls,
+        CancellationToken cancellationToken
+    );
+
     Task<string?> FindUrlOfSubmittedPostAsync(
         DistributionSession session,
         ForumTargetId target,
