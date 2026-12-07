@@ -1004,18 +1004,18 @@
   <data name="PostQueueConfigurationDescription" xml:space="preserve"><value>Controls the post queue that tracks uploads you still need to post somewhere.</value></data>
   <data name="PostQueueEnabled" xml:space="preserve"><value>Enable post queue</value></data>
   <data name="PostQueueEnabledDescription" xml:space="preserve"><value>Show the post queue and its menu indicator.</value></data>
-  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatic forum posting</value></data>
-  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Controls how the background task posts releases to distribution sites.</value></data>
-  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Maximum parallel distribution sites</value></data>
-  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>The upper limit of distribution sites that are posted to at the same time. One distribution site never receives several posts at once. 1 posts to one site after the other.</value></data>
+  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatic posting</value></data>
+  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Settings for automatic posting and posting activity.</value></data>
+  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Parallel distribution sites</value></data>
+  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>How many distribution sites Bearcat posts to at the same time. Each site only gets one post at a time. Set to 1 to post to one site after another.</value></data>
   <data name="ActivityRetentionDays" xml:space="preserve"><value>Posting activity retention</value></data>
-  <data name="ActivityRetentionDaysDescription" xml:space="preserve"><value>Posting activities on distribution sites older than this many days are deleted at the start of each automatic posting run.</value></data>
+  <data name="ActivityRetentionDaysDescription" xml:space="preserve"><value>Older entries are deleted the next time automatic posting runs.</value></data>
   <data name="PostingActivity" xml:space="preserve"><value>Posting activity</value></data>
   <data name="AllDistributionSites" xml:space="preserve"><value>All distribution sites</value></data>
   <data name="AllPostingActivityKinds" xml:space="preserve"><value>All statuses</value></data>
   <data name="SearchByName" xml:space="preserve"><value>Search by name</value></data>
   <data name="NoPostingActivityFound" xml:space="preserve"><value>No posting activity found.</value></data>
-  <data name="PostingActivityResultsSummary" xml:space="preserve"><value>Showing {0}-{1} of {2} activities</value></data>
+  <data name="PostingActivityResultsSummary" xml:space="preserve"><value>Showing {0}-{1} of {2} entries</value></data>
   <data name="Today" xml:space="preserve"><value>Today</value></data>
   <data name="Yesterday" xml:space="preserve"><value>Yesterday</value></data>
   <data name="Failed" xml:space="preserve"><value>Failed</value></data>
@@ -1027,7 +1027,7 @@
   <data name="ForumPostingActivityKind.ThreadSelectionNeeded" xml:space="preserve"><value>Thread selection needed</value></data>
   <data name="ForumPostingActivityKind.LocationAddedManually" xml:space="preserve"><value>Added manually</value></data>
   <data name="ForumPostingActivityTrigger.BackgroundTask" xml:space="preserve"><value>Background task</value></data>
-  <data name="ForumPostingActivityTrigger.User" xml:space="preserve"><value>Started by user</value></data>
+  <data name="ForumPostingActivityTrigger.User" xml:space="preserve"><value>Manual</value></data>
   <data name="FirstStartSetupConfigurationDescription" xml:space="preserve"><value>Controls the setup hints on the activity page.</value></data>
   <data name="ShowAssistantOnActivityPage" xml:space="preserve"><value>Show assistant on activity page</value></data>
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Show the banner for missing setup steps and the optional next steps on the activity page. Hide on the activity page turns this off.</value></data>

@@ -45,12 +45,13 @@ zwischen zwei Posts oder Aktualisierungen auf derselben Seite, auch nach Fehlver
 
 ## Globale Einstellungen
 
-Du findest sie unter **System > Konfigurationen > Automatisches Forenposting**:
+Du findest sie unter **System > Konfigurationen > Automatisches Posten**:
 
-| Einstellung | Standard | Wirkung |
-| --- | --- | --- |
-| Maximale parallele Verteilungsseiten | `4` | Anzahl der Seiten, auf die die Hintergrundaufgabe gleichzeitig postet. Eine Seite erhält nie mehrere Posts gleichzeitig. `1` postet auf eine Seite nach der anderen. |
-| Aufbewahrungsdauer der Postingaktivitäten | `90` Tage | Einträge im [Postingverlauf](#postingverlauf), die älter sind, werden zu Beginn jedes automatischen Postinglaufs gelöscht. |
+**Parallele Verteilungsseiten** steht standardmässig auf `4`. So viele Seiten bearbeitet die Hintergrundaufgabe
+gleichzeitig. Pro Seite läuft immer nur ein Post auf einmal. Mit `1` werden die Seiten nacheinander abgearbeitet.
+
+**Aufbewahrung des Postingverlaufs** steht standardmässig auf `90` Tagen. Ältere Einträge im
+[Postingverlauf](#postingverlauf) löscht Bearcat beim nächsten automatischen Postinglauf.
 
 ## Hoster, Linkcrypter und Bildhoster
 
@@ -278,7 +279,7 @@ Gelingt der manuelle Versuch, setzt Bearcat den Zähler zurück. Schlägt er feh
 ## Benachrichtigungen
 
 Bearcat benachrichtigt dich nach erfolgreichen Posts und Aktualisierungen.
-Bei automatischen Fehlversuchen erhältst du erst nach dem fünften eine Benachrichtigung. Frühere Fehlschläge stehen nur im Log.
+Bei automatischen Fehlversuchen erhältst du erst nach dem fünften eine Benachrichtigung. Frühere Fehlschläge stehen im [Postingverlauf](#postingverlauf) und im Log.
 Auch wenn du zwischen mehreren passenden Themen wählen musst, benachrichtigt dich Bearcat einmal.
 
 Benachrichtigungen für Posts und Aktualisierungen kannst du separat deaktivieren.
@@ -286,21 +287,14 @@ Für Posts, die Bearcat wegen der Hosterregeln überspringt, gibt es keine Benac
 
 ## Postingverlauf
 
-Öffne **Aktivität > Postingverlauf** in der Seitenleiste.
+Unter **Aktivität > Postingverlauf** siehst du alle automatischen und manuellen Posts, Aktualisierungen und Fehlversuche.
 
-Die Seite listet jeden Post und jede Aktualisierung, nach Tagen gruppiert, die neuesten zuerst. Jeder Eintrag zeigt:
+Jeder Eintrag zeigt das Release oder die Collection, die Verteilungsseite mit Ziel und passender Regel, den Status
+(**Gepostet**, **Aktualisiert**, **Posten fehlgeschlagen**, **Aktualisieren fehlgeschlagen**, **Themenauswahl nötig**
+oder **Manuell hinzugefügt**) sowie die Fehlermeldung oder den Link zum Post. Oben siehst du die heutigen Zahlen auf einen Blick.
 
-- Uhrzeit, Release oder Collection, Verteilungsseite, Zielforum oder Kategorie und die passende Regel
-- Status: **Gepostet**, **Aktualisiert**, **Posten fehlgeschlagen**, **Aktualisieren fehlgeschlagen**, **Themenauswahl nötig** oder **Manuell hinzugefügt**
-- Ob die Hintergrundaufgabe oder du den Vorgang gestartet hast
-- Die Fehlermeldung bei Fehlversuchen
-- Den Link zum Post, mit Buttons zum Öffnen und Kopieren
-
-Die Zeile oben zählt die heutigen Posts, Aktualisierungen und Fehlversuche.
-
-Filtere nach Verteilungsseite, Status und Name. Die Filter bleiben in der URL erhalten.
-
-Einträge, die älter als **Aufbewahrungsdauer der Postingaktivitäten** sind, werden gelöscht.
+Du kannst nach Verteilungsseite, Status und Name filtern; die gewählten Filter bleiben in der URL erhalten.
+Wie lange Einträge gespeichert bleiben, stellst du unter [Globale Einstellungen](#globale-einstellungen) ein.
 
 ## Veröffentlichungsorte und Duplikate
 

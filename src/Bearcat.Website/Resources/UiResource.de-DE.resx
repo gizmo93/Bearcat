@@ -1004,18 +1004,18 @@
   <data name="PostQueueConfigurationDescription" xml:space="preserve"><value>Steuert die Postwarteschlange, die Uploads erfasst, die du noch irgendwo posten musst.</value></data>
   <data name="PostQueueEnabled" xml:space="preserve"><value>Postwarteschlange aktivieren</value></data>
   <data name="PostQueueEnabledDescription" xml:space="preserve"><value>Zeigt die Postwarteschlange und ihren Indikator im Menü an.</value></data>
-  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatisches Forenposting</value></data>
-  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Steuert, wie der Hintergrundtask Releases auf Verteilungsseiten postet.</value></data>
-  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Maximale parallele Verteilungsseiten</value></data>
-  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>Die Obergrenze der Verteilungsseiten, auf die gleichzeitig gepostet wird. Eine Verteilungsseite erhält nie mehrere Posts gleichzeitig. 1 postet auf eine Seite nach der anderen.</value></data>
-  <data name="ActivityRetentionDays" xml:space="preserve"><value>Aufbewahrungsdauer der Postingaktivitäten</value></data>
-  <data name="ActivityRetentionDaysDescription" xml:space="preserve"><value>Postingaktivitäten auf Verteilungsseiten, die älter als diese Anzahl Tage sind, werden zu Beginn jedes automatischen Postinglaufs gelöscht.</value></data>
+  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatisches Posten</value></data>
+  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Einstellungen für das automatische Posten und den Postingverlauf.</value></data>
+  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Parallele Verteilungsseiten</value></data>
+  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>Auf wie viele Verteilungsseiten Bearcat gleichzeitig postet. Pro Seite läuft immer nur ein Post auf einmal. Mit 1 werden die Seiten nacheinander abgearbeitet.</value></data>
+  <data name="ActivityRetentionDays" xml:space="preserve"><value>Aufbewahrung des Postingverlaufs</value></data>
+  <data name="ActivityRetentionDaysDescription" xml:space="preserve"><value>Ältere Einträge im Postingverlauf löscht Bearcat beim nächsten automatischen Postinglauf.</value></data>
   <data name="PostingActivity" xml:space="preserve"><value>Postingverlauf</value></data>
   <data name="AllDistributionSites" xml:space="preserve"><value>Alle Verteilungsseiten</value></data>
   <data name="AllPostingActivityKinds" xml:space="preserve"><value>Alle Status</value></data>
   <data name="SearchByName" xml:space="preserve"><value>Nach Namen suchen</value></data>
-  <data name="NoPostingActivityFound" xml:space="preserve"><value>Keine Postingaktivitäten gefunden.</value></data>
-  <data name="PostingActivityResultsSummary" xml:space="preserve"><value>Zeige {0}-{1} von {2} Aktivitäten</value></data>
+  <data name="NoPostingActivityFound" xml:space="preserve"><value>Keine Einträge im Postingverlauf gefunden.</value></data>
+  <data name="PostingActivityResultsSummary" xml:space="preserve"><value>Zeige {0}-{1} von {2} Einträgen</value></data>
   <data name="Today" xml:space="preserve"><value>Heute</value></data>
   <data name="Yesterday" xml:space="preserve"><value>Gestern</value></data>
   <data name="Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
@@ -1027,7 +1027,7 @@
   <data name="ForumPostingActivityKind.ThreadSelectionNeeded" xml:space="preserve"><value>Themenauswahl nötig</value></data>
   <data name="ForumPostingActivityKind.LocationAddedManually" xml:space="preserve"><value>Manuell hinzugefügt</value></data>
   <data name="ForumPostingActivityTrigger.BackgroundTask" xml:space="preserve"><value>Hintergrundaufgabe</value></data>
-  <data name="ForumPostingActivityTrigger.User" xml:space="preserve"><value>Vom Benutzer gestartet</value></data>
+  <data name="ForumPostingActivityTrigger.User" xml:space="preserve"><value>Manuell</value></data>
   <data name="FirstStartSetupConfigurationDescription" xml:space="preserve"><value>Steuert die Einrichtungshinweise auf der Aktivitätsseite.</value></data>
   <data name="ShowAssistantOnActivityPage" xml:space="preserve"><value>Assistent auf der Aktivitätsseite anzeigen</value></data>
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Zeigt das Banner für fehlende Einrichtungsschritte und die optionalen nächsten Schritte auf der Aktivitätsseite. Ausblenden auf der Aktivitätsseite schaltet das aus.</value></data>
