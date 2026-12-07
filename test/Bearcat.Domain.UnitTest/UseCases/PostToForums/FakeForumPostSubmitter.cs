@@ -47,6 +47,25 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         return Task.FromResult<IReadOnlyList<ExistingThread>>(ExistingThreads);
     }
 
+    public Dictionary<string, string> OwnPostUrlsByThreadUrl { get; init; } = [];
+
+    public List<string> ThreadUrlsCheckedForOwnPost { get; } = [];
+
+    public Task<string?> FindPostOfLoggedInUserAsync(
+        int registrationId,
+        IReadOnlyList<string> threadUrls,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ThreadUrlsCheckedForOwnPost.AddRange(threadUrls);
+
+        var ownPostUrl = threadUrls
+            .Select(threadUrl => OwnPostUrlsByThreadUrl.GetValueOrDefault(threadUrl))
+            .FirstOrDefault(postUrl => postUrl is not null);
+
+        return Task.FromResult(ownPostUrl);
+    }
+
     public Task<SubmittedPost> SubmitNewThreadAsync(
         int registrationId,
         string targetNodeId,

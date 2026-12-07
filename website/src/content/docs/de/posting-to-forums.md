@@ -121,3 +121,5 @@ Im Dialog:
 etwa Forenthreads oder Posts in WordPress. Wenn du einen Post bestätigst, speichert Bearcat seine URL hier.
 Du findest die Liste im Tab **Übersicht** des Releases oder der Collection.
 Dort kannst du Links auch von Hand hinzufügen oder entfernen.
+Wähle beim Hinzufügen die Verteilungsseite des Links. Bearcat wählt die Seite mit derselben Adresse vor.
+Nur Links mit Verteilungsseite zählen beim [automatischen Posten](/de/automatic-forum-posting/) als gepostet.

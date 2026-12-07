@@ -1,3 +1,6 @@
+using Bearcat.Domain.UseCases.ManageDistributionSites;
+using Bearcat.Domain.UseCases.ManageDistributionSites.ReadModels;
+using Bearcat.Domain.UseCases.ManageDistributionSites.Repositories;
 using Bearcat.Domain.UseCases.ManagePostedLocations;
 using Bearcat.Domain.UseCases.ManagePostedLocations.ReadModels;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Repositories;
@@ -7,6 +10,7 @@ using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
+using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -27,7 +31,13 @@ public partial class PostedLocations(
     [Parameter]
     public EventCallback OnLocationsChanged { get; set; }
 
+    private const int NoDistributionSiteValue = 0;
+
     private IReadOnlyList<PostedLocationReadModel> locations = [];
+    private IReadOnlyList<DistributionSiteRegistrationReadModel> registrations = [];
+    private IReadOnlyDictionary<int, string> baseUrlsByRegistrationId =
+        new Dictionary<int, string>();
+    private int selectedRegistrationId = NoDistributionSiteValue;
     private string? newUrl;
     private BbInput? urlInput;
     private bool isAdding;
@@ -63,17 +73,71 @@ public partial class PostedLocations(
         await urlInput.FocusAsync();
     }
 
-    private void StartAdding()
+    private IReadOnlyList<SelectOption<int>> RegistrationOptions =>
+        registrations
+            .Select(registration => new SelectOption<int>(
+                registration.DistributionSiteRegistrationId,
+                registration.Name
+            ))
+            .Prepend(new SelectOption<int>(NoDistributionSiteValue, L["NoDistributionSite"]))
+            .ToList();
+
+    private async Task StartAddingAsync()
     {
         isAdding = true;
         isUrlInputFocusRequested = true;
         errorMessage = null;
+        selectedRegistrationId = NoDistributionSiteValue;
+
+        var allRegistrations = await operationRunner.RunAsync(
+            (IDistributionSiteRegistrationReadRepository repository) => repository.GetAllAsync()
+        );
+        registrations = allRegistrations
+            .Where(registration => registration.IsActive)
+            .OrderBy(registration => registration.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var registrationIds = registrations
+            .Select(registration => registration.DistributionSiteRegistrationId)
+            .ToList();
+
+        baseUrlsByRegistrationId = await operationRunner.RunAsync(
+            (DistributionSiteRegistrationService service) =>
+                service.GetBaseUrlsByRegistrationIdAsync(registrationIds)
+        );
     }
 
     private void CancelAdding()
     {
         isAdding = false;
         newUrl = null;
+        selectedRegistrationId = NoDistributionSiteValue;
+    }
+
+    private void SelectRegistrationMatchingUrl()
+    {
+        var urlHost = newUrl is null ? null : UrlHost.GetHostWithoutWwwPrefix(newUrl);
+
+        if (urlHost is null)
+        {
+            return;
+        }
+
+        var matchingRegistrationId = baseUrlsByRegistrationId
+            .Where(entry =>
+                string.Equals(
+                    UrlHost.GetHostWithoutWwwPrefix(entry.Value),
+                    urlHost,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            .Select(entry => (int?)entry.Key)
+            .FirstOrDefault();
+
+        if (matchingRegistrationId is { } registrationId)
+        {
+            selectedRegistrationId = registrationId;
+        }
     }
 
     private void HandleAddFormKeyDown(KeyboardEventArgs eventArgs)
@@ -92,6 +156,8 @@ public partial class PostedLocations(
         }
 
         var url = newUrl;
+        int? distributionSiteRegistrationId =
+            selectedRegistrationId == NoDistributionSiteValue ? null : selectedRegistrationId;
 
         await RunBusyAsync(async () =>
         {
@@ -99,15 +165,24 @@ public partial class PostedLocations(
             {
                 if (ReleaseCollectionId is { } collectionId)
                 {
-                    await service.AddForCollectionAsync(collectionId, url);
+                    await service.AddForCollectionAsync(
+                        releaseCollectionId: collectionId,
+                        url: url,
+                        distributionSiteRegistrationId: distributionSiteRegistrationId
+                    );
                     return;
                 }
 
-                await service.AddForReleaseAsync(ReleaseId!.Value, url);
+                await service.AddForReleaseAsync(
+                    releaseId: ReleaseId!.Value,
+                    url: url,
+                    distributionSiteRegistrationId: distributionSiteRegistrationId
+                );
             });
 
             newUrl = null;
             isAdding = false;
+            selectedRegistrationId = NoDistributionSiteValue;
             await ReloadAsync();
             await OnLocationsChanged.InvokeAsync();
         });

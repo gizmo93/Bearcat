@@ -988,6 +988,7 @@
   <data name="PostedLocations" xml:space="preserve"><value>Posted locations</value></data>
   <data name="NoPostedLocationsYet" xml:space="preserve"><value>No posted locations yet.</value></data>
   <data name="PostedLocationUrlPlaceholder" xml:space="preserve"><value>https://example.org/...</value></data>
+  <data name="NoDistributionSite" xml:space="preserve"><value>No distribution site</value></data>
   <data name="PostedLocationRecorded" xml:space="preserve"><value>Saved where you posted.</value></data>
   <data name="PostedLocationManualHelp" xml:space="preserve"><value>Could not detect the post automatically. Paste the URL of your post to save it.</value></data>
   <data name="PostedLocationUrlRequired" xml:space="preserve"><value>A URL is required.</value></data>

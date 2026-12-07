@@ -15,6 +15,8 @@ public sealed partial class XenForoForumClient : IDisposable
 {
     public const string HttpClientName = "XenForo";
 
+    private const int MaximumThreadPagesToSearchForOwnPost = 50;
+
     private const string LoginCaptchaSelector =
         "[data-xf-init*='captcha'], [data-xf-init*='turnstile'], .g-recaptcha, .h-captcha, .cf-turnstile";
 
@@ -746,6 +748,44 @@ public sealed partial class XenForoForumClient : IDisposable
         }
 
         return GetPostUrl(FindLastPostOfUser(document, username));
+    }
+
+    public async Task<string?> FindPostOfUserInThreadAsync(
+        string threadUrl,
+        string username,
+        CancellationToken cancellationToken
+    )
+    {
+        var firstPage = await GetDocumentAsync(threadUrl, cancellationToken);
+        var postUrlOnFirstPage = GetPostUrl(FindFirstPostOfUser(firstPage, username));
+
+        if (postUrlOnFirstPage is not null)
+        {
+            return postUrlOnFirstPage;
+        }
+
+        var lastPageNumber = GetLastPageNumber(firstPage);
+
+        if (lastPageNumber > MaximumThreadPagesToSearchForOwnPost)
+        {
+            throw new InvalidOperationException(
+                $"The thread {threadUrl} has {lastPageNumber} pages. Bearcat checks at most {MaximumThreadPagesToSearchForOwnPost} pages for an own post and does not post without that check."
+            );
+        }
+
+        for (var pageNumber = 2; pageNumber <= lastPageNumber; pageNumber++)
+        {
+            var pageUrl = new Uri(CreateUriWithTrailingSlash(threadUrl), $"page-{pageNumber}");
+            var page = await GetDocumentAsync(pageUrl.ToString(), cancellationToken);
+            var postUrl = GetPostUrl(FindFirstPostOfUser(page, username));
+
+            if (postUrl is not null)
+            {
+                return postUrl;
+            }
+        }
+
+        return null;
     }
 
     public async Task<string?> FindNewThreadPostUrlAsync(

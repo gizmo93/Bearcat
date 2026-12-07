@@ -279,3 +279,8 @@ Für Posts, die Bearcat wegen der Hosterregeln überspringt, gibt es keine Benac
 
 Bearcat speichert jede Seite unter **Veröffentlichungsorte** und zeigt **Gepostet**, statt erneutes Posten anzubieten.
 Die Hintergrundaufgabe aktualisiert dort nur veraltete Posts. Geänderte Regeln lösen keinen neuen Post aus.
+
+In Foren prüft Bearcat vor dem Posten zusätzlich die Themen mit passendem Titel auf einen Post deines Kontos,
+in beiden Postingmodi. Dabei liest es alle Seiten jedes Themas. Themen mit mehr als 50 Seiten prüft es nicht;
+Bearcat bricht dann mit einem Fehler ab, statt zu posten.
+Findet es einen, ersetzt es dessen Inhalt und speichert seine URL, statt erneut zu posten.

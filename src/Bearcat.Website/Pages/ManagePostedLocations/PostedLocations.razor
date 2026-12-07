@@ -11,7 +11,7 @@
             <BbButton Variant="ButtonVariant.Outline"
                       Size="ButtonSize.Small"
                       Disabled="isBusy"
-                      OnClick="StartAdding">
+                      OnClick="StartAddingAsync">
                 <LucideIcon Name="plus" class="h-4 w-4" />
                 @L["Add"]
             </BbButton>
@@ -88,10 +88,16 @@
                   @onkeydown="HandleAddFormKeyDown">
                 <BbInput @ref="urlInput"
                          @bind-Value="newUrl"
+                         @bind-Value:after="SelectRegistrationMatchingUrl"
                          Type="InputType.Url"
                          Class="min-w-0 flex-1"
                          Placeholder="@L["PostedLocationUrlPlaceholder"]"
                          AriaLabel="@L["PostedLocationUrlPlaceholder"]" />
+                <BbSelect TValue="int"
+                          @bind-Value="selectedRegistrationId"
+                          Options="RegistrationOptions"
+                          AriaLabel="@L["DistributionSite"]"
+                          Class="w-48 shrink-0" />
                 <BbButton Type="ButtonType.Submit"
                           Size="ButtonSize.Small"
                           Disabled="isBusy">

@@ -6,6 +6,7 @@ using Bearcat.Domain.Shared.ForumPosting;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Bearcat.Domain.UseCases.PostToForums.PostCreation;
 
@@ -15,7 +16,8 @@ public class AutoForumPostCreationService(
     IForumPostContentRenderer contentRenderer,
     IForumPostSubmitter submitter,
     INotificationService notificationService,
-    UploadsPostedStatusService uploadsPostedStatusService
+    UploadsPostedStatusService uploadsPostedStatusService,
+    ILogger<AutoForumPostCreationService> logger
 )
 {
     public async Task<AutoPostResult> CreatePostOnSiteAsync(
@@ -169,23 +171,56 @@ public class AutoForumPostCreationService(
             );
         }
 
-        string? threadUrl;
-
-        if (shouldSearchMatchingThread)
-        {
-            var matchingThreads = await FindMatchingThreadsAsync(
+        var matchingThreads = shouldSearchMatchingThread
+            ? await FindMatchingThreadsAsync(
                 plan: plan,
                 site: site,
                 rule: rule,
                 cancellationToken: cancellationToken
+            )
+            : [];
+
+        var threadUrlsToCheckForOwnPost = shouldSearchMatchingThread
+            ? matchingThreads.Select(thread => thread.Url).ToList()
+            : new[] { chosenThreadUrl }.OfType<string>().ToList();
+
+        if (threadUrlsToCheckForOwnPost.Count > 0)
+        {
+            var ownPostUrl = await submitter.FindPostOfLoggedInUserAsync(
+                registrationId: site.DistributionSiteRegistrationId,
+                threadUrls: threadUrlsToCheckForOwnPost,
+                cancellationToken: cancellationToken
             );
 
-            if (matchingThreads.Count > 1)
+            if (ownPostUrl is not null)
+            {
+                return await UpdateOwnPostFoundOnForumAsync(
+                    plan: plan,
+                    site: site,
+                    rule: rule,
+                    ownPostUrl: ownPostUrl,
+                    body: rendered.Content,
+                    cancellationToken: cancellationToken
+                );
+            }
+        }
+
+        string? threadUrl;
+
+        if (shouldSearchMatchingThread)
+        {
+            if (rule.PostMode == ForumPostPostMode.AlwaysNewThread)
+            {
+                threadUrl = null;
+            }
+            else if (matchingThreads.Count > 1)
             {
                 return AutoPostResult.ThreadSelectionNeeded(matchingThreads);
             }
-
-            threadUrl = matchingThreads.FirstOrDefault()?.Url;
+            else
+            {
+                threadUrl = matchingThreads.FirstOrDefault()?.Url;
+            }
         }
         else
         {
@@ -298,6 +333,14 @@ public class AutoForumPostCreationService(
             cancellationToken: cancellationToken
         );
 
+        logger.LogInformation(
+            "Recorded posted location {Url} of {EntityType} {EntityId} on distribution site registration {DistributionSiteRegistrationId}",
+            submittedPost.Url,
+            plan.EntityType,
+            plan.EntityId,
+            site.DistributionSiteRegistrationId
+        );
+
         var uploadsMarkedPosted =
             await uploadsPostedStatusService.MarkUploadsPostedWhenNoSiteIsLeftAsync(
                 entityType: plan.EntityType,
@@ -308,6 +351,44 @@ public class AutoForumPostCreationService(
         return AutoPostResult.Posted(submittedPost.Url, uploadsMarkedPosted);
     }
 
+    private async Task<AutoPostResult> UpdateOwnPostFoundOnForumAsync(
+        AutoPostPlan plan,
+        AutoPostSiteEntry site,
+        ForumPostingRule rule,
+        string ownPostUrl,
+        string body,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await IsAlreadyPostedAsync(plan, site, cancellationToken))
+        {
+            return AutoPostResult.Skipped(AutoPostSkipReason.AlreadyPosted);
+        }
+
+        logger.LogInformation(
+            "Found own post {OwnPostUrl} of {EntityType} {EntityId} on distribution site registration {DistributionSiteRegistrationId} that is not recorded; updating it instead of posting again",
+            ownPostUrl,
+            plan.EntityType,
+            plan.EntityId,
+            site.DistributionSiteRegistrationId
+        );
+
+        var editedPost = await submitter.EditPostAsync(
+            registrationId: site.DistributionSiteRegistrationId,
+            postedUrl: ownPostUrl,
+            body: body,
+            cancellationToken: cancellationToken
+        );
+
+        return await RecordPostedLocationAsync(
+            plan: plan,
+            site: site,
+            rule: rule,
+            submittedPost: editedPost,
+            cancellationToken: cancellationToken
+        );
+    }
+
     private async Task<List<ExistingThread>> FindMatchingThreadsAsync(
         AutoPostPlan plan,
         AutoPostSiteEntry site,
@@ -315,11 +396,6 @@ public class AutoForumPostCreationService(
         CancellationToken cancellationToken
     )
     {
-        if (rule.PostMode != ForumPostPostMode.ReplyToExistingElseNewThread)
-        {
-            return [];
-        }
-
         var postName = BuildPostName(plan, site);
 
         var existingThreads = await submitter.FindExistingThreadsAsync(

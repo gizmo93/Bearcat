@@ -988,6 +988,7 @@
   <data name="PostedLocations" xml:space="preserve"><value>Veröffentlichungsorte</value></data>
   <data name="NoPostedLocationsYet" xml:space="preserve"><value>Noch keine Veröffentlichungsorte.</value></data>
   <data name="PostedLocationUrlPlaceholder" xml:space="preserve"><value>https://example.org/...</value></data>
+  <data name="NoDistributionSite" xml:space="preserve"><value>Keine Verteilungsseite</value></data>
   <data name="PostedLocationRecorded" xml:space="preserve"><value>Gespeichert, wo du gepostet hast.</value></data>
   <data name="PostedLocationManualHelp" xml:space="preserve"><value>Der Beitrag konnte nicht automatisch erkannt werden. Füge die URL deines Posts ein, um sie zu speichern.</value></data>
   <data name="PostedLocationUrlRequired" xml:space="preserve"><value>Eine URL ist erforderlich.</value></data>

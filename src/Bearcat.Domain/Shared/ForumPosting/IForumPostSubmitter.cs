@@ -11,6 +11,12 @@ public interface IForumPostSubmitter
         CancellationToken cancellationToken = default
     );
 
+    Task<string?> FindPostOfLoggedInUserAsync(
+        int registrationId,
+        IReadOnlyList<string> threadUrls,
+        CancellationToken cancellationToken = default
+    );
+
     Task<SubmittedPost> SubmitNewThreadAsync(
         int registrationId,
         string targetNodeId,

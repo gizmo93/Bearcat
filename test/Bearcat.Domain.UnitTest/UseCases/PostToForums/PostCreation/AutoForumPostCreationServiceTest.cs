@@ -5,6 +5,7 @@ using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
 namespace Bearcat.Domain.UnitTest.UseCases.PostToForums.PostCreation;
@@ -185,7 +186,7 @@ public class AutoForumPostCreationServiceTest
     }
 
     [Test]
-    public async Task CreatePostOnSiteAsync_AlwaysNewThread_DoesNotSearchForExistingThreads()
+    public async Task CreatePostOnSiteAsync_AlwaysNewThreadWithMatchingThreadWithoutOwnPost_StartsNewThread()
     {
         // Arrange
         var repository = CreateRepository(
@@ -193,7 +194,13 @@ public class AutoForumPostCreationServiceTest
         );
         var submitter = new FakeForumPostSubmitter
         {
-            ExistingThreads = [new ExistingThread("First", "https://forum.test/threads/first")],
+            ExistingThreads =
+            [
+                new ExistingThread(
+                    "Some Movie 2021 1080p BluRay GROUP",
+                    "https://forum.test/threads/matching"
+                ),
+            ],
         };
         var service = CreateService(repository, submitter);
 
@@ -206,8 +213,61 @@ public class AutoForumPostCreationServiceTest
 
         // Assert
         result.Status.ShouldBe(AutoPostResultStatus.Posted);
-        submitter.SearchedReleaseNames.ShouldBeEmpty();
+        submitter
+            .ThreadUrlsCheckedForOwnPost.ShouldHaveSingleItem()
+            .ShouldBe("https://forum.test/threads/matching");
+        submitter.Replies.ShouldBeEmpty();
         submitter.NewThreads.ShouldHaveSingleItem().PrefixIds.ShouldBeEmpty();
+    }
+
+    [TestCase(ForumPostPostMode.ReplyToExistingElseNewThread)]
+    [TestCase(ForumPostPostMode.AlwaysNewThread)]
+    public async Task CreatePostOnSiteAsync_OwnPostInMatchingThreadNotRecorded_UpdatesItAndRecordsItInsteadOfPostingAgain(
+        ForumPostPostMode postMode
+    )
+    {
+        // Arrange
+        var repository = CreateRepository(AutoPostTestFactory.Rule(postMode: postMode));
+        var submitter = new FakeForumPostSubmitter
+        {
+            ExistingThreads =
+            [
+                new ExistingThread(
+                    "Some Movie 2021 1080p BluRay GROUP PROPER",
+                    "https://forum.test/threads/1"
+                ),
+                new ExistingThread(
+                    "Some Movie 2021 1080p BluRay GROUP REPACK",
+                    "https://forum.test/threads/2"
+                ),
+            ],
+            OwnPostUrlsByThreadUrl =
+            {
+                ["https://forum.test/threads/2"] = "https://forum.test/threads/2/post-7",
+            },
+        };
+        var service = CreateService(repository, submitter);
+
+        // Act
+        var result = await service.CreatePostOnSiteAsync(
+            entityType: ForumPostTemplateType.Release,
+            entityId: 1,
+            distributionSiteRegistrationId: 5
+        );
+
+        // Assert
+        result.Status.ShouldBe(AutoPostResultStatus.Posted);
+        result.PostedUrl.ShouldBe(submitter.EditedPostUrl);
+        submitter.NewThreads.ShouldBeEmpty();
+        submitter.Replies.ShouldBeEmpty();
+
+        var editedPost = submitter.EditedPosts.ShouldHaveSingleItem();
+        editedPost.RegistrationId.ShouldBe(5);
+        editedPost.PostedUrl.ShouldBe("https://forum.test/threads/2/post-7");
+        editedPost.Body.ShouldBe("Rendered body");
+        repository
+            .RecordedPostedLocations.ShouldHaveSingleItem()
+            .Url.ShouldBe(submitter.EditedPostUrl);
     }
 
     [Test]
@@ -804,7 +864,8 @@ public class AutoForumPostCreationServiceTest
             contentRenderer: contentRenderer ?? new FakeForumPostContentRenderer(),
             submitter: submitter,
             notificationService: notificationService ?? new FakeNotificationService(),
-            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository)
+            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository),
+            logger: NullLogger<AutoForumPostCreationService>.Instance
         );
     }
 }
