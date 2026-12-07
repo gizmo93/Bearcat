@@ -33,6 +33,30 @@ public class PostedLocationWriteRepository(IBearcatWriteDbContext dbWrite)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<(
+        string EntityName,
+        string? DistributionSiteRegistrationName
+    )> GetEntityNameAndSiteNameAsync(
+        int postedLocationId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var names = await dbWrite
+            .PostedLocations.Where(location => location.Id == postedLocationId)
+            .Select(location => new
+            {
+                EntityName = location.ReleaseId != null
+                    ? location.Release!.Name
+                    : location.ReleaseCollection!.Name,
+                DistributionSiteRegistrationName = location.DistributionSiteRegistrationId == null
+                    ? null
+                    : location.DistributionSiteRegistration!.Name,
+            })
+            .FirstAsync(cancellationToken);
+
+        return (names.EntityName, names.DistributionSiteRegistrationName);
+    }
+
     public async Task DeleteForumPostingFailureAsync(
         int? releaseId,
         int? releaseCollectionId,

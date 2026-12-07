@@ -15,6 +15,14 @@ public interface IPostedLocationWriteRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<(
+        string EntityName,
+        string? DistributionSiteRegistrationName
+    )> GetEntityNameAndSiteNameAsync(
+        int postedLocationId,
+        CancellationToken cancellationToken = default
+    );
+
     Task DeleteForumPostingFailureAsync(
         int? releaseId,
         int? releaseCollectionId,

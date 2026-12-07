@@ -4,8 +4,10 @@ using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
+using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Shouldly;
 
 namespace Bearcat.Domain.UnitTest.UseCases.PostToForums.PostCreation;
@@ -131,7 +133,12 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = CreateRepository(AutoPostTestFactory.Rule());
         var submitter = new FakeForumPostSubmitter();
-        var service = CreateService(repository, submitter);
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var service = CreateService(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
 
         var plan = await new AutoForumPostingPlanService(repository).GetPlanAsync(
             ForumPostTemplateType.Release,
@@ -152,6 +159,49 @@ public class AutoForumPostCreationServiceTest
         result.SkipReason.ShouldBe(AutoPostSkipReason.AlreadyPosted);
         submitter.NewThreads.ShouldBeEmpty();
         submitter.Replies.ShouldBeEmpty();
+        activityRepository.Invocations.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task CreatePostOnSiteAsync_Posted_RecordsPostedActivityTriggeredByUser()
+    {
+        // Arrange
+        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var submitter = new FakeForumPostSubmitter();
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var service = CreateService(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
+
+        // Act
+        var result = await service.CreatePostOnSiteAsync(
+            entityType: ForumPostTemplateType.Release,
+            entityId: 1,
+            distributionSiteRegistrationId: 5
+        );
+
+        // Assert
+        result.Status.ShouldBe(AutoPostResultStatus.Posted);
+        activityRepository.Verify(
+            activities =>
+                activities.AddAsync(
+                    ForumPostTemplateType.Release,
+                    1,
+                    It.IsAny<string>(),
+                    5,
+                    It.IsAny<string?>(),
+                    ForumPostingActivityKind.Posted,
+                    ForumPostingActivityTrigger.User,
+                    submitter.NewThreadUrl,
+                    It.IsAny<string?>(),
+                    It.IsAny<string?>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
     }
 
     [Test]
@@ -853,7 +903,8 @@ public class AutoForumPostCreationServiceTest
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
         FakeForumPostContentRenderer? contentRenderer = null,
-        FakeNotificationService? notificationService = null
+        FakeNotificationService? notificationService = null,
+        Mock<IForumPostingActivityRepository>? activityRepository = null
     )
     {
         var planService = new AutoForumPostingPlanService(repository);
@@ -865,6 +916,9 @@ public class AutoForumPostCreationServiceTest
             submitter: submitter,
             notificationService: notificationService ?? new FakeNotificationService(),
             uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository),
+            activityRepository: (
+                activityRepository ?? new Mock<IForumPostingActivityRepository>()
+            ).Object,
             logger: NullLogger<AutoForumPostCreationService>.Instance
         );
     }

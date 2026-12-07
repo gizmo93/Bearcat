@@ -989,7 +989,7 @@
   <data name="NoPostedLocationsYet" xml:space="preserve"><value>No posted locations yet.</value></data>
   <data name="PostedLocationUrlPlaceholder" xml:space="preserve"><value>https://example.org/...</value></data>
   <data name="NoDistributionSite" xml:space="preserve"><value>No distribution site</value></data>
-  <data name="PostedLocationRecorded" xml:space="preserve"><value>Saved where you posted.</value></data>
+  <data name="PostedLocationAddedManually" xml:space="preserve"><value>Saved where you posted.</value></data>
   <data name="PostedLocationManualHelp" xml:space="preserve"><value>Could not detect the post automatically. Paste the URL of your post to save it.</value></data>
   <data name="PostedLocationUrlRequired" xml:space="preserve"><value>A URL is required.</value></data>
   <data name="PostQueue" xml:space="preserve"><value>Post queue</value></data>
@@ -1008,6 +1008,8 @@
   <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Controls how the background task posts releases to distribution sites.</value></data>
   <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Maximum parallel distribution sites</value></data>
   <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>The upper limit of distribution sites that are posted to at the same time. One distribution site never receives several posts at once. 1 posts to one site after the other.</value></data>
+  <data name="ActivityRetentionDays" xml:space="preserve"><value>Posting activity retention</value></data>
+  <data name="ActivityRetentionDaysDescription" xml:space="preserve"><value>Posting activities on distribution sites older than this many days are deleted at the start of each automatic posting run.</value></data>
   <data name="FirstStartSetupConfigurationDescription" xml:space="preserve"><value>Controls the setup hints on the activity page.</value></data>
   <data name="ShowAssistantOnActivityPage" xml:space="preserve"><value>Show assistant on activity page</value></data>
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Show the banner for missing setup steps and the optional next steps on the activity page. Hide on the activity page turns this off.</value></data>

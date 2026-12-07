@@ -14,4 +14,8 @@ public class AutoForumPostingConfiguration : IApplicationConfiguration
         "MaxParallelDistributionSitesDescription"
     )]
     public int MaxParallelDistributionSites { get; set; } = 4;
+
+    [ApplicationConfigurationProperty("ActivityRetentionDays", "ActivityRetentionDaysDescription")]
+    [ApplicationConfigurationUnit(ApplicationConfigurationUnit.Days)]
+    public int ActivityRetentionDays { get; set; } = 90;
 }

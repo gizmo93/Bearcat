@@ -17,6 +17,7 @@ public class AutoForumPostCreationService(
     IForumPostSubmitter submitter,
     INotificationService notificationService,
     UploadsPostedStatusService uploadsPostedStatusService,
+    IForumPostingActivityRepository activityRepository,
     ILogger<AutoForumPostCreationService> logger
 )
 {
@@ -41,12 +42,18 @@ public class AutoForumPostCreationService(
             return AutoPostResult.Skipped(AutoPostSkipReason.SiteNotConfigured);
         }
 
-        return await CreatePostForPlannedSiteAsync(plan, site, cancellationToken);
+        return await CreatePostForPlannedSiteAsync(
+            plan: plan,
+            site: site,
+            trigger: ForumPostingActivityTrigger.User,
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task<AutoPostResult> CreatePostForPlannedSiteAsync(
         AutoPostPlan plan,
         AutoPostSiteEntry site,
+        ForumPostingActivityTrigger trigger,
         CancellationToken cancellationToken = default
     )
     {
@@ -55,6 +62,7 @@ public class AutoForumPostCreationService(
             site: site,
             shouldSearchMatchingThread: true,
             chosenThreadUrl: null,
+            trigger: trigger,
             cancellationToken: cancellationToken
         );
     }
@@ -71,6 +79,7 @@ public class AutoForumPostCreationService(
             site: site,
             shouldSearchMatchingThread: false,
             chosenThreadUrl: threadUrl,
+            trigger: ForumPostingActivityTrigger.User,
             cancellationToken: cancellationToken
         );
     }
@@ -80,6 +89,7 @@ public class AutoForumPostCreationService(
         AutoPostSiteEntry site,
         bool shouldSearchMatchingThread,
         string? chosenThreadUrl,
+        ForumPostingActivityTrigger trigger,
         CancellationToken cancellationToken
     )
     {
@@ -110,7 +120,7 @@ public class AutoForumPostCreationService(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            return AutoPostResult.Failed([exception.Message]);
+            result = AutoPostResult.Failed([exception.Message]);
         }
 
         if (result.Status == AutoPostResultStatus.Posted)
@@ -130,7 +140,55 @@ public class AutoForumPostCreationService(
             );
         }
 
+        await RecordActivityAsync(
+            plan: plan,
+            site: site,
+            trigger: trigger,
+            result: result,
+            cancellationToken: cancellationToken
+        );
+
         return result;
+    }
+
+    private async Task RecordActivityAsync(
+        AutoPostPlan plan,
+        AutoPostSiteEntry site,
+        ForumPostingActivityTrigger trigger,
+        AutoPostResult result,
+        CancellationToken cancellationToken
+    )
+    {
+        ForumPostingActivityKind? kind = result.Status switch
+        {
+            AutoPostResultStatus.Posted => ForumPostingActivityKind.Posted,
+            AutoPostResultStatus.Failed => ForumPostingActivityKind.PostFailed,
+            AutoPostResultStatus.ThreadSelectionNeeded =>
+                ForumPostingActivityKind.ThreadSelectionNeeded,
+            _ => null,
+        };
+
+        if (kind is null)
+        {
+            return;
+        }
+
+        await activityRepository.AddAsync(
+            entityType: plan.EntityType,
+            entityId: plan.EntityId,
+            entityName: plan.EntityName,
+            distributionSiteRegistrationId: site.DistributionSiteRegistrationId,
+            distributionSiteRegistrationName: site.Registration.Name,
+            kind: kind.Value,
+            trigger: trigger,
+            url: result.PostedUrl,
+            forumPostingRuleName: site.MatchedRule?.Name,
+            targetPath: site.MatchedRule?.TargetPathSnapshot,
+            errorMessage: result.Status == AutoPostResultStatus.Failed
+                ? string.Join(" ", result.Errors)
+                : null,
+            cancellationToken: cancellationToken
+        );
     }
 
     private async Task<AutoPostResult> RenderAndSubmitPostAsync(

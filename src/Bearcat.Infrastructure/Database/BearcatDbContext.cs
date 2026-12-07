@@ -20,6 +20,8 @@ public sealed class BearcatDbContext : DbContext, IBearcatReadDbContext, IBearca
 
     public DbSet<ForumPostingFailure> ForumPostingFailures { get; set; } = null!;
 
+    public DbSet<ForumPostingActivity> ForumPostingActivities { get; set; } = null!;
+
     public DbSet<ImageUpload> ImageUploads { get; set; } = null!;
 
     public DbSet<ImageUploadUrl> ImageUploadUrls { get; set; } = null!;

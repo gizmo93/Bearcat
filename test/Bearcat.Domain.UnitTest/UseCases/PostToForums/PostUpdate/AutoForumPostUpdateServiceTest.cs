@@ -2,7 +2,9 @@ using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostUpdate;
+using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Moq;
 using Shouldly;
 
 namespace Bearcat.Domain.UnitTest.UseCases.PostToForums.PostUpdate;
@@ -421,7 +423,8 @@ public class AutoForumPostUpdateServiceTest
             contentRenderer: contentRenderer ?? new FakeForumPostContentRenderer(),
             submitter: submitter,
             notificationService: notificationService ?? new FakeNotificationService(),
-            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository)
+            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository),
+            activityRepository: new Mock<IForumPostingActivityRepository>().Object
         );
     }
 }

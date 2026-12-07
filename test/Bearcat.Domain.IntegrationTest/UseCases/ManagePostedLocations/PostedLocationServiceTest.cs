@@ -20,9 +20,12 @@ public class PostedLocationServiceTest(DatabaseProvider databaseProvider)
     [SetUp]
     public void Setup()
     {
+        var timeProvider = new ControllableTimeProvider(Now);
+
         service = new PostedLocationService(
             new PostedLocationWriteRepository(DbContext),
-            new ControllableTimeProvider(Now),
+            new ForumPostingActivityRepository(DbContext, DbContext, timeProvider),
+            timeProvider,
             NullLogger<PostedLocationService>.Instance
         );
     }

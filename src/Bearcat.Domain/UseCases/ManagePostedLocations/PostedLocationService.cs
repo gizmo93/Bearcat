@@ -1,6 +1,8 @@
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Dto;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Repositories;
+using Bearcat.Domain.UseCases.PostToForums.Repositories;
+using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
@@ -8,6 +10,7 @@ namespace Bearcat.Domain.UseCases.ManagePostedLocations;
 
 public class PostedLocationService(
     IPostedLocationWriteRepository writeRepository,
+    IForumPostingActivityRepository activityRepository,
     TimeProvider timeProvider,
     ILogger<PostedLocationService> logger
 )
@@ -135,7 +138,38 @@ public class PostedLocationService(
 
         await DeleteForumPostingFailureOfPostedLocationAsync(postedLocation, cancellationToken);
 
+        await LogManuallyAddedLocationAsync(postedLocation, cancellationToken);
+
         return postedLocation.Id;
+    }
+
+    private async Task LogManuallyAddedLocationAsync(
+        PostedLocation postedLocation,
+        CancellationToken cancellationToken
+    )
+    {
+        var (entityName, distributionSiteRegistrationName) =
+            await writeRepository.GetEntityNameAndSiteNameAsync(
+                postedLocationId: postedLocation.Id,
+                cancellationToken: cancellationToken
+            );
+
+        await activityRepository.AddAsync(
+            entityType: postedLocation.ReleaseId is not null
+                ? ForumPostTemplateType.Release
+                : ForumPostTemplateType.ReleaseCollection,
+            entityId: postedLocation.ReleaseId ?? postedLocation.ReleaseCollectionId!.Value,
+            entityName: entityName,
+            distributionSiteRegistrationId: postedLocation.DistributionSiteRegistrationId,
+            distributionSiteRegistrationName: distributionSiteRegistrationName,
+            kind: ForumPostingActivityKind.LocationAddedManually,
+            trigger: ForumPostingActivityTrigger.User,
+            url: postedLocation.Url,
+            forumPostingRuleName: null,
+            targetPath: null,
+            errorMessage: null,
+            cancellationToken: cancellationToken
+        );
     }
 
     private async Task DeleteForumPostingFailureOfPostedLocationAsync(

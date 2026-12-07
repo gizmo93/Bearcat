@@ -54,6 +54,88 @@ public class AutoForumPostingRunnerTest
     }
 
     [Test]
+    public async Task RunAsync_PostedToAutomaticSite_RecordsPostedActivityOfBackgroundTask()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.Release()],
+            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+        };
+        var submitter = new FakeForumPostSubmitter();
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var runner = RunnerWith(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
+
+        // Act
+        await runner.RunAsync();
+
+        // Assert
+        activityRepository.Verify(
+            activities =>
+                activities.AddAsync(
+                    ForumPostTemplateType.Release,
+                    1,
+                    AutoPostTestFactory.ReleaseName,
+                    5,
+                    "Automatic",
+                    ForumPostingActivityKind.Posted,
+                    ForumPostingActivityTrigger.BackgroundTask,
+                    submitter.NewThreadUrl,
+                    "Rule 1",
+                    "Board › Movies › HD",
+                    null,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task RunAsync_FailingSubmit_RecordsPostFailedActivityWithTheError()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.Release()],
+            Registrations = [AutomaticRegistration(id: 5, name: "Broken")],
+        };
+        var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var runner = RunnerWith(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
+
+        // Act
+        await runner.RunAsync();
+
+        // Assert
+        activityRepository.Verify(
+            activities =>
+                activities.AddAsync(
+                    ForumPostTemplateType.Release,
+                    1,
+                    AutoPostTestFactory.ReleaseName,
+                    5,
+                    "Broken",
+                    ForumPostingActivityKind.PostFailed,
+                    ForumPostingActivityTrigger.BackgroundTask,
+                    null,
+                    It.IsAny<string?>(),
+                    It.IsAny<string?>(),
+                    "Submit to 5 failed",
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task RunAsync_BlockedRelease_PostsNothing()
     {
         // Arrange
@@ -550,7 +632,8 @@ public class AutoForumPostingRunnerTest
     private static AutoForumPostingRunner RunnerWith(
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
-        FakeNotificationService? notificationService = null
+        FakeNotificationService? notificationService = null,
+        Mock<IForumPostingActivityRepository>? activityRepository = null
     )
     {
         var configurationProvider = new Mock<IApplicationConfigurationProvider>();
@@ -564,6 +647,9 @@ public class AutoForumPostingRunnerTest
 
         var services = new ServiceCollection();
         services.AddSingleton<IAutoForumPostingRepository>(repository);
+        services.AddSingleton(
+            (activityRepository ?? new Mock<IForumPostingActivityRepository>()).Object
+        );
         services.AddSingleton<IForumPostSubmitter>(submitter);
         services.AddSingleton<IForumPostContentRenderer>(new FakeForumPostContentRenderer());
         services.AddSingleton<INotificationService>(

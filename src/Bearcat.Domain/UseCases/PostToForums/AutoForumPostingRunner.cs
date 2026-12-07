@@ -15,6 +15,7 @@ namespace Bearcat.Domain.UseCases.PostToForums;
 
 public class AutoForumPostingRunner(
     IAutoForumPostingRepository repository,
+    IForumPostingActivityRepository activityRepository,
     AutoForumPostingPlanService planService,
     IServiceScopeFactory serviceScopeFactory,
     IApplicationConfigurationProvider configurationProvider,
@@ -37,6 +38,13 @@ public class AutoForumPostingRunner(
 
     public async Task<AutoPostRunResult> RunAsync(CancellationToken cancellationToken = default)
     {
+        var configuration = configurationProvider.GetConfiguration<AutoForumPostingConfiguration>();
+
+        await activityRepository.DeleteOlderThanAsync(
+            timeProvider.GetLocalNow().AddDays(-configuration.ActivityRetentionDays),
+            cancellationToken
+        );
+
         var registrationProgresses = new List<RegistrationRunProgress>();
 
         var releaseIds = await repository.GetQueuedReleaseIdsAsync(cancellationToken);
@@ -190,11 +198,13 @@ public class AutoForumPostingRunner(
             ? await registrationServices.PostUpdateService.UpdatePostOfPlannedSiteAsync(
                 plan: plan,
                 site: site,
+                trigger: ForumPostingActivityTrigger.BackgroundTask,
                 cancellationToken: cancellationToken
             )
             : await registrationServices.PostCreationService.CreatePostForPlannedSiteAsync(
                 plan: plan,
                 site: site,
+                trigger: ForumPostingActivityTrigger.BackgroundTask,
                 cancellationToken: cancellationToken
             );
 

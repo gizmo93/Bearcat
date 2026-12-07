@@ -1,3 +1,4 @@
+using Bearcat.Domain.Entities;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.Shared.ForumPosting;
 using Bearcat.Domain.UseCases.PostToForums.Models;
@@ -12,7 +13,8 @@ public class AutoForumPostUpdateService(
     IForumPostContentRenderer contentRenderer,
     IForumPostSubmitter submitter,
     INotificationService notificationService,
-    UploadsPostedStatusService uploadsPostedStatusService
+    UploadsPostedStatusService uploadsPostedStatusService,
+    IForumPostingActivityRepository activityRepository
 )
 {
     public async Task<AutoPostResult> UpdatePostOnSiteAsync(
@@ -36,12 +38,18 @@ public class AutoForumPostUpdateService(
             return AutoPostResult.Skipped(AutoPostSkipReason.SiteNotConfigured);
         }
 
-        return await UpdatePostOfPlannedSiteAsync(plan, site, cancellationToken);
+        return await UpdatePostOfPlannedSiteAsync(
+            plan: plan,
+            site: site,
+            trigger: ForumPostingActivityTrigger.User,
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task<AutoPostResult> UpdatePostOfPlannedSiteAsync(
         AutoPostPlan plan,
         AutoPostSiteEntry site,
+        ForumPostingActivityTrigger trigger,
         CancellationToken cancellationToken = default
     )
     {
@@ -64,6 +72,8 @@ public class AutoForumPostUpdateService(
         return await UpdatePostAndNotifyAsync(
             target: target,
             forumPostTemplateIdOverride: null,
+            matchedRule: site.MatchedRule,
+            trigger: trigger,
             cancellationToken: cancellationToken
         );
     }
@@ -79,6 +89,8 @@ public class AutoForumPostUpdateService(
         return await UpdatePostAndNotifyAsync(
             target: target,
             forumPostTemplateIdOverride: forumPostTemplateIdOverride,
+            matchedRule: null,
+            trigger: ForumPostingActivityTrigger.User,
             cancellationToken: cancellationToken
         );
     }
@@ -86,32 +98,16 @@ public class AutoForumPostUpdateService(
     private async Task<AutoPostResult> UpdatePostAndNotifyAsync(
         AutoPostUpdateTarget target,
         int? forumPostTemplateIdOverride,
+        ForumPostingRule? matchedRule,
+        ForumPostingActivityTrigger trigger,
         CancellationToken cancellationToken
     )
     {
-        var forumPostTemplateId = forumPostTemplateIdOverride ?? target.ForumPostTemplateId;
-
-        if (forumPostTemplateId is null)
-        {
-            return AutoPostResult.Failed([
-                $"No forum post template is known for the post at {target.PostedUrl}; pick one to update it.",
-            ]);
-        }
-
-        AutoPostResult result;
-
-        try
-        {
-            result = await RenderEditAndRecordPostAsync(
-                target: target,
-                forumPostTemplateId: forumPostTemplateId.Value,
-                cancellationToken: cancellationToken
-            );
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            return AutoPostResult.Failed([exception.Message]);
-        }
+        var result = await UpdatePostAsync(
+            target: target,
+            forumPostTemplateIdOverride: forumPostTemplateIdOverride,
+            cancellationToken: cancellationToken
+        );
 
         if (result.Status == AutoPostResultStatus.Updated)
         {
@@ -129,7 +125,82 @@ public class AutoForumPostUpdateService(
             );
         }
 
+        await RecordActivityAsync(
+            target: target,
+            matchedRule: matchedRule,
+            trigger: trigger,
+            result: result,
+            cancellationToken: cancellationToken
+        );
+
         return result;
+    }
+
+    private async Task<AutoPostResult> UpdatePostAsync(
+        AutoPostUpdateTarget target,
+        int? forumPostTemplateIdOverride,
+        CancellationToken cancellationToken
+    )
+    {
+        var forumPostTemplateId = forumPostTemplateIdOverride ?? target.ForumPostTemplateId;
+
+        if (forumPostTemplateId is null)
+        {
+            return AutoPostResult.Failed([
+                $"No forum post template is known for the post at {target.PostedUrl}; pick one to update it.",
+            ]);
+        }
+
+        try
+        {
+            return await RenderEditAndRecordPostAsync(
+                target: target,
+                forumPostTemplateId: forumPostTemplateId.Value,
+                cancellationToken: cancellationToken
+            );
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return AutoPostResult.Failed([exception.Message]);
+        }
+    }
+
+    private async Task RecordActivityAsync(
+        AutoPostUpdateTarget target,
+        ForumPostingRule? matchedRule,
+        ForumPostingActivityTrigger trigger,
+        AutoPostResult result,
+        CancellationToken cancellationToken
+    )
+    {
+        ForumPostingActivityKind? kind = result.Status switch
+        {
+            AutoPostResultStatus.Updated => ForumPostingActivityKind.Updated,
+            AutoPostResultStatus.Failed => ForumPostingActivityKind.UpdateFailed,
+            _ => null,
+        };
+
+        if (kind is null)
+        {
+            return;
+        }
+
+        await activityRepository.AddAsync(
+            entityType: target.EntityType,
+            entityId: target.EntityId,
+            entityName: target.EntityName,
+            distributionSiteRegistrationId: target.DistributionSiteRegistrationId,
+            distributionSiteRegistrationName: target.DistributionSiteRegistrationName,
+            kind: kind.Value,
+            trigger: trigger,
+            url: result.PostedUrl ?? target.PostedUrl,
+            forumPostingRuleName: matchedRule?.Name,
+            targetPath: matchedRule?.TargetPathSnapshot,
+            errorMessage: result.Status == AutoPostResultStatus.Failed
+                ? string.Join(" ", result.Errors)
+                : null,
+            cancellationToken: cancellationToken
+        );
     }
 
     private async Task<AutoPostResult> RenderEditAndRecordPostAsync(
