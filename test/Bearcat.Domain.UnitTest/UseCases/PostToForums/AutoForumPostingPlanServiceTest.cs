@@ -14,8 +14,11 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(qualityGateState: QualityGateState.Failed)],
-            Registrations = [AutoPostTestFactory.Registration()],
+            Releases =
+            [
+                AutoPostTestFactory.CreateRelease(qualityGateState: QualityGateState.Failed),
+            ],
+            Registrations = [AutoPostTestFactory.CreateRegistration()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -35,9 +38,11 @@ public class AutoForumPostingPlanServiceTest
         {
             Releases =
             [
-                AutoPostTestFactory.Release(qualityGateState: QualityGateState.ManuallyApproved),
+                AutoPostTestFactory.CreateRelease(
+                    qualityGateState: QualityGateState.ManuallyApproved
+                ),
             ],
-            Registrations = [AutoPostTestFactory.Registration()],
+            Registrations = [AutoPostTestFactory.CreateRegistration()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -55,8 +60,8 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(withClassification: false)],
-            Registrations = [AutoPostTestFactory.Registration()],
+            Releases = [AutoPostTestFactory.CreateRelease(withClassification: false)],
+            Registrations = [AutoPostTestFactory.CreateRegistration()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -74,9 +79,9 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
-            PostedLocations = [AutoPostTestFactory.PostedLocation()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
+            PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -96,11 +101,14 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, forumPostTemplateId: 3),
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
             ],
         };
         var service = new AutoForumPostingPlanService(repository);
@@ -124,9 +132,9 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
-            PostedLocations = [AutoPostTestFactory.PostedLocation()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
+            PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -143,9 +151,9 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
-            PostedLocations = [AutoPostTestFactory.PostedLocation()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
+            PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var service = new AutoForumPostingPlanService(repository);
@@ -164,11 +172,11 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(
+                AutoPostTestFactory.CreatePostedLocation(
                     contentUpdatedAt: AutoPostTestFactory.ReuploadedAt.AddMinutes(5)
                 ),
             ],
@@ -190,9 +198,9 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
-            PostedLocations = [AutoPostTestFactory.PostedLocation()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
+            PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -210,9 +218,9 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
-            PostedLocations = [AutoPostTestFactory.PostedLocation()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
+            PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var service = new AutoForumPostingPlanService(repository);
@@ -231,11 +239,11 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(
+                AutoPostTestFactory.CreatePostedLocation(
                     distributionSiteRegistrationId: null,
                     url: "https://manual.test/1"
                 ),
@@ -256,13 +264,13 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Board",
-                    rules: AutoPostTestFactory.Rule(
+                    rules: AutoPostTestFactory.CreateRule(
                         id: 3,
                         threadPrefixIds: ["11"],
                         postMode: ForumPostPostMode.ReplyToExistingElseNewThread
@@ -296,8 +304,8 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(resolution: ReleaseResolution.R720p)],
-            Registrations = [AutoPostTestFactory.Registration()],
+            Releases = [AutoPostTestFactory.CreateRelease(resolution: ReleaseResolution.R720p)],
+            Registrations = [AutoPostTestFactory.CreateRegistration()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -318,10 +326,10 @@ public class AutoForumPostingPlanServiceTest
         {
             Releases =
             [
-                AutoPostTestFactory.Release(id: 1),
-                AutoPostTestFactory.Release(id: 2, resolution: ReleaseResolution.R720p),
+                AutoPostTestFactory.CreateRelease(id: 1),
+                AutoPostTestFactory.CreateRelease(id: 2, resolution: ReleaseResolution.R720p),
             ],
-            Registrations = [AutoPostTestFactory.Registration()],
+            Registrations = [AutoPostTestFactory.CreateRegistration()],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -342,19 +350,19 @@ public class AutoForumPostingPlanServiceTest
         {
             ReleaseCollections =
             [
-                AutoPostTestFactory.ReleaseCollection(
+                AutoPostTestFactory.CreateReleaseCollection(
                     id: 4,
                     releases:
                     [
-                        AutoPostTestFactory.Release(id: 1),
-                        AutoPostTestFactory.Release(
+                        AutoPostTestFactory.CreateRelease(id: 1),
+                        AutoPostTestFactory.CreateRelease(
                             id: 2,
                             qualityGateState: QualityGateState.Failed
                         ),
                     ]
                 ),
             ],
-            Registrations = [AutoPostTestFactory.Registration(rules: CollectionRule())],
+            Registrations = [AutoPostTestFactory.CreateRegistration(rules: CreateCollectionRule())],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -374,16 +382,16 @@ public class AutoForumPostingPlanServiceTest
         {
             ReleaseCollections =
             [
-                AutoPostTestFactory.ReleaseCollection(
+                AutoPostTestFactory.CreateReleaseCollection(
                     id: 4,
                     releases:
                     [
-                        AutoPostTestFactory.Release(id: 1, withClassification: false),
-                        AutoPostTestFactory.Release(id: 2, withClassification: false),
+                        AutoPostTestFactory.CreateRelease(id: 1, withClassification: false),
+                        AutoPostTestFactory.CreateRelease(id: 2, withClassification: false),
                     ]
                 ),
             ],
-            Registrations = [AutoPostTestFactory.Registration(rules: CollectionRule())],
+            Registrations = [AutoPostTestFactory.CreateRegistration(rules: CreateCollectionRule())],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -402,16 +410,16 @@ public class AutoForumPostingPlanServiceTest
         {
             ReleaseCollections =
             [
-                AutoPostTestFactory.ReleaseCollection(
+                AutoPostTestFactory.CreateReleaseCollection(
                     id: 4,
                     releases:
                     [
-                        AutoPostTestFactory.Release(id: 1),
-                        AutoPostTestFactory.Release(id: 2, withClassification: false),
+                        AutoPostTestFactory.CreateRelease(id: 1),
+                        AutoPostTestFactory.CreateRelease(id: 2, withClassification: false),
                     ]
                 ),
             ],
-            Registrations = [AutoPostTestFactory.Registration(rules: CollectionRule())],
+            Registrations = [AutoPostTestFactory.CreateRegistration(rules: CreateCollectionRule())],
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -431,11 +439,14 @@ public class AutoForumPostingPlanServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            ReleaseCollections = [AutoPostTestFactory.ReleaseCollection(id: 4)],
-            Registrations = [AutoPostTestFactory.Registration(id: 5, rules: CollectionRule())],
+            ReleaseCollections = [AutoPostTestFactory.CreateReleaseCollection(id: 4)],
+            Registrations =
+            [
+                AutoPostTestFactory.CreateRegistration(id: 5, rules: CreateCollectionRule()),
+            ],
             ReleaseCollectionPostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, entityId: 4),
+                AutoPostTestFactory.CreatePostedLocation(postedLocationId: 9, entityId: 4),
             ],
             ReleaseCollectionLatestUploadCompletionTimes =
             {
@@ -456,9 +467,9 @@ public class AutoForumPostingPlanServiceTest
             .PostedLocationId.ShouldBe(9);
     }
 
-    private static ForumPostingRule CollectionRule(int id = 1, int sortOrder = 0)
+    private static ForumPostingRule CreateCollectionRule(int id = 1, int sortOrder = 0)
     {
-        return AutoPostTestFactory.Rule(
+        return AutoPostTestFactory.CreateRule(
             id: id,
             sortOrder: sortOrder,
             templateType: ForumPostTemplateType.ReleaseCollection

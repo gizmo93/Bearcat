@@ -15,7 +15,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_StoredTemplate_RendersTheStoredTemplateAndEditsThePost()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         var renderer = new FakeForumPostContentRenderer();
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter, renderer);
@@ -41,7 +41,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_WithoutStoredTemplate_UsesTheCurrentRuleMatch()
     {
         // Arrange
-        var repository = OutdatedRepository();
+        var repository = CreateOutdatedRepository();
         var renderer = new FakeForumPostContentRenderer();
         var service = CreateService(repository, new FakeForumPostSubmitter(), renderer);
 
@@ -61,7 +61,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostedLocationAsync_TemplateOverride_TakesPrecedenceOverTheStoredTemplate()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         repository.UpdateTargets.Add(
             new AutoPostUpdateTarget(
                 PostedLocationId: 9,
@@ -92,11 +92,11 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_NoTemplateResolvable_Fails()
     {
         // Arrange
-        var repository = OutdatedRepository(
-            registration: AutoPostTestFactory.Registration(
+        var repository = CreateOutdatedRepository(
+            registration: AutoPostTestFactory.CreateRegistration(
                 id: 5,
                 name: "Board",
-                rules: AutoPostTestFactory.Rule(resolutions: ["R2160p"])
+                rules: AutoPostTestFactory.CreateRule(resolutions: ["R2160p"])
             )
         );
         var submitter = new FakeForumPostSubmitter();
@@ -119,7 +119,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_SuccessfulEdit_StoresTheNormalizedUrlAndTheTemplate()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         var submitter = new FakeForumPostSubmitter
         {
             EditedPostUrl = "https://forum.test/threads/name.42/post-1234",
@@ -144,7 +144,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_FailingEdit_CreatesNoNotification()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
         var notificationService = new FakeNotificationService();
         var service = CreateService(
@@ -170,7 +170,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_SubmitterThrowsAfterCancellation_PropagatesTheCancellation()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         var submitter = new FakeForumPostSubmitter
         {
             ThrowOnSubmit = new OperationCanceledException(),
@@ -199,8 +199,8 @@ public class AutoForumPostUpdateServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
         };
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
@@ -222,9 +222,9 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_BlockedRelease_IsSkipped()
     {
         // Arrange
-        var repository = OutdatedRepository(
+        var repository = CreateOutdatedRepository(
             forumPostTemplateId: 3,
-            release: AutoPostTestFactory.Release(qualityGateState: QualityGateState.Failed)
+            release: AutoPostTestFactory.CreateRelease(qualityGateState: QualityGateState.Failed)
         );
         var service = CreateService(repository, new FakeForumPostSubmitter());
 
@@ -247,8 +247,8 @@ public class AutoForumPostUpdateServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            ReleaseCollections = [AutoPostTestFactory.ReleaseCollection(id: 4)],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            ReleaseCollections = [AutoPostTestFactory.CreateReleaseCollection(id: 4)],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             UpdateTargets =
             [
                 new AutoPostUpdateTarget(
@@ -264,7 +264,7 @@ public class AutoForumPostUpdateServiceTest
             ],
             ReleaseCollectionPostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, entityId: 4),
+                AutoPostTestFactory.CreatePostedLocation(postedLocationId: 9, entityId: 4),
             ],
         };
         var renderer = new FakeForumPostContentRenderer();
@@ -293,7 +293,7 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_LastStaleSite_MarksTheReleasePosted()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
         var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
@@ -312,10 +312,10 @@ public class AutoForumPostUpdateServiceTest
     public async Task UpdatePostOnSiteAsync_AnotherStaleSiteRemains_DoesNotMarkTheReleasePosted()
     {
         // Arrange
-        var repository = OutdatedRepository(forumPostTemplateId: 3);
-        repository.Registrations.Add(AutoPostTestFactory.Registration(id: 6, name: "Other"));
+        var repository = CreateOutdatedRepository(forumPostTemplateId: 3);
+        repository.Registrations.Add(AutoPostTestFactory.CreateRegistration(id: 6, name: "Other"));
         repository.PostedLocations.Add(
-            AutoPostTestFactory.PostedLocation(
+            AutoPostTestFactory.CreatePostedLocation(
                 postedLocationId: 10,
                 distributionSiteRegistrationId: 6,
                 forumPostTemplateId: 3
@@ -342,13 +342,13 @@ public class AutoForumPostUpdateServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            ReleaseCollections = [AutoPostTestFactory.ReleaseCollection(id: 4)],
+            ReleaseCollections = [AutoPostTestFactory.CreateReleaseCollection(id: 4)],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Board",
-                    rules: AutoPostTestFactory.Rule(
+                    rules: AutoPostTestFactory.CreateRule(
                         forumPostTemplateId: 8,
                         templateType: ForumPostTemplateType.ReleaseCollection
                     )
@@ -356,7 +356,7 @@ public class AutoForumPostUpdateServiceTest
             ],
             ReleaseCollectionPostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, entityId: 4),
+                AutoPostTestFactory.CreatePostedLocation(postedLocationId: 9, entityId: 4),
             ],
             ReleaseCollectionLatestUploadCompletionTimes =
             {
@@ -387,7 +387,7 @@ public class AutoForumPostUpdateServiceTest
         repository.MarkedReleaseCollectionIds.ShouldBe([4]);
     }
 
-    private static FakeAutoForumPostingRepository OutdatedRepository(
+    private static FakeAutoForumPostingRepository CreateOutdatedRepository(
         int? forumPostTemplateId = null,
         Release? release = null,
         AutoPostRegistration? registration = null
@@ -395,11 +395,11 @@ public class AutoForumPostUpdateServiceTest
     {
         return new FakeAutoForumPostingRepository
         {
-            Releases = [release ?? AutoPostTestFactory.Release()],
-            Registrations = [registration ?? AutoPostTestFactory.Registration(id: 5)],
+            Releases = [release ?? AutoPostTestFactory.CreateRelease()],
+            Registrations = [registration ?? AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(
+                AutoPostTestFactory.CreatePostedLocation(
                     postedLocationId: 9,
                     forumPostTemplateId: forumPostTemplateId
                 ),

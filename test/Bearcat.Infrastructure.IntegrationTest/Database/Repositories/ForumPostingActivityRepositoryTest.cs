@@ -189,24 +189,32 @@ public class ForumPostingActivityRepositoryTest(DatabaseProvider databaseProvide
     }
 
     [Test]
-    public async Task DeleteOlderThanAsync_ActivitiesAroundTheThreshold_DeletesOnlyOlderActivities()
+    public async Task DeleteExpiredActivitiesAsync_ActivitiesAroundTheOldestOccurredAtToKeep_DeletesOnlyOlderActivities()
     {
         // Arrange
-        var threshold = Now.AddDays(-90);
+        var oldestOccurredAtToKeep = Now.AddDays(-90);
         var release = await AddReleaseAsync("Some.Movie.2021");
-        await AddActivityAsync(release, threshold.AddDays(-1), url: "https://forum.test/old");
-        await AddActivityAsync(release, threshold, url: "https://forum.test/at-threshold");
+        await AddActivityAsync(
+            release,
+            oldestOccurredAtToKeep.AddDays(-1),
+            url: "https://forum.test/old"
+        );
+        await AddActivityAsync(
+            release,
+            oldestOccurredAtToKeep,
+            url: "https://forum.test/oldest-kept"
+        );
         await AddActivityAsync(release, Now, url: "https://forum.test/new");
 
         // Act
-        await repository.DeleteOlderThanAsync(threshold);
+        await repository.DeleteExpiredActivitiesAsync(oldestOccurredAtToKeep);
 
         // Assert
         var remainingUrls = await ReadDbContext
             .ForumPostingActivities.OrderBy(activity => activity.Id)
             .Select(activity => activity.Url)
             .ToListAsync();
-        remainingUrls.ShouldBe(["https://forum.test/at-threshold", "https://forum.test/new"]);
+        remainingUrls.ShouldBe(["https://forum.test/oldest-kept", "https://forum.test/new"]);
     }
 
     private async Task AddActivityAsync(

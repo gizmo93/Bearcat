@@ -136,13 +136,13 @@ public class ForumPostingActivityRepository(
             .ToDictionaryAsync(entry => entry.Kind, entry => entry.Count, cancellationToken);
     }
 
-    public async Task DeleteOlderThanAsync(
-        DateTime threshold,
+    public async Task DeleteExpiredActivitiesAsync(
+        DateTime oldestOccurredAtToKeep,
         CancellationToken cancellationToken = default
     )
     {
         await dbWrite
-            .ForumPostingActivities.Where(activity => activity.OccurredAt < threshold)
+            .ForumPostingActivities.Where(activity => activity.OccurredAt < oldestOccurredAtToKeep)
             .ExecuteDeleteAsync(cancellationToken);
     }
 }

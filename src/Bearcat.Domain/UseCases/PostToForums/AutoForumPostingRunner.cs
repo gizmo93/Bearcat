@@ -40,7 +40,7 @@ public class AutoForumPostingRunner(
     {
         var configuration = configurationProvider.GetConfiguration<AutoForumPostingConfiguration>();
 
-        await activityRepository.DeleteOlderThanAsync(
+        await activityRepository.DeleteExpiredActivitiesAsync(
             timeProvider.GetLocalNow().AddDays(-configuration.ActivityRetentionDays),
             cancellationToken
         );
@@ -239,7 +239,7 @@ public class AutoForumPostingRunner(
                     : NotificationKind.AutomaticForumPostFailed,
                 actionDescription: isUpdate
                     ? $"updating the post of '{plan.EntityName}' in '{site.Registration.Name}'"
-                    : $"posting {EntityLabel(plan)} '{plan.EntityName}' automatically to '{site.Registration.Name}'",
+                    : $"posting {GetEntityLabel(plan)} '{plan.EntityName}' automatically to '{site.Registration.Name}'",
                 registrationServices: registrationServices,
                 cancellationToken: cancellationToken
             );
@@ -354,7 +354,7 @@ public class AutoForumPostingRunner(
 
         await registrationServices.NotificationService.CreateAsync(
             kind: NotificationKind.AutomaticForumPostFailed,
-            message: $"Several matching threads were found for {EntityLabel(plan)} '{plan.EntityName}' in '{site.Registration.Name}'. Choose the thread in the post dialog.",
+            message: $"Several matching threads were found for {GetEntityLabel(plan)} '{plan.EntityName}' in '{site.Registration.Name}'. Choose the thread in the post dialog.",
             cancellationToken: cancellationToken
         );
     }
@@ -366,7 +366,7 @@ public class AutoForumPostingRunner(
             : errorMessage[..MaximumErrorMessageLength];
     }
 
-    private static string EntityLabel(AutoPostPlan plan)
+    private static string GetEntityLabel(AutoPostPlan plan)
     {
         return plan.EntityType == ForumPostTemplateType.Release ? "release" : "release collection";
     }

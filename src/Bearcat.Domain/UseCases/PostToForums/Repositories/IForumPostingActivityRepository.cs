@@ -32,5 +32,8 @@ public interface IForumPostingActivityRepository
         CancellationToken cancellationToken = default
     );
 
-    Task DeleteOlderThanAsync(DateTime threshold, CancellationToken cancellationToken = default);
+    Task DeleteExpiredActivitiesAsync(
+        DateTime oldestOccurredAtToKeep,
+        CancellationToken cancellationToken = default
+    );
 }

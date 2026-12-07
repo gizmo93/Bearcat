@@ -31,15 +31,19 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(id: 5, name: "Automatic"),
-                AutoPostTestFactory.Registration(id: 6, name: "Manual", AutoPostTestFactory.Rule()),
+                CreateAutomaticRegistration(id: 5, name: "Automatic"),
+                AutoPostTestFactory.CreateRegistration(
+                    id: 6,
+                    name: "Manual",
+                    AutoPostTestFactory.CreateRule()
+                ),
             ],
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -59,12 +63,12 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
         };
         var submitter = new FakeForumPostSubmitter();
         var activityRepository = new Mock<IForumPostingActivityRepository>();
-        var runner = RunnerWith(
+        var runner = CreateRunner(
             repository: repository,
             submitter: submitter,
             activityRepository: activityRepository
@@ -100,12 +104,12 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Broken")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Broken")],
         };
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
         var activityRepository = new Mock<IForumPostingActivityRepository>();
-        var runner = RunnerWith(
+        var runner = CreateRunner(
             repository: repository,
             submitter: submitter,
             activityRepository: activityRepository
@@ -141,11 +145,14 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(qualityGateState: QualityGateState.Failed)],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases =
+            [
+                AutoPostTestFactory.CreateRelease(qualityGateState: QualityGateState.Failed),
+            ],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -162,15 +169,15 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(id: 5, name: "Broken"),
-                AutomaticRegistration(id: 6, name: "Working"),
+                CreateAutomaticRegistration(id: 5, name: "Broken"),
+                CreateAutomaticRegistration(id: 6, name: "Working"),
             ],
         };
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -198,12 +205,15 @@ public class AutoForumPostingRunnerTest
             Releases = Enumerable
                 .Range(1, 1001)
                 .Select(id =>
-                    AutoPostTestFactory.Release(id: id, qualityGateState: QualityGateState.Failed)
+                    AutoPostTestFactory.CreateRelease(
+                        id: id,
+                        qualityGateState: QualityGateState.Failed
+                    )
                 )
                 .ToList(),
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
         };
-        var runner = RunnerWith(repository, new FakeForumPostSubmitter());
+        var runner = CreateRunner(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await runner.RunAsync();
@@ -219,17 +229,20 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, forumPostTemplateId: 3),
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
             ],
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
             Now = AutoPostTestFactory.ReuploadedAt.AddHours(1),
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -249,16 +262,19 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutoPostTestFactory.Registration(id: 5, name: "Manual")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5, name: "Manual")],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, forumPostTemplateId: 3),
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
             ],
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -275,16 +291,19 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, forumPostTemplateId: 3),
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
             ],
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -301,11 +320,11 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(resolution: ReleaseResolution.R720p)],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases = [AutoPostTestFactory.CreateRelease(resolution: ReleaseResolution.R720p)],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -323,16 +342,19 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(id: 5, name: "Automatic"),
-                AutoPostTestFactory.Registration(id: 6, name: "Manual"),
+                CreateAutomaticRegistration(id: 5, name: "Automatic"),
+                AutoPostTestFactory.CreateRegistration(id: 6, name: "Manual"),
             ],
             PostedLocations =
             [
-                AutoPostTestFactory.PostedLocation(postedLocationId: 9, forumPostTemplateId: 3),
-                AutoPostTestFactory.PostedLocation(
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
+                AutoPostTestFactory.CreatePostedLocation(
                     postedLocationId: 10,
                     distributionSiteRegistrationId: 6,
                     forumPostTemplateId: 3
@@ -341,7 +363,7 @@ public class AutoForumPostingRunnerTest
             LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
             Now = AutoPostTestFactory.ReuploadedAt.AddHours(1),
         };
-        var runner = RunnerWith(repository, new FakeForumPostSubmitter());
+        var runner = CreateRunner(repository, new FakeForumPostSubmitter());
 
         // Act
         var result = await runner.RunAsync();
@@ -357,17 +379,17 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(id: 1)],
-            ReleaseCollections = [AutoPostTestFactory.ReleaseCollection(id: 4)],
+            Releases = [AutoPostTestFactory.CreateRelease(id: 1)],
+            ReleaseCollections = [AutoPostTestFactory.CreateReleaseCollection(id: 4)],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Automatic",
                     rules:
                     [
-                        AutoPostTestFactory.Rule(id: 1, forumPostTemplateId: 7),
-                        AutoPostTestFactory.Rule(
+                        AutoPostTestFactory.CreateRule(id: 1, forumPostTemplateId: 7),
+                        AutoPostTestFactory.CreateRule(
                             id: 2,
                             forumPostTemplateId: 8,
                             templateType: ForumPostTemplateType.ReleaseCollection
@@ -380,7 +402,7 @@ public class AutoForumPostingRunnerTest
             ],
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -405,15 +427,18 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
             ForumPostingFailures =
             [
-                RetryScheduledFailure(failedAttemptCount: 1, nextAttemptAt: Now.AddMinutes(10)),
+                CreateRetryScheduledFailure(
+                    failedAttemptCount: 1,
+                    nextAttemptAt: Now.AddMinutes(10)
+                ),
             ],
         };
         var submitter = new FakeForumPostSubmitter();
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -431,16 +456,19 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
-            Registrations = [AutomaticRegistration(id: 5, name: "Broken")],
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Broken")],
             ForumPostingFailures =
             [
-                RetryScheduledFailure(failedAttemptCount: 4, nextAttemptAt: Now.AddMinutes(-1)),
+                CreateRetryScheduledFailure(
+                    failedAttemptCount: 4,
+                    nextAttemptAt: Now.AddMinutes(-1)
+                ),
             ],
         };
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
         var notificationService = new FakeNotificationService();
-        var runner = RunnerWith(repository, submitter, notificationService);
+        var runner = CreateRunner(repository, submitter, notificationService);
 
         // Act
         var result = await runner.RunAsync();
@@ -465,13 +493,13 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(
+                CreateAutomaticRegistration(
                     id: 5,
                     name: "Board",
-                    rule: AutoPostTestFactory.Rule(
+                    rule: AutoPostTestFactory.CreateRule(
                         postMode: ForumPostPostMode.ReplyToExistingElseNewThread
                     )
                 ),
@@ -492,7 +520,7 @@ public class AutoForumPostingRunnerTest
             ],
         };
         var notificationService = new FakeNotificationService();
-        var runner = RunnerWith(repository, submitter, notificationService);
+        var runner = CreateRunner(repository, submitter, notificationService);
 
         // Act
         var result = await runner.RunAsync();
@@ -522,18 +550,18 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(id: 5, name: "First"),
-                AutomaticRegistration(id: 6, name: "Second"),
+                CreateAutomaticRegistration(id: 5, name: "First"),
+                CreateAutomaticRegistration(id: 6, name: "Second"),
             ],
         };
         var submitter = new FakeForumPostSubmitter
         {
             RegistrationIdsToAwaitBeforeCompletingSubmit = { [5] = 6 },
         };
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -554,17 +582,17 @@ public class AutoForumPostingRunnerTest
         {
             Releases =
             [
-                AutoPostTestFactory.Release(id: 1),
-                AutoPostTestFactory.Release(id: 2),
-                AutoPostTestFactory.Release(id: 3),
+                AutoPostTestFactory.CreateRelease(id: 1),
+                AutoPostTestFactory.CreateRelease(id: 2),
+                AutoPostTestFactory.CreateRelease(id: 3),
             ],
-            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
         };
         var submitter = new FakeForumPostSubmitter
         {
             SubmitDuration = TimeSpan.FromMilliseconds(20),
         };
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -580,18 +608,18 @@ public class AutoForumPostingRunnerTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutomaticRegistration(id: 5, name: "First"),
-                AutomaticRegistration(id: 6, name: "Second"),
+                CreateAutomaticRegistration(id: 5, name: "First"),
+                CreateAutomaticRegistration(id: 6, name: "Second"),
             ],
         };
         var submitter = new FakeForumPostSubmitter
         {
             RegistrationIdsToAwaitBeforeCompletingSubmit = { [5] = 6, [6] = 5 },
         };
-        var runner = RunnerWith(repository, submitter);
+        var runner = CreateRunner(repository, submitter);
 
         // Act
         var result = await runner.RunAsync();
@@ -601,7 +629,7 @@ public class AutoForumPostingRunnerTest
         repository.MarkedReleaseIds.ShouldContain(1);
     }
 
-    private static ForumPostingFailure RetryScheduledFailure(
+    private static ForumPostingFailure CreateRetryScheduledFailure(
         int failedAttemptCount,
         DateTime nextAttemptAt
     )
@@ -617,19 +645,23 @@ public class AutoForumPostingRunnerTest
         };
     }
 
-    private static AutoPostRegistration AutomaticRegistration(
+    private static AutoPostRegistration CreateAutomaticRegistration(
         int id,
         string name,
         ForumPostingRule? rule = null
     )
     {
-        return AutoPostTestFactory.Registration(id, name, rule ?? AutoPostTestFactory.Rule()) with
+        return AutoPostTestFactory.CreateRegistration(
+            id,
+            name,
+            rule ?? AutoPostTestFactory.CreateRule()
+        ) with
         {
             EnableAutomaticPosting = true,
         };
     }
 
-    private static AutoForumPostingRunner RunnerWith(
+    private static AutoForumPostingRunner CreateRunner(
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
         FakeNotificationService? notificationService = null,

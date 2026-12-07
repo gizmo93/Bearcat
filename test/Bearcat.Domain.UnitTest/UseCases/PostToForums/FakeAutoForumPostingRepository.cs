@@ -140,7 +140,7 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
             return Task.FromResult<IReadOnlyList<ForumPostingFailure>>(
                 ForumPostingFailures
                     .Where(failure =>
-                        GetEntityIdOf(failure, entityType) is { } entityId
+                        GetEntityId(failure, entityType) is { } entityId
                         && entityIds.Contains(entityId)
                     )
                     .ToList()
@@ -319,12 +319,12 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
     )
     {
         return ForumPostingFailures.FirstOrDefault(failure =>
-            GetEntityIdOf(failure, entityType) == entityId
+            GetEntityId(failure, entityType) == entityId
             && failure.DistributionSiteRegistrationId == distributionSiteRegistrationId
         );
     }
 
-    private static int? GetEntityIdOf(ForumPostingFailure failure, ForumPostTemplateType entityType)
+    private static int? GetEntityId(ForumPostingFailure failure, ForumPostTemplateType entityType)
     {
         return entityType == ForumPostTemplateType.Release
             ? failure.ReleaseId

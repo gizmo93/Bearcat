@@ -1,0 +1,165 @@
+@page "/posting-activity"
+
+<PageTitle>@L["PostingActivity"] - Bearcat</PageTitle>
+
+<section class="space-y-4">
+    <div class="bearcat-page-header">
+        <h1 class="text-3xl font-semibold tracking-tight">@L["PostingActivity"]</h1>
+
+        <div class="flex flex-wrap items-center gap-2" aria-label="@L["Today"]">
+            <span class="text-xs font-medium text-muted-foreground">@L["Today"]</span>
+            <BbBadge Variant="BadgeVariant.Secondary" Class="gap-1 tabular-nums">
+                <LucideIcon Name="send" class="h-3 w-3" />
+                @L["Posted"] @TodayPostedCount
+            </BbBadge>
+            <BbBadge Variant="BadgeVariant.Secondary" Class="gap-1 tabular-nums">
+                <LucideIcon Name="file-pen" class="h-3 w-3" />
+                @L["Updated"] @TodayUpdatedCount
+            </BbBadge>
+            <BbBadge Variant="@(TodayFailedCount > 0 ? BadgeVariant.Destructive : BadgeVariant.Secondary)" Class="gap-1 tabular-nums">
+                <LucideIcon Name="circle-x" class="h-3 w-3" />
+                @L["Failed"] @TodayFailedCount
+            </BbBadge>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4 sm:px-5">
+        <BbSelect TValue="int?"
+                  Value="searchQuery.DistributionSiteRegistrationId"
+                  ValueChanged="ApplyDistributionSite"
+                  Options="DistributionSiteOptions"
+                  Placeholder="@L["AllDistributionSites"]"
+                  AriaLabel="@L["DistributionSite"]"
+                  Class="w-full sm:w-56" />
+        <BbSelect TValue="ForumPostingActivityKind?"
+                  Value="searchQuery.Kind"
+                  ValueChanged="ApplyKind"
+                  Options="KindOptions"
+                  Placeholder="@L["AllPostingActivityKinds"]"
+                  AriaLabel="@L["Status"]"
+                  Class="w-full sm:w-56" />
+        <BbInput Type="InputType.Search"
+                 Value="@searchQuery.EntityNameSearchTerm"
+                 ValueChanged="ApplySearchTerm"
+                 UpdateTiming="UpdateTiming.Debounced"
+                 DebounceInterval="300"
+                 Placeholder="@L["SearchByName"]"
+                 AriaLabel="@L["SearchByName"]"
+                 Class="w-full min-w-0 sm:w-72" />
+    </div>
+
+    @if (isLoading && loadedQuery is null)
+    {
+        <div class="bearcat-release-empty">
+            <LucideIcon Name="loader-circle" class="h-5 w-5 animate-spin" />
+            <span>@L["Loading"]</span>
+        </div>
+    }
+    else if (activities.Count == 0)
+    {
+        <div class="bearcat-release-empty">
+            <LucideIcon Name="inbox" class="h-5 w-5" />
+            <span>@L["NoPostingActivityFound"]</span>
+        </div>
+    }
+    else
+    {
+        <div class="bearcat-config-list">
+            <div class="bearcat-config-header lg:grid-cols-[3.5rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,14rem)_84px]">
+                <span>@L["Time"]</span>
+                <span>@L["Name"]</span>
+                <span>@L["DistributionSite"]</span>
+                <span>@L["Status"]</span>
+                <span class="text-right">@L["Actions"]</span>
+            </div>
+            @foreach (var day in ActivitiesByDay)
+            {
+                <div class="bearcat-config-item bg-muted/40 px-4 py-1.5 text-xs font-semibold text-muted-foreground">
+                    @FormatDayHeading(day.Key)
+                </div>
+                @foreach (var activity in day)
+                {
+                    var entityUrl = GetEntityUrl(activity);
+                    <div class="bearcat-config-item">
+                        <div class="bearcat-config-row lg:grid-cols-[3.5rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,14rem)_84px]">
+                            <span class="text-sm text-muted-foreground tabular-nums">@activity.OccurredAt.ToString("HH:mm")</span>
+
+                            <div class="min-w-0">
+                                @if (entityUrl is null)
+                                {
+                                    <p class="truncate text-sm font-medium" title="@activity.EntityName">@activity.EntityName</p>
+                                }
+                                else
+                                {
+                                    <a href="@entityUrl" class="block truncate text-sm font-medium hover:underline" title="@activity.EntityName">@activity.EntityName</a>
+                                }
+                            </div>
+
+                            <div class="min-w-0">
+                                <p class="bearcat-mobile-label">@L["DistributionSite"]</p>
+                                <p class="truncate text-sm" title="@activity.DistributionSiteRegistrationName">
+                                    @(activity.DistributionSiteRegistrationName ?? L["NoDistributionSite"])
+                                </p>
+                                @if (activity.TargetPath is not null)
+                                {
+                                    <p class="truncate text-xs text-muted-foreground" title="@activity.TargetPath">@activity.TargetPath</p>
+                                }
+                                @if (activity.ForumPostingRuleName is not null)
+                                {
+                                    <p class="truncate text-xs text-muted-foreground" title="@activity.ForumPostingRuleName">@L["Rule"]: @activity.ForumPostingRuleName</p>
+                                }
+                            </div>
+
+                            <div class="flex min-w-0 items-center gap-2">
+                                <BbBadge Variant="@GetKindVariant(activity.Kind)" Class="gap-1 whitespace-nowrap">
+                                    <LucideIcon Name="@GetKindIcon(activity.Kind)" class="h-3 w-3" />
+                                    @L.Localize(activity.Kind)
+                                </BbBadge>
+                                <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
+                                    <BbTooltipTrigger AsChild="true">
+                                        <span class="inline-flex text-muted-foreground" aria-label="@L.Localize(activity.Trigger)">
+                                            <LucideIcon Name="@GetTriggerIcon(activity.Trigger)" class="h-4 w-4" />
+                                        </span>
+                                    </BbTooltipTrigger>
+                                    <BbTooltipContent Class="text-xs">@L.Localize(activity.Trigger)</BbTooltipContent>
+                                </BbTooltip>
+                            </div>
+
+                            <div class="bearcat-config-actions">
+                                @if (activity.Url is not null)
+                                {
+                                    <BbButton Variant="ButtonVariant.Ghost"
+                                              Size="ButtonSize.IconSmall"
+                                              Href="@activity.Url"
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              AriaLabel="@L["Open"]"
+                                              title="@L["Open"]">
+                                        <LucideIcon Name="external-link" class="h-4 w-4" />
+                                    </BbButton>
+                                    <CopyButton Value="@activity.Url"
+                                                Label="@L["CopyLink"]"
+                                                Variant="ButtonVariant.Ghost" />
+                                }
+                            </div>
+                        </div>
+                        @if (activity.ErrorMessage is not null)
+                        {
+                            <p class="truncate px-4 pb-3 text-xs text-destructive lg:-mt-2" title="@activity.ErrorMessage">@activity.ErrorMessage</p>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="bearcat-release-pagination">
+            <p class="text-sm text-muted-foreground">
+                @L["PostingActivityResultsSummary", FirstResult, LastResult, totalCount]
+            </p>
+
+            <PageNavigation CurrentPage="CurrentPage"
+                            TotalPages="TotalPages"
+                            GetPageUrl="GetPageUrl" />
+        </div>
+    }
+</section>

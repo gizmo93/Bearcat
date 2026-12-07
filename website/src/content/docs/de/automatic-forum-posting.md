@@ -43,6 +43,15 @@ Schalte die Einstellung aus, um die Punkte bei der Suche und in neuen Titeln zu 
 **Mindestabstand zwischen Posts in Sekunden** steht standardmässig auf 30. Die Hintergrundaufgabe wartet mindestens so lange
 zwischen zwei Posts oder Aktualisierungen auf derselben Seite, auch nach Fehlversuchen. Wenn du selbst auf **Posten** oder **Post aktualisieren** klickst, entfällt die Wartezeit.
 
+## Globale Einstellungen
+
+Du findest sie unter **System > Konfigurationen > Automatisches Forenposting**:
+
+| Einstellung | Standard | Wirkung |
+| --- | --- | --- |
+| Maximale parallele Verteilungsseiten | `4` | Anzahl der Seiten, auf die die Hintergrundaufgabe gleichzeitig postet. Eine Seite erhält nie mehrere Posts gleichzeitig. `1` postet auf eine Seite nach der anderen. |
+| Aufbewahrungsdauer der Postingaktivitäten | `90` Tage | Einträge im [Postingverlauf](#postingverlauf), die älter sind, werden zu Beginn jedes automatischen Postinglaufs gelöscht. |
+
 ## Hoster, Linkcrypter und Bildhoster
 
 Auf der Seite **Postingregeln** legst du unter den Einstellungen pro Seite fest, welche Hoster, Linkcrypter und Bildhoster
@@ -274,6 +283,24 @@ Auch wenn du zwischen mehreren passenden Themen wählen musst, benachrichtigt di
 
 Benachrichtigungen für Posts und Aktualisierungen kannst du separat deaktivieren.
 Für Posts, die Bearcat wegen der Hosterregeln überspringt, gibt es keine Benachrichtigung.
+
+## Postingverlauf
+
+Öffne **Aktivität > Postingverlauf** in der Seitenleiste.
+
+Die Seite listet jeden Post und jede Aktualisierung, nach Tagen gruppiert, die neuesten zuerst. Jeder Eintrag zeigt:
+
+- Uhrzeit, Release oder Collection, Verteilungsseite, Zielforum oder Kategorie und die passende Regel
+- Status: **Gepostet**, **Aktualisiert**, **Posten fehlgeschlagen**, **Aktualisieren fehlgeschlagen**, **Themenauswahl nötig** oder **Manuell hinzugefügt**
+- Ob die Hintergrundaufgabe oder du den Vorgang gestartet hast
+- Die Fehlermeldung bei Fehlversuchen
+- Den Link zum Post, mit Buttons zum Öffnen und Kopieren
+
+Die Zeile oben zählt die heutigen Posts, Aktualisierungen und Fehlversuche.
+
+Filtere nach Verteilungsseite, Status und Name. Die Filter bleiben in der URL erhalten.
+
+Einträge, die älter als **Aufbewahrungsdauer der Postingaktivitäten** sind, werden gelöscht.
 
 ## Veröffentlichungsorte und Duplikate
 

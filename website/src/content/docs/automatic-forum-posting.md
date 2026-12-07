@@ -43,6 +43,15 @@ Turn it off to keep dots in searches and new titles. On blogs, the setting only 
 **Minimum seconds between posts** defaults to 30. The background task waits at least this long between
 two posts or updates to the same site, including failed attempts. Clicking **Post** or **Update post** skips the wait.
 
+## Global settings
+
+Find these under **System > Configurations > Automatic forum posting**:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Maximum parallel distribution sites | `4` | Number of sites the background task posts to at the same time. One site never receives several posts at once. `1` posts to one site after the other. |
+| Posting activity retention | `90` days | Entries on the [posting activity](#posting-activity) page older than this are deleted at the start of each automatic posting run. |
+
 ## Hosters, link crypters and image hosters
 
 On the **Posting rules** page, below the site-wide settings, choose which hosters, link crypters and image hosters
@@ -273,6 +282,24 @@ Bearcat also notifies you once when you need to choose between several matching 
 
 You can disable notifications for posts and updates separately.
 Posts skipped because of the hoster rules do not trigger a notification.
+
+## Posting activity
+
+Open **Activity > Posting activity** in the sidebar.
+
+The page lists every post and update, grouped by day, newest first. Each entry shows:
+
+- Time, release or collection, distribution site, target subforum or category and the matching rule
+- Status: **Posted**, **Updated**, **Post failed**, **Update failed**, **Thread selection needed** or **Added manually**
+- Whether the background task or you started it
+- The error message of failed attempts
+- The link to the post, with buttons to open and copy it
+
+The line at the top counts today's posts, updates and failed attempts.
+
+Filter by distribution site, status and name. The filters are kept in the URL.
+
+Entries older than **Posting activity retention** are deleted.
 
 ## Posted locations and duplicates
 
