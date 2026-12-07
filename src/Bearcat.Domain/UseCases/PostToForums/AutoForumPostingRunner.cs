@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using Bearcat.Abstractions.Configurations;
 using Bearcat.Abstractions.DistributionSite.Dto;
+using Bearcat.Domain.Configurations;
 using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
 using Bearcat.Domain.UseCases.PostToForums.PostUpdate;
 using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.DependencyInjection;
 using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
 namespace Bearcat.Domain.UseCases.PostToForums;
@@ -13,9 +16,8 @@ namespace Bearcat.Domain.UseCases.PostToForums;
 public class AutoForumPostingRunner(
     IAutoForumPostingRepository repository,
     AutoForumPostingPlanService planService,
-    AutoForumPostCreationService postCreationService,
-    AutoForumPostUpdateService postUpdateService,
-    INotificationService notificationService,
+    IServiceScopeFactory serviceScopeFactory,
+    IApplicationConfigurationProvider configurationProvider,
     TimeProvider timeProvider
 )
 {
@@ -35,14 +37,14 @@ public class AutoForumPostingRunner(
 
     public async Task<AutoPostRunResult> RunAsync(CancellationToken cancellationToken = default)
     {
-        var progress = new RunProgress();
+        var registrationProgresses = new List<RegistrationRunProgress>();
 
         var releaseIds = await repository.GetQueuedReleaseIdsAsync(cancellationToken);
 
         await ProcessQueueAsync(
             entityType: ForumPostTemplateType.Release,
             entityIds: releaseIds,
-            progress: progress,
+            registrationProgresses: registrationProgresses,
             cancellationToken: cancellationToken
         );
 
@@ -53,21 +55,21 @@ public class AutoForumPostingRunner(
         await ProcessQueueAsync(
             entityType: ForumPostTemplateType.ReleaseCollection,
             entityIds: releaseCollectionIds,
-            progress: progress,
+            registrationProgresses: registrationProgresses,
             cancellationToken: cancellationToken
         );
 
         return new AutoPostRunResult(
-            PostedCount: progress.PostedCount,
-            UpdatedCount: progress.UpdatedCount,
-            Failures: progress.Failures
+            PostedCount: registrationProgresses.Sum(progress => progress.PostedCount),
+            UpdatedCount: registrationProgresses.Sum(progress => progress.UpdatedCount),
+            Failures: registrationProgresses.SelectMany(progress => progress.Failures).ToList()
         );
     }
 
     private async Task ProcessQueueAsync(
         ForumPostTemplateType entityType,
         IReadOnlyList<int> entityIds,
-        RunProgress progress,
+        List<RegistrationRunProgress> registrationProgresses,
         CancellationToken cancellationToken
     )
     {
@@ -79,18 +81,85 @@ public class AutoForumPostingRunner(
                 cancellationToken: cancellationToken
             );
 
-            foreach (var plan in plans.Where(plan => !plan.IsBlocked))
+            var batchProgresses = await ProcessPlansPerRegistrationAsync(
+                plans.Where(plan => !plan.IsBlocked).ToList(),
+                cancellationToken
+            );
+
+            registrationProgresses.AddRange(batchProgresses);
+        }
+    }
+
+    private async Task<List<RegistrationRunProgress>> ProcessPlansPerRegistrationAsync(
+        IReadOnlyList<AutoPostPlan> plans,
+        CancellationToken cancellationToken
+    )
+    {
+        var registrationProgresses = plans
+            .SelectMany(GetSitesToProcess)
+            .Select(site => site.DistributionSiteRegistrationId)
+            .Distinct()
+            .Select(registrationId => new RegistrationRunProgress(registrationId))
+            .ToList();
+
+        var configuration = configurationProvider.GetConfiguration<AutoForumPostingConfiguration>();
+
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Max(1, configuration.MaxParallelDistributionSites),
+            CancellationToken = cancellationToken,
+        };
+
+        await Parallel.ForEachAsync(
+            registrationProgresses,
+            parallelOptions,
+            async (registrationProgress, registrationCancellationToken) =>
+                await ProcessRegistrationAsync(
+                    plans: plans,
+                    progress: registrationProgress,
+                    cancellationToken: registrationCancellationToken
+                )
+        );
+
+        return registrationProgresses;
+    }
+
+    private async Task ProcessRegistrationAsync(
+        IReadOnlyList<AutoPostPlan> plans,
+        RegistrationRunProgress progress,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = serviceScopeFactory.CreateAsyncScope();
+
+        var registrationServices = new RegistrationServices(
+            PostCreationService: scope.ServiceProvider.GetRequiredService<AutoForumPostCreationService>(),
+            PostUpdateService: scope.ServiceProvider.GetRequiredService<AutoForumPostUpdateService>(),
+            Repository: scope.ServiceProvider.GetRequiredService<IAutoForumPostingRepository>(),
+            NotificationService: scope.ServiceProvider.GetRequiredService<INotificationService>()
+        );
+
+        foreach (var plan in plans)
+        {
+            var site = GetSitesToProcess(plan)
+                .FirstOrDefault(site =>
+                    site.DistributionSiteRegistrationId == progress.DistributionSiteRegistrationId
+                );
+
+            if (site is not null)
             {
-                await ProcessPlanAsync(plan, progress, cancellationToken);
+                await PostOrUpdateSiteAsync(
+                    plan: plan,
+                    site: site,
+                    progress: progress,
+                    registrationServices: registrationServices,
+                    cancellationToken: cancellationToken
+                );
             }
         }
     }
 
-    private async Task ProcessPlanAsync(
-        AutoPostPlan plan,
-        RunProgress progress,
-        CancellationToken cancellationToken
-    )
+    private List<AutoPostSiteEntry> GetSitesToProcess(AutoPostPlan plan)
     {
         var pendingSites = plan.PendingSites.Where(site =>
             site.Registration.EnableAutomaticPosting && !IsPausedAfterFailures(site)
@@ -100,18 +169,14 @@ public class AutoForumPostingRunner(
             !IsPausedAfterFailures(site)
         );
 
-        var sites = pendingSites.Concat(updatableSites).ToList();
-
-        foreach (var site in sites)
-        {
-            await PostOrUpdateSiteAsync(plan, site, progress, cancellationToken);
-        }
+        return pendingSites.Concat(updatableSites).ToList();
     }
 
     private async Task PostOrUpdateSiteAsync(
         AutoPostPlan plan,
         AutoPostSiteEntry site,
-        RunProgress progress,
+        RegistrationRunProgress progress,
+        RegistrationServices registrationServices,
         CancellationToken cancellationToken
     )
     {
@@ -122,12 +187,12 @@ public class AutoForumPostingRunner(
         var isUpdate = site.PostedLocation is not null;
 
         var result = isUpdate
-            ? await postUpdateService.UpdatePostOfPlannedSiteAsync(
+            ? await registrationServices.PostUpdateService.UpdatePostOfPlannedSiteAsync(
                 plan: plan,
                 site: site,
                 cancellationToken: cancellationToken
             )
-            : await postCreationService.CreatePostForPlannedSiteAsync(
+            : await registrationServices.PostCreationService.CreatePostForPlannedSiteAsync(
                 plan: plan,
                 site: site,
                 cancellationToken: cancellationToken
@@ -140,8 +205,7 @@ public class AutoForumPostingRunner(
                 or AutoPostResultStatus.Failed
         )
         {
-            progress.LastAttemptTimestampsByRegistrationId[site.DistributionSiteRegistrationId] =
-                Stopwatch.GetTimestamp();
+            progress.LastAttemptTimestamp = Stopwatch.GetTimestamp();
         }
 
         if (result.Status == AutoPostResultStatus.Posted)
@@ -166,6 +230,7 @@ public class AutoForumPostingRunner(
                 actionDescription: isUpdate
                     ? $"updating the post of '{plan.EntityName}' in '{site.Registration.Name}'"
                     : $"posting {EntityLabel(plan)} '{plan.EntityName}' automatically to '{site.Registration.Name}'",
+                registrationServices: registrationServices,
                 cancellationToken: cancellationToken
             );
         }
@@ -175,6 +240,7 @@ public class AutoForumPostingRunner(
                 plan: plan,
                 site: site,
                 threadCandidates: result.ThreadCandidates,
+                registrationServices: registrationServices,
                 cancellationToken: cancellationToken
             );
         }
@@ -194,16 +260,11 @@ public class AutoForumPostingRunner(
 
     private static async Task WaitForMinimumIntervalAsync(
         AutoPostSiteEntry site,
-        RunProgress progress,
+        RegistrationRunProgress progress,
         CancellationToken cancellationToken
     )
     {
-        if (
-            !progress.LastAttemptTimestampsByRegistrationId.TryGetValue(
-                site.DistributionSiteRegistrationId,
-                out var lastAttemptTimestamp
-            )
-        )
+        if (progress.LastAttemptTimestamp is not { } lastAttemptTimestamp)
         {
             return;
         }
@@ -224,6 +285,7 @@ public class AutoForumPostingRunner(
         IReadOnlyList<string> errors,
         NotificationKind gaveUpNotificationKind,
         string actionDescription,
+        RegistrationServices registrationServices,
         CancellationToken cancellationToken
     )
     {
@@ -231,7 +293,7 @@ public class AutoForumPostingRunner(
         var hasGivenUp = failedAttemptCount >= FailedAttemptCountBeforeGivingUp;
         var errorMessage = TruncateErrorMessage(string.Join(" ", errors));
 
-        await repository.SaveForumPostingFailureAsync(
+        await registrationServices.Repository.SaveForumPostingFailureAsync(
             entityType: plan.EntityType,
             entityId: plan.EntityId,
             distributionSiteRegistrationId: site.DistributionSiteRegistrationId,
@@ -249,7 +311,7 @@ public class AutoForumPostingRunner(
 
         if (hasGivenUp)
         {
-            await notificationService.CreateAsync(
+            await registrationServices.NotificationService.CreateAsync(
                 kind: gaveUpNotificationKind,
                 message: $"Gave up {actionDescription} after {failedAttemptCount} failed attempts: {errorMessage}",
                 cancellationToken: cancellationToken
@@ -257,16 +319,17 @@ public class AutoForumPostingRunner(
         }
     }
 
-    private async Task RecordWaitingForThreadSelectionAsync(
+    private static async Task RecordWaitingForThreadSelectionAsync(
         AutoPostPlan plan,
         AutoPostSiteEntry site,
         IReadOnlyList<ExistingThread> threadCandidates,
+        RegistrationServices registrationServices,
         CancellationToken cancellationToken
     )
     {
         var threadTitles = string.Join(" | ", threadCandidates.Select(thread => thread.Title));
 
-        await repository.SaveForumPostingFailureAsync(
+        await registrationServices.Repository.SaveForumPostingFailureAsync(
             entityType: plan.EntityType,
             entityId: plan.EntityId,
             distributionSiteRegistrationId: site.DistributionSiteRegistrationId,
@@ -279,7 +342,7 @@ public class AutoForumPostingRunner(
             cancellationToken: cancellationToken
         );
 
-        await notificationService.CreateAsync(
+        await registrationServices.NotificationService.CreateAsync(
             kind: NotificationKind.AutomaticForumPostFailed,
             message: $"Several matching threads were found for {EntityLabel(plan)} '{plan.EntityName}' in '{site.Registration.Name}'. Choose the thread in the post dialog.",
             cancellationToken: cancellationToken
@@ -314,14 +377,23 @@ public class AutoForumPostingRunner(
         );
     }
 
-    private sealed class RunProgress
+    private sealed record RegistrationServices(
+        AutoForumPostCreationService PostCreationService,
+        AutoForumPostUpdateService PostUpdateService,
+        IAutoForumPostingRepository Repository,
+        INotificationService NotificationService
+    );
+
+    private sealed class RegistrationRunProgress(int distributionSiteRegistrationId)
     {
+        public int DistributionSiteRegistrationId { get; } = distributionSiteRegistrationId;
+
         public int PostedCount { get; set; }
 
         public int UpdatedCount { get; set; }
 
         public List<AutoPostRunFailure> Failures { get; } = [];
 
-        public Dictionary<int, long> LastAttemptTimestampsByRegistrationId { get; } = [];
+        public long? LastAttemptTimestamp { get; set; }
     }
 }

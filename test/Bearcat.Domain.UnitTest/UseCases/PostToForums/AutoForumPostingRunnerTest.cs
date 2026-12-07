@@ -1,11 +1,19 @@
+using Bearcat.Abstractions.Configurations;
 using Bearcat.Abstractions.DistributionSite.Dto;
+using Bearcat.Domain.Configurations;
 using Bearcat.Domain.Entities;
+using Bearcat.Domain.Shared;
+using Bearcat.Domain.Shared.ForumPosting;
+using Bearcat.Domain.Shared.ForumPostRendering;
 using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
 using Bearcat.Domain.UseCases.PostToForums.PostUpdate;
+using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
@@ -426,6 +434,91 @@ public class AutoForumPostingRunnerTest
             .Kind.ShouldBe(NotificationKind.AutomaticForumPostFailed);
     }
 
+    [Test]
+    public async Task RunAsync_TwoAutomaticRegistrations_SubmitsToBothSitesConcurrently()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.Release()],
+            Registrations =
+            [
+                AutomaticRegistration(id: 5, name: "First"),
+                AutomaticRegistration(id: 6, name: "Second"),
+            ],
+        };
+        var submitter = new FakeForumPostSubmitter
+        {
+            RegistrationIdsToAwaitBeforeCompletingSubmit = { [5] = 6 },
+        };
+        var runner = RunnerWith(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.Failures.ShouldBeEmpty();
+        result.PostedCount.ShouldBe(2);
+        submitter
+            .NewThreads.Select(thread => thread.RegistrationId)
+            .ShouldBe([5, 6], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task RunAsync_SeveralReleasesForOneRegistration_NeverSubmitsToItConcurrently()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases =
+            [
+                AutoPostTestFactory.Release(id: 1),
+                AutoPostTestFactory.Release(id: 2),
+                AutoPostTestFactory.Release(id: 3),
+            ],
+            Registrations = [AutomaticRegistration(id: 5, name: "Automatic")],
+        };
+        var submitter = new FakeForumPostSubmitter
+        {
+            SubmitDuration = TimeSpan.FromMilliseconds(20),
+        };
+        var runner = RunnerWith(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.PostedCount.ShouldBe(3);
+        submitter.MaximumConcurrentSubmitCountsByRegistrationId[5].ShouldBe(1);
+    }
+
+    [Test]
+    public async Task RunAsync_LastTwoOpenSitesPostedConcurrently_MarksTheReleasePosted()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.Release()],
+            Registrations =
+            [
+                AutomaticRegistration(id: 5, name: "First"),
+                AutomaticRegistration(id: 6, name: "Second"),
+            ],
+        };
+        var submitter = new FakeForumPostSubmitter
+        {
+            RegistrationIdsToAwaitBeforeCompletingSubmit = { [5] = 6, [6] = 5 },
+        };
+        var runner = RunnerWith(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.PostedCount.ShouldBe(2);
+        repository.MarkedReleaseIds.ShouldContain(1);
+    }
+
     private static ForumPostingFailure RetryScheduledFailure(
         int failedAttemptCount,
         DateTime nextAttemptAt
@@ -460,36 +553,34 @@ public class AutoForumPostingRunnerTest
         FakeNotificationService? notificationService = null
     )
     {
-        var planService = new AutoForumPostingPlanService(repository);
-        var contentRenderer = new FakeForumPostContentRenderer();
-        notificationService ??= new FakeNotificationService();
-        var uploadsPostedStatusService = new UploadsPostedStatusService(planService, repository);
+        var configurationProvider = new Mock<IApplicationConfigurationProvider>();
+
+        configurationProvider
+            .Setup(provider => provider.GetConfiguration<AutoForumPostingConfiguration>())
+            .Returns(new AutoForumPostingConfiguration());
 
         var timeProvider = new Mock<TimeProvider>(new ConfigurationBuilder().Build());
         timeProvider.Setup(provider => provider.GetLocalNow()).Returns(Now);
 
-        return new AutoForumPostingRunner(
-            repository: repository,
-            planService: planService,
-            postCreationService: new AutoForumPostCreationService(
-                planService: planService,
-                repository: repository,
-                contentRenderer: contentRenderer,
-                submitter: submitter,
-                notificationService: notificationService,
-                uploadsPostedStatusService: uploadsPostedStatusService,
-                logger: NullLogger<AutoForumPostCreationService>.Instance
-            ),
-            postUpdateService: new AutoForumPostUpdateService(
-                planService: planService,
-                repository: repository,
-                contentRenderer: contentRenderer,
-                submitter: submitter,
-                notificationService: notificationService,
-                uploadsPostedStatusService: uploadsPostedStatusService
-            ),
-            notificationService: notificationService,
-            timeProvider: timeProvider.Object
+        var services = new ServiceCollection();
+        services.AddSingleton<IAutoForumPostingRepository>(repository);
+        services.AddSingleton<IForumPostSubmitter>(submitter);
+        services.AddSingleton<IForumPostContentRenderer>(new FakeForumPostContentRenderer());
+        services.AddSingleton<INotificationService>(
+            notificationService ?? new FakeNotificationService()
         );
+        services.AddSingleton(timeProvider.Object);
+        services.AddSingleton(configurationProvider.Object);
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddScoped<AutoForumPostingPlanService>();
+        services.AddScoped<UploadsPostedStatusService>();
+        services.AddScoped<AutoForumPostCreationService>();
+        services.AddScoped<AutoForumPostUpdateService>();
+        services.AddScoped<AutoForumPostingRunner>();
+
+        return services
+            .BuildServiceProvider()
+            .CreateScope()
+            .ServiceProvider.GetRequiredService<AutoForumPostingRunner>();
     }
 }

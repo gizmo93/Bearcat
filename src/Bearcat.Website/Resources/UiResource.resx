@@ -1004,6 +1004,10 @@
   <data name="PostQueueConfigurationDescription" xml:space="preserve"><value>Controls the post queue that tracks uploads you still need to post somewhere.</value></data>
   <data name="PostQueueEnabled" xml:space="preserve"><value>Enable post queue</value></data>
   <data name="PostQueueEnabledDescription" xml:space="preserve"><value>Show the post queue and its menu indicator.</value></data>
+  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatic forum posting</value></data>
+  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Controls how the background task posts releases to distribution sites.</value></data>
+  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Maximum parallel distribution sites</value></data>
+  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>The upper limit of distribution sites that are posted to at the same time. One distribution site never receives several posts at once. 1 posts to one site after the other.</value></data>
   <data name="FirstStartSetupConfigurationDescription" xml:space="preserve"><value>Controls the setup hints on the activity page.</value></data>
   <data name="ShowAssistantOnActivityPage" xml:space="preserve"><value>Show assistant on activity page</value></data>
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Show the banner for missing setup steps and the optional next steps on the activity page. Hide on the activity page turns this off.</value></data>

@@ -7,6 +7,8 @@ namespace Bearcat.Domain.UnitTest.UseCases.PostToForums;
 
 public sealed class FakeNotificationService : INotificationService
 {
+    private readonly Lock stateLock = new();
+
     public List<CreatedNotification> Created { get; } = [];
 
     public Task CreateAsync(
@@ -15,7 +17,7 @@ public sealed class FakeNotificationService : INotificationService
         CancellationToken cancellationToken
     )
     {
-        Created.Add(new CreatedNotification(kind, message));
+        AddCreated(kind, message);
 
         return Task.CompletedTask;
     }
@@ -28,7 +30,7 @@ public sealed class FakeNotificationService : INotificationService
         CancellationToken cancellationToken
     )
     {
-        Created.Add(new CreatedNotification(kind, message));
+        AddCreated(kind, message);
 
         return Task.CompletedTask;
     }
@@ -50,7 +52,7 @@ public sealed class FakeNotificationService : INotificationService
 
     public void Create(NotificationKind kind, string message)
     {
-        Created.Add(new CreatedNotification(kind, message));
+        AddCreated(kind, message);
     }
 
     public void Create<TEntity>(
@@ -60,6 +62,14 @@ public sealed class FakeNotificationService : INotificationService
         Expression<Func<Notification, TEntity?>> selector
     )
     {
-        Created.Add(new CreatedNotification(kind, message));
+        AddCreated(kind, message);
+    }
+
+    private void AddCreated(NotificationKind kind, string message)
+    {
+        lock (stateLock)
+        {
+            Created.Add(new CreatedNotification(kind, message));
+        }
     }
 }

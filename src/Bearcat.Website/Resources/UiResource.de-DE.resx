@@ -1004,6 +1004,10 @@
   <data name="PostQueueConfigurationDescription" xml:space="preserve"><value>Steuert die Postwarteschlange, die Uploads erfasst, die du noch irgendwo posten musst.</value></data>
   <data name="PostQueueEnabled" xml:space="preserve"><value>Postwarteschlange aktivieren</value></data>
   <data name="PostQueueEnabledDescription" xml:space="preserve"><value>Zeigt die Postwarteschlange und ihren Indikator im Menü an.</value></data>
+  <data name="AutoForumPostingConfiguration" xml:space="preserve"><value>Automatisches Forenposting</value></data>
+  <data name="AutoForumPostingConfigurationDescription" xml:space="preserve"><value>Steuert, wie der Hintergrundtask Releases auf Verteilungsseiten postet.</value></data>
+  <data name="MaxParallelDistributionSites" xml:space="preserve"><value>Maximale parallele Verteilungsseiten</value></data>
+  <data name="MaxParallelDistributionSitesDescription" xml:space="preserve"><value>Die Obergrenze der Verteilungsseiten, auf die gleichzeitig gepostet wird. Eine Verteilungsseite erhält nie mehrere Posts gleichzeitig. 1 postet auf eine Seite nach der anderen.</value></data>
   <data name="FirstStartSetupConfigurationDescription" xml:space="preserve"><value>Steuert die Einrichtungshinweise auf der Aktivitätsseite.</value></data>
   <data name="ShowAssistantOnActivityPage" xml:space="preserve"><value>Assistent auf der Aktivitätsseite anzeigen</value></data>
   <data name="ShowAssistantOnActivityPageDescription" xml:space="preserve"><value>Zeigt das Banner für fehlende Einrichtungsschritte und die optionalen nächsten Schritte auf der Aktivitätsseite. Ausblenden auf der Aktivitätsseite schaltet das aus.</value></data>

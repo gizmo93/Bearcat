@@ -7,6 +7,8 @@ namespace Bearcat.Domain.UnitTest.UseCases.PostToForums;
 
 public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
 {
+    private readonly Lock stateLock = new();
+
     public List<AutoPostRegistration> Registrations { get; init; } = [];
 
     public List<Release> Releases { get; init; } = [];
@@ -66,11 +68,14 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        PlanningRoundCount++;
+        lock (stateLock)
+        {
+            PlanningRoundCount++;
 
-        return Task.FromResult<IReadOnlyList<Release>>(
-            Releases.Where(release => releaseIds.Contains(release.Id)).ToList()
-        );
+            return Task.FromResult<IReadOnlyList<Release>>(
+                Releases.Where(release => releaseIds.Contains(release.Id)).ToList()
+            );
+        }
     }
 
     public Task<IReadOnlyList<ReleaseCollection>> GetReleaseCollectionsForRoutingAsync(
@@ -78,13 +83,16 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        PlanningRoundCount++;
+        lock (stateLock)
+        {
+            PlanningRoundCount++;
 
-        return Task.FromResult<IReadOnlyList<ReleaseCollection>>(
-            ReleaseCollections
-                .Where(collection => releaseCollectionIds.Contains(collection.Id))
-                .ToList()
-        );
+            return Task.FromResult<IReadOnlyList<ReleaseCollection>>(
+                ReleaseCollections
+                    .Where(collection => releaseCollectionIds.Contains(collection.Id))
+                    .ToList()
+            );
+        }
     }
 
     public Task<IReadOnlyList<AutoPostPostedLocation>> GetPostedLocationsAsync(
@@ -93,11 +101,14 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        return Task.FromResult<IReadOnlyList<AutoPostPostedLocation>>(
-            GetPostedLocations(entityType)
-                .Where(location => entityIds.Contains(location.EntityId))
-                .ToList()
-        );
+        lock (stateLock)
+        {
+            return Task.FromResult<IReadOnlyList<AutoPostPostedLocation>>(
+                GetPostedLocations(entityType)
+                    .Where(location => entityIds.Contains(location.EntityId))
+                    .ToList()
+            );
+        }
     }
 
     public Task<IReadOnlyDictionary<int, DateTime>> GetLatestUploadCompletionTimesAsync(
@@ -124,14 +135,17 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        return Task.FromResult<IReadOnlyList<ForumPostingFailure>>(
-            ForumPostingFailures
-                .Where(failure =>
-                    GetEntityIdOf(failure, entityType) is { } entityId
-                    && entityIds.Contains(entityId)
-                )
-                .ToList()
-        );
+        lock (stateLock)
+        {
+            return Task.FromResult<IReadOnlyList<ForumPostingFailure>>(
+                ForumPostingFailures
+                    .Where(failure =>
+                        GetEntityIdOf(failure, entityType) is { } entityId
+                        && entityIds.Contains(entityId)
+                    )
+                    .ToList()
+            );
+        }
     }
 
     public Task SaveForumPostingFailureAsync(
@@ -145,31 +159,34 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        var failure = FindForumPostingFailure(
-            entityType: entityType,
-            entityId: entityId,
-            distributionSiteRegistrationId: distributionSiteRegistrationId
-        );
-
-        if (failure is null)
+        lock (stateLock)
         {
-            failure = new ForumPostingFailure
+            var failure = FindForumPostingFailure(
+                entityType: entityType,
+                entityId: entityId,
+                distributionSiteRegistrationId: distributionSiteRegistrationId
+            );
+
+            if (failure is null)
             {
-                ReleaseId = entityType == ForumPostTemplateType.Release ? entityId : null,
-                ReleaseCollectionId =
-                    entityType == ForumPostTemplateType.ReleaseCollection ? entityId : null,
-                DistributionSiteRegistrationId = distributionSiteRegistrationId,
-            };
+                failure = new ForumPostingFailure
+                {
+                    ReleaseId = entityType == ForumPostTemplateType.Release ? entityId : null,
+                    ReleaseCollectionId =
+                        entityType == ForumPostTemplateType.ReleaseCollection ? entityId : null,
+                    DistributionSiteRegistrationId = distributionSiteRegistrationId,
+                };
 
-            ForumPostingFailures.Add(failure);
+                ForumPostingFailures.Add(failure);
+            }
+
+            failure.FailedAttemptCount = failedAttemptCount;
+            failure.NextAttemptAt = nextAttemptAt;
+            failure.LastErrorMessage = lastErrorMessage;
+            failure.State = state;
+
+            return Task.CompletedTask;
         }
-
-        failure.FailedAttemptCount = failedAttemptCount;
-        failure.NextAttemptAt = nextAttemptAt;
-        failure.LastErrorMessage = lastErrorMessage;
-        failure.State = state;
-
-        return Task.CompletedTask;
     }
 
     public Task DeleteForumPostingFailureAsync(
@@ -179,18 +196,21 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        var failure = FindForumPostingFailure(
-            entityType: entityType,
-            entityId: entityId,
-            distributionSiteRegistrationId: distributionSiteRegistrationId
-        );
-
-        if (failure is not null)
+        lock (stateLock)
         {
-            ForumPostingFailures.Remove(failure);
-        }
+            var failure = FindForumPostingFailure(
+                entityType: entityType,
+                entityId: entityId,
+                distributionSiteRegistrationId: distributionSiteRegistrationId
+            );
 
-        return Task.CompletedTask;
+            if (failure is not null)
+            {
+                ForumPostingFailures.Remove(failure);
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     public Task<AutoPostUpdateTarget> GetUpdateTargetAsync(
@@ -212,21 +232,24 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        var postedLocations = GetPostedLocations(entityType);
-        var postedLocation = new AutoPostPostedLocation(
-            PostedLocationId: postedLocations.Count + 1,
-            EntityId: entityId,
-            DistributionSiteRegistrationId: distributionSiteRegistrationId,
-            ForumPostTemplateId: forumPostTemplateId,
-            Url: url,
-            CreatedAt: Now,
-            ContentUpdatedAt: Now
-        );
+        lock (stateLock)
+        {
+            var postedLocations = GetPostedLocations(entityType);
+            var postedLocation = new AutoPostPostedLocation(
+                PostedLocationId: postedLocations.Count + 1,
+                EntityId: entityId,
+                DistributionSiteRegistrationId: distributionSiteRegistrationId,
+                ForumPostTemplateId: forumPostTemplateId,
+                Url: url,
+                CreatedAt: Now,
+                ContentUpdatedAt: Now
+            );
 
-        RecordedPostedLocations.Add(postedLocation);
-        postedLocations.Add(postedLocation);
+            RecordedPostedLocations.Add(postedLocation);
+            postedLocations.Add(postedLocation);
 
-        return Task.CompletedTask;
+            return Task.CompletedTask;
+        }
     }
 
     public Task MarkPostedLocationUpdatedAsync(
@@ -236,28 +259,31 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        UpdatedPostedLocations.Add(
-            new UpdatedPostedLocation(postedLocationId, url, forumPostTemplateId)
-        );
-
-        var postedLocations = PostedLocations.Any(location =>
-            location.PostedLocationId == postedLocationId
-        )
-            ? PostedLocations
-            : ReleaseCollectionPostedLocations;
-
-        var index = postedLocations.FindIndex(location =>
-            location.PostedLocationId == postedLocationId
-        );
-
-        postedLocations[index] = postedLocations[index] with
+        lock (stateLock)
         {
-            Url = url,
-            ForumPostTemplateId = forumPostTemplateId,
-            ContentUpdatedAt = Now,
-        };
+            UpdatedPostedLocations.Add(
+                new UpdatedPostedLocation(postedLocationId, url, forumPostTemplateId)
+            );
 
-        return Task.CompletedTask;
+            var postedLocations = PostedLocations.Any(location =>
+                location.PostedLocationId == postedLocationId
+            )
+                ? PostedLocations
+                : ReleaseCollectionPostedLocations;
+
+            var index = postedLocations.FindIndex(location =>
+                location.PostedLocationId == postedLocationId
+            );
+
+            postedLocations[index] = postedLocations[index] with
+            {
+                Url = url,
+                ForumPostTemplateId = forumPostTemplateId,
+                ContentUpdatedAt = Now,
+            };
+
+            return Task.CompletedTask;
+        }
     }
 
     public Task MarkUploadsPostedAsync(
@@ -266,14 +292,17 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     )
     {
-        var markedIds =
-            entityType == ForumPostTemplateType.Release
-                ? MarkedReleaseIds
-                : MarkedReleaseCollectionIds;
+        lock (stateLock)
+        {
+            var markedIds =
+                entityType == ForumPostTemplateType.Release
+                    ? MarkedReleaseIds
+                    : MarkedReleaseCollectionIds;
 
-        markedIds.Add(entityId);
+            markedIds.Add(entityId);
 
-        return Task.CompletedTask;
+            return Task.CompletedTask;
+        }
     }
 
     private List<AutoPostPostedLocation> GetPostedLocations(ForumPostTemplateType entityType)
