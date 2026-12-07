@@ -5,6 +5,12 @@ namespace Bearcat.Domain.UnitTest.UseCases.PostToForums;
 
 public sealed class FakeForumPostSubmitter : IForumPostSubmitter
 {
+    private readonly Lock stateLock = new();
+
+    private readonly Dictionary<int, TaskCompletionSource> submitStartedByRegistrationId = [];
+
+    private readonly Dictionary<int, int> runningSubmitCountsByRegistrationId = [];
+
     public List<ExistingThread> ExistingThreads { get; init; } = [];
 
     public string NewThreadUrl { get; init; } = "https://forum.test/threads/new";
@@ -16,6 +22,14 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
     public Exception? ThrowOnSubmit { get; init; }
 
     public HashSet<int> FailingRegistrationIds { get; init; } = [];
+
+    public TimeSpan SubmitDuration { get; init; } = TimeSpan.Zero;
+
+    public Dictionary<int, int> RegistrationIdsToAwaitBeforeCompletingSubmit { get; init; } = [];
+
+    public TimeSpan AwaitedSubmitTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    public Dictionary<int, int> MaximumConcurrentSubmitCountsByRegistrationId { get; } = [];
 
     public List<SubmittedNewThread> NewThreads { get; } = [];
 
@@ -42,7 +56,10 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         CancellationToken cancellationToken = default
     )
     {
-        SearchedReleaseNames.Add(releaseName);
+        lock (stateLock)
+        {
+            SearchedReleaseNames.Add(releaseName);
+        }
 
         return Task.FromResult<IReadOnlyList<ExistingThread>>(ExistingThreads);
     }
@@ -57,7 +74,10 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         CancellationToken cancellationToken = default
     )
     {
-        ThreadUrlsCheckedForOwnPost.AddRange(threadUrls);
+        lock (stateLock)
+        {
+            ThreadUrlsCheckedForOwnPost.AddRange(threadUrls);
+        }
 
         var ownPostUrl = threadUrls
             .Select(threadUrl => OwnPostUrlsByThreadUrl.GetValueOrDefault(threadUrl))
@@ -66,7 +86,7 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         return Task.FromResult(ownPostUrl);
     }
 
-    public Task<SubmittedPost> SubmitNewThreadAsync(
+    public async Task<SubmittedPost> SubmitNewThreadAsync(
         int registrationId,
         string targetNodeId,
         string title,
@@ -75,16 +95,16 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         CancellationToken cancellationToken = default
     )
     {
-        FailWhenRequested(registrationId);
-
-        NewThreads.Add(
-            new SubmittedNewThread(registrationId, targetNodeId, title, prefixIds, body)
+        await RunSubmitAsync(registrationId, () =>
+            NewThreads.Add(
+                new SubmittedNewThread(registrationId, targetNodeId, title, prefixIds, body)
+            )
         );
 
-        return Task.FromResult(new SubmittedPost(NewThreadUrl));
+        return new SubmittedPost(NewThreadUrl);
     }
 
-    public Task<SubmittedPost> SubmitNewPostAsync(
+    public async Task<SubmittedPost> SubmitNewPostAsync(
         int registrationId,
         string targetNodeId,
         string title,
@@ -93,11 +113,11 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         CancellationToken cancellationToken = default
     )
     {
-        FailWhenRequested(registrationId);
+        await RunSubmitAsync(registrationId, () =>
+            NewPosts.Add(new SubmittedNewPost(registrationId, targetNodeId, title, body))
+        );
 
-        NewPosts.Add(new SubmittedNewPost(registrationId, targetNodeId, title, body));
-
-        return Task.FromResult(new SubmittedPost(NewPostUrl));
+        return new SubmittedPost(NewPostUrl);
     }
 
     public Task<IReadOnlyList<ExistingBlogPost>> FindExistingPostsAsync(
@@ -106,51 +126,125 @@ public sealed class FakeForumPostSubmitter : IForumPostSubmitter
         CancellationToken cancellationToken = default
     )
     {
-        SearchedBlogPostTitles.Add(title);
+        lock (stateLock)
+        {
+            SearchedBlogPostTitles.Add(title);
+        }
 
         return Task.FromResult<IReadOnlyList<ExistingBlogPost>>(ExistingBlogPosts);
     }
 
-    public Task<SubmittedPost> PublishExistingPostAsync(
+    public async Task<SubmittedPost> PublishExistingPostAsync(
         int registrationId,
         string postedUrl,
         string body,
         CancellationToken cancellationToken = default
     )
     {
-        FailWhenRequested(registrationId);
+        await RunSubmitAsync(registrationId, () =>
+            PublishedExistingPosts.Add(new PublishedExistingPost(registrationId, postedUrl, body))
+        );
 
-        PublishedExistingPosts.Add(new PublishedExistingPost(registrationId, postedUrl, body));
-
-        return Task.FromResult(new SubmittedPost(postedUrl));
+        return new SubmittedPost(postedUrl);
     }
 
-    public Task<SubmittedPost> SubmitReplyAsync(
+    public async Task<SubmittedPost> SubmitReplyAsync(
         int registrationId,
         string threadUrl,
         string body,
         CancellationToken cancellationToken = default
     )
     {
-        FailWhenRequested(registrationId);
+        await RunSubmitAsync(registrationId, () =>
+            Replies.Add(new SubmittedReply(registrationId, threadUrl, body))
+        );
 
-        Replies.Add(new SubmittedReply(registrationId, threadUrl, body));
-
-        return Task.FromResult(new SubmittedPost(ReplyUrl));
+        return new SubmittedPost(ReplyUrl);
     }
 
-    public Task<SubmittedPost> EditPostAsync(
+    public async Task<SubmittedPost> EditPostAsync(
         int registrationId,
         string postedUrl,
         string body,
         CancellationToken cancellationToken = default
     )
     {
+        await RunSubmitAsync(registrationId, () =>
+            EditedPosts.Add(new EditedPost(registrationId, postedUrl, body))
+        );
+
+        return new SubmittedPost(EditedPostUrl);
+    }
+
+    private async Task RunSubmitAsync(int registrationId, Action recordSubmit)
+    {
         FailWhenRequested(registrationId);
 
-        EditedPosts.Add(new EditedPost(registrationId, postedUrl, body));
+        StartSubmit(registrationId);
 
-        return Task.FromResult(new SubmittedPost(EditedPostUrl));
+        try
+        {
+            if (SubmitDuration > TimeSpan.Zero)
+            {
+                await Task.Delay(SubmitDuration);
+            }
+
+            if (
+                RegistrationIdsToAwaitBeforeCompletingSubmit.TryGetValue(
+                    registrationId,
+                    out var awaitedRegistrationId
+                )
+            )
+            {
+                await GetSubmitStarted(awaitedRegistrationId).Task.WaitAsync(AwaitedSubmitTimeout);
+            }
+
+            lock (stateLock)
+            {
+                recordSubmit();
+            }
+        }
+        finally
+        {
+            lock (stateLock)
+            {
+                runningSubmitCountsByRegistrationId[registrationId]--;
+            }
+        }
+    }
+
+    private void StartSubmit(int registrationId)
+    {
+        lock (stateLock)
+        {
+            var runningSubmitCount =
+                runningSubmitCountsByRegistrationId.GetValueOrDefault(registrationId) + 1;
+
+            runningSubmitCountsByRegistrationId[registrationId] = runningSubmitCount;
+
+            MaximumConcurrentSubmitCountsByRegistrationId[registrationId] = Math.Max(
+                MaximumConcurrentSubmitCountsByRegistrationId.GetValueOrDefault(registrationId),
+                runningSubmitCount
+            );
+        }
+
+        GetSubmitStarted(registrationId).TrySetResult();
+    }
+
+    private TaskCompletionSource GetSubmitStarted(int registrationId)
+    {
+        lock (stateLock)
+        {
+            if (!submitStartedByRegistrationId.TryGetValue(registrationId, out var submitStarted))
+            {
+                submitStarted = new TaskCompletionSource(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                submitStartedByRegistrationId[registrationId] = submitStarted;
+            }
+
+            return submitStarted;
+        }
     }
 
     private void FailWhenRequested(int registrationId)

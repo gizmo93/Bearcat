@@ -549,6 +549,69 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.ToTable("ForumPostTemplates");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DistributionSiteRegistrationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DistributionSiteRegistrationName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ForumPostingRuleName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasPrecision(4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ReleaseCollectionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReleaseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TargetPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DistributionSiteRegistrationId");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("ReleaseCollectionId");
+
+                    b.HasIndex("ReleaseId");
+
+                    b.ToTable("ForumPostingActivities");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingFailure", b =>
                 {
                     b.Property<int>("Id")
@@ -3129,6 +3192,30 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                         .HasForeignKey("ReleaseCollectionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ReleaseCollection");
+                });
+
+            modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingActivity", b =>
+                {
+                    b.HasOne("Bearcat.Domain.Entities.DistributionSiteRegistration", "DistributionSiteRegistration")
+                        .WithMany()
+                        .HasForeignKey("DistributionSiteRegistrationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Bearcat.Domain.Entities.ReleaseCollection", "ReleaseCollection")
+                        .WithMany()
+                        .HasForeignKey("ReleaseCollectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Bearcat.Domain.Entities.Release", "Release")
+                        .WithMany()
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DistributionSiteRegistration");
+
+                    b.Navigation("Release");
 
                     b.Navigation("ReleaseCollection");
                 });

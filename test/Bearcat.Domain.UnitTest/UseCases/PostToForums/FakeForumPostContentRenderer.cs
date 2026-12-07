@@ -5,6 +5,8 @@ namespace Bearcat.Domain.UnitTest.UseCases.PostToForums;
 
 public sealed class FakeForumPostContentRenderer : IForumPostContentRenderer
 {
+    private readonly Lock stateLock = new();
+
     public string Content { get; init; } = "Rendered body";
 
     public List<string> Errors { get; init; } = [];
@@ -18,7 +20,10 @@ public sealed class FakeForumPostContentRenderer : IForumPostContentRenderer
         CancellationToken cancellationToken = default
     )
     {
-        RenderedTemplateIds.Add(forumPostTemplateId);
+        lock (stateLock)
+        {
+            RenderedTemplateIds.Add(forumPostTemplateId);
+        }
 
         return Task.FromResult(
             new ForumPostTemplateRenderResult(

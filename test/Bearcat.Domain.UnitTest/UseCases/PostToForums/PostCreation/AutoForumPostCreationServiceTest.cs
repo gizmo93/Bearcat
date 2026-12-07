@@ -4,8 +4,10 @@ using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
+using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Shouldly;
 
 namespace Bearcat.Domain.UnitTest.UseCases.PostToForums.PostCreation;
@@ -17,7 +19,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
+            AutoPostTestFactory.CreateRule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter
         {
@@ -58,7 +60,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
+            AutoPostTestFactory.CreateRule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter
         {
@@ -99,7 +101,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
+            AutoPostTestFactory.CreateRule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
@@ -129,16 +131,21 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostWithChosenThreadAsync_PostedMeanwhile_SkipsWithoutPosting()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var submitter = new FakeForumPostSubmitter();
-        var service = CreateService(repository, submitter);
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var service = CreateService(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
 
         var plan = await new AutoForumPostingPlanService(repository).GetPlanAsync(
             ForumPostTemplateType.Release,
             1
         );
 
-        repository.PostedLocations.Add(AutoPostTestFactory.PostedLocation());
+        repository.PostedLocations.Add(AutoPostTestFactory.CreatePostedLocation());
 
         // Act
         var result = await service.CreatePostWithChosenThreadAsync(
@@ -152,6 +159,49 @@ public class AutoForumPostCreationServiceTest
         result.SkipReason.ShouldBe(AutoPostSkipReason.AlreadyPosted);
         submitter.NewThreads.ShouldBeEmpty();
         submitter.Replies.ShouldBeEmpty();
+        activityRepository.Invocations.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task CreatePostOnSiteAsync_Posted_RecordsPostedActivityTriggeredByUser()
+    {
+        // Arrange
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
+        var submitter = new FakeForumPostSubmitter();
+        var activityRepository = new Mock<IForumPostingActivityRepository>();
+        var service = CreateService(
+            repository: repository,
+            submitter: submitter,
+            activityRepository: activityRepository
+        );
+
+        // Act
+        var result = await service.CreatePostOnSiteAsync(
+            entityType: ForumPostTemplateType.Release,
+            entityId: 1,
+            distributionSiteRegistrationId: 5
+        );
+
+        // Assert
+        result.Status.ShouldBe(AutoPostResultStatus.Posted);
+        activityRepository.Verify(
+            activities =>
+                activities.AddAsync(
+                    ForumPostTemplateType.Release,
+                    1,
+                    It.IsAny<string>(),
+                    5,
+                    It.IsAny<string?>(),
+                    ForumPostingActivityKind.Posted,
+                    ForumPostingActivityTrigger.User,
+                    submitter.NewThreadUrl,
+                    It.IsAny<string?>(),
+                    It.IsAny<string?>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
     }
 
     [Test]
@@ -159,7 +209,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(
+            AutoPostTestFactory.CreateRule(
                 postMode: ForumPostPostMode.ReplyToExistingElseNewThread,
                 threadPrefixIds: ["11", "23"]
             )
@@ -190,7 +240,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.AlwaysNewThread)
+            AutoPostTestFactory.CreateRule(postMode: ForumPostPostMode.AlwaysNewThread)
         );
         var submitter = new FakeForumPostSubmitter
         {
@@ -227,7 +277,7 @@ public class AutoForumPostCreationServiceTest
     )
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule(postMode: postMode));
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule(postMode: postMode));
         var submitter = new FakeForumPostSubmitter
         {
             ExistingThreads =
@@ -276,13 +326,13 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Blog",
-                    AutoPostTestFactory.Rule(
+                    AutoPostTestFactory.CreateRule(
                         postMode: ForumPostPostMode.ReplyToExistingElseNewThread
                     )
                 ) with
@@ -450,7 +500,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SuccessfulPost_RecordsPostedLocation()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
 
@@ -472,7 +522,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_LastPendingSite_MarksReleasePosted()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
@@ -493,11 +543,19 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutoPostTestFactory.Registration(id: 5, name: "Board", AutoPostTestFactory.Rule()),
-                AutoPostTestFactory.Registration(id: 6, name: "Other", AutoPostTestFactory.Rule()),
+                AutoPostTestFactory.CreateRegistration(
+                    id: 5,
+                    name: "Board",
+                    AutoPostTestFactory.CreateRule()
+                ),
+                AutoPostTestFactory.CreateRegistration(
+                    id: 6,
+                    name: "Other",
+                    AutoPostTestFactory.CreateRule()
+                ),
             ],
         };
         var service = CreateService(repository, new FakeForumPostSubmitter());
@@ -519,7 +577,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_RenderErrors_FailsWithoutSubmitting()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(
             repository: repository,
@@ -546,7 +604,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SubmitterThrows_FailsWithExceptionMessage()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var submitter = new FakeForumPostSubmitter
         {
             ThrowOnSubmit = new InvalidOperationException("Login failed"),
@@ -571,7 +629,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SubmitterThrowsAfterCancellation_PropagatesTheCancellation()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var submitter = new FakeForumPostSubmitter
         {
             ThrowOnSubmit = new OperationCanceledException(),
@@ -598,8 +656,8 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_AlreadyPosted_IsSkipped()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
-        repository.PostedLocations.Add(AutoPostTestFactory.PostedLocation());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
+        repository.PostedLocations.Add(AutoPostTestFactory.CreatePostedLocation());
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
 
@@ -622,8 +680,8 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(resolution: ReleaseResolution.R720p)],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases = [AutoPostTestFactory.CreateRelease(resolution: ReleaseResolution.R720p)],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
         };
         var service = CreateService(repository, new FakeForumPostSubmitter());
 
@@ -645,8 +703,11 @@ public class AutoForumPostCreationServiceTest
         // Arrange
         var repository = new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release(qualityGateState: QualityGateState.Failed)],
-            Registrations = [AutoPostTestFactory.Registration(id: 5)],
+            Releases =
+            [
+                AutoPostTestFactory.CreateRelease(qualityGateState: QualityGateState.Failed),
+            ],
+            Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
         };
         var notificationService = new FakeNotificationService();
         var service = CreateService(
@@ -673,7 +734,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_UnknownRegistration_IsSkipped()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         var service = CreateService(repository, new FakeForumPostSubmitter());
 
         // Act
@@ -693,7 +754,9 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread),
+            AutoPostTestFactory.CreateRule(
+                postMode: ForumPostPostMode.ReplyToExistingElseNewThread
+            ),
             stripDotsForThreadSearch: false
         );
         var submitter = new FakeForumPostSubmitter();
@@ -717,7 +780,7 @@ public class AutoForumPostCreationServiceTest
     {
         // Arrange
         var repository = CreateRepository(
-            AutoPostTestFactory.Rule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
+            AutoPostTestFactory.CreateRule(postMode: ForumPostPostMode.ReplyToExistingElseNewThread)
         );
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
@@ -742,7 +805,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_Collection_UsesTheCollectionNameAndRecordsACollectionPostedLocation()
     {
         // Arrange
-        var repository = CollectionRepository();
+        var repository = CreateCollectionRepository();
         var submitter = new FakeForumPostSubmitter();
         var service = CreateService(repository, submitter);
 
@@ -769,7 +832,7 @@ public class AutoForumPostCreationServiceTest
     public async Task CreatePostOnSiteAsync_SiteWithRecordedFailures_DeletesTheFailureRecord()
     {
         // Arrange
-        var repository = CreateRepository(AutoPostTestFactory.Rule());
+        var repository = CreateRepository(AutoPostTestFactory.CreateRule());
         repository.ForumPostingFailures.Add(
             new ForumPostingFailure
             {
@@ -801,10 +864,10 @@ public class AutoForumPostCreationServiceTest
     {
         return new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutoPostTestFactory.Registration(id: 5, name: "Board", rule) with
+                AutoPostTestFactory.CreateRegistration(id: 5, name: "Board", rule) with
                 {
                     StripDotsForThreadSearch = stripDotsForThreadSearch,
                 },
@@ -816,13 +879,13 @@ public class AutoForumPostCreationServiceTest
     {
         return new FakeAutoForumPostingRepository
         {
-            Releases = [AutoPostTestFactory.Release()],
+            Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Blog",
-                    AutoPostTestFactory.Rule()
+                    AutoPostTestFactory.CreateRule()
                 ) with
                 {
                     Kind = DistributionSiteKind.Blog,
@@ -831,17 +894,17 @@ public class AutoForumPostCreationServiceTest
         };
     }
 
-    private static FakeAutoForumPostingRepository CollectionRepository()
+    private static FakeAutoForumPostingRepository CreateCollectionRepository()
     {
         return new FakeAutoForumPostingRepository
         {
-            ReleaseCollections = [AutoPostTestFactory.ReleaseCollection(id: 4)],
+            ReleaseCollections = [AutoPostTestFactory.CreateReleaseCollection(id: 4)],
             Registrations =
             [
-                AutoPostTestFactory.Registration(
+                AutoPostTestFactory.CreateRegistration(
                     id: 5,
                     name: "Board",
-                    rules: AutoPostTestFactory.Rule(
+                    rules: AutoPostTestFactory.CreateRule(
                         templateType: ForumPostTemplateType.ReleaseCollection
                     )
                 ),
@@ -853,7 +916,8 @@ public class AutoForumPostCreationServiceTest
         FakeAutoForumPostingRepository repository,
         FakeForumPostSubmitter submitter,
         FakeForumPostContentRenderer? contentRenderer = null,
-        FakeNotificationService? notificationService = null
+        FakeNotificationService? notificationService = null,
+        Mock<IForumPostingActivityRepository>? activityRepository = null
     )
     {
         var planService = new AutoForumPostingPlanService(repository);
@@ -865,6 +929,9 @@ public class AutoForumPostCreationServiceTest
             submitter: submitter,
             notificationService: notificationService ?? new FakeNotificationService(),
             uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository),
+            activityRepository: (
+                activityRepository ?? new Mock<IForumPostingActivityRepository>()
+            ).Object,
             logger: NullLogger<AutoForumPostCreationService>.Instance
         );
     }

@@ -31,6 +31,7 @@ public static class NavigationRegistry
                     [
                         Entry("BackgroundTasks", "/background-tasks", "activity"),
                         Entry("RemoteSourceDownloads", "/remote-source-downloads", "history"),
+                        Entry("PostingActivity", "/posting-activity", "megaphone"),
                         Entry("Logs", "/logs", "scroll-text"),
                     ]
                 ),

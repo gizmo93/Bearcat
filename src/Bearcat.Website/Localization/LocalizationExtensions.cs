@@ -46,6 +46,16 @@ public static class LocalizationExtensions
 
     public static string Localize(
         this IStringLocalizer<UiResource> localizer,
+        ForumPostingActivityKind kind
+    ) => localizer[$"ForumPostingActivityKind.{kind}"];
+
+    public static string Localize(
+        this IStringLocalizer<UiResource> localizer,
+        ForumPostingActivityTrigger trigger
+    ) => localizer[$"ForumPostingActivityTrigger.{trigger}"];
+
+    public static string Localize(
+        this IStringLocalizer<UiResource> localizer,
         HosterReplacementSkipReason skipReason
     ) => localizer[$"HosterReplacementSkipReason.{skipReason}"];
 

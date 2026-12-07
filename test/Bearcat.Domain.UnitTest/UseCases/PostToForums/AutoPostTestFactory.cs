@@ -25,7 +25,7 @@ public static class AutoPostTestFactory
         DateTimeKind.Unspecified
     );
 
-    public static AutoPostPostedLocation PostedLocation(
+    public static AutoPostPostedLocation CreatePostedLocation(
         int postedLocationId = 1,
         int entityId = 1,
         int? distributionSiteRegistrationId = 5,
@@ -46,7 +46,7 @@ public static class AutoPostTestFactory
         );
     }
 
-    public static Release Release(
+    public static Release CreateRelease(
         int id = 1,
         QualityGateState qualityGateState = QualityGateState.Passed,
         ReleaseResolution resolution = ReleaseResolution.R1080p,
@@ -64,18 +64,19 @@ public static class AutoPostTestFactory
         };
     }
 
-    public static ReleaseCollection ReleaseCollection(int id = 4, params Release[] releases)
+    public static ReleaseCollection CreateReleaseCollection(int id = 4, params Release[] releases)
     {
         return new ReleaseCollection
         {
             Id = id,
             Name = ReleaseCollectionName,
             ReleaseGroup = new ReleaseGroup { Name = "GROUP" },
-            Releases = releases.Length == 0 ? [Release(id: 1), Release(id: 2)] : [.. releases],
+            Releases =
+                releases.Length == 0 ? [CreateRelease(id: 1), CreateRelease(id: 2)] : [.. releases],
         };
     }
 
-    public static ForumPostingRule Rule(
+    public static ForumPostingRule CreateRule(
         int id = 1,
         int sortOrder = 0,
         string[]? resolutions = null,
@@ -112,7 +113,7 @@ public static class AutoPostTestFactory
         };
     }
 
-    public static AutoPostRegistration Registration(
+    public static AutoPostRegistration CreateRegistration(
         int id = 5,
         string name = "Board",
         params ForumPostingRule[] rules
@@ -125,7 +126,7 @@ public static class AutoPostTestFactory
             EnableAutomaticPosting: false,
             StripDotsForThreadSearch: true,
             MinimumSecondsBetweenPosts: 0,
-            EnabledRules: rules.Length == 0 ? [Rule()] : rules
+            EnabledRules: rules.Length == 0 ? [CreateRule()] : rules
         );
     }
 }

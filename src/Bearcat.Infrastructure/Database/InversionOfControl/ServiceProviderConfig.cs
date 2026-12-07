@@ -141,6 +141,7 @@ public static class ServiceProviderConfig
             services.AddScoped<IPostedLocationReadRepository, PostedLocationReadRepository>();
             services.AddScoped<IPostedLocationWriteRepository, PostedLocationWriteRepository>();
             services.AddScoped<IAutoForumPostingRepository, AutoForumPostingRepository>();
+            services.AddScoped<IForumPostingActivityRepository, ForumPostingActivityRepository>();
             services.AddScoped<
                 IUploadCompletionActionRepository,
                 UploadCompletionActionRepository

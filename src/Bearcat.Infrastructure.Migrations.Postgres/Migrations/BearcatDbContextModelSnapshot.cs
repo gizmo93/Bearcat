@@ -579,6 +579,71 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                     b.ToTable("ForumPostTemplates");
                 });
 
+            modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DistributionSiteRegistrationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DistributionSiteRegistrationName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ForumPostingRuleName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasPrecision(4)
+                        .HasColumnType("timestamp(4) without time zone");
+
+                    b.Property<int?>("ReleaseCollectionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReleaseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DistributionSiteRegistrationId");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("ReleaseCollectionId");
+
+                    b.HasIndex("ReleaseId");
+
+                    b.ToTable("ForumPostingActivities");
+                });
+
             modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingFailure", b =>
                 {
                     b.Property<int>("Id")
@@ -3265,6 +3330,30 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                         .HasForeignKey("ReleaseCollectionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ReleaseCollection");
+                });
+
+            modelBuilder.Entity("Bearcat.Domain.Entities.ForumPostingActivity", b =>
+                {
+                    b.HasOne("Bearcat.Domain.Entities.DistributionSiteRegistration", "DistributionSiteRegistration")
+                        .WithMany()
+                        .HasForeignKey("DistributionSiteRegistrationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Bearcat.Domain.Entities.ReleaseCollection", "ReleaseCollection")
+                        .WithMany()
+                        .HasForeignKey("ReleaseCollectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Bearcat.Domain.Entities.Release", "Release")
+                        .WithMany()
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DistributionSiteRegistration");
+
+                    b.Navigation("Release");
 
                     b.Navigation("ReleaseCollection");
                 });

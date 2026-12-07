@@ -12,6 +12,7 @@ public interface IBearcatReadDbContext
     public DbSet<ImageUploadConfig> ImageUploadConfigs { get; set; }
     public DbSet<PostedLocation> PostedLocations { get; set; }
     public DbSet<ForumPostingFailure> ForumPostingFailures { get; set; }
+    public DbSet<ForumPostingActivity> ForumPostingActivities { get; set; }
     public DbSet<ImageUpload> ImageUploads { get; set; }
     public DbSet<ImageUploadUrl> ImageUploadUrls { get; set; }
     public DbSet<ImageUploadConfigTemplate> ImageUploadConfigTemplates { get; set; }

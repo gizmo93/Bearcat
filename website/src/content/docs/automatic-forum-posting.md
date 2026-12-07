@@ -43,6 +43,16 @@ Turn it off to keep dots in searches and new titles. On blogs, the setting only 
 **Minimum seconds between posts** defaults to 30. The background task waits at least this long between
 two posts or updates to the same site, including failed attempts. Clicking **Post** or **Update post** skips the wait.
 
+## Global settings
+
+Find these under **System > Configurations > Automatic posting**:
+
+**Parallel distribution sites** defaults to `4`. That is how many sites the background task posts to at the same time.
+Each site only gets one post at a time. Set to `1` to post to one site after another.
+
+**Posting activity retention** defaults to `90` days. Older entries on the [posting activity](#posting-activity) page
+are deleted the next time automatic posting runs.
+
 ## Hosters, link crypters and image hosters
 
 On the **Posting rules** page, below the site-wide settings, choose which hosters, link crypters and image hosters
@@ -268,11 +278,22 @@ A successful manual attempt resets the counter. A failed manual attempt leaves i
 ## Notifications
 
 Bearcat notifies you after successful posts and updates.
-For failed automatic attempts, you receive a notification only after the fifth failure. Earlier failures only appear in the log.
+For failed automatic attempts, you receive a notification only after the fifth failure. Earlier failures appear in the [posting activity](#posting-activity) and in the log.
 Bearcat also notifies you once when you need to choose between several matching threads.
 
 You can disable notifications for posts and updates separately.
 Posts skipped because of the hoster rules do not trigger a notification.
+
+## Posting activity
+
+Open **Activity > Posting activity** to see all automatic and manual posts, updates and failed attempts.
+
+Each entry shows the release or collection, the distribution site with its target and matching rule, the status
+(**Posted**, **Updated**, **Post failed**, **Update failed**, **Thread selection needed** or **Added manually**),
+and either the error message or a link to the post. Today's counts are shown at the top.
+
+You can filter by distribution site, status and name, and the active filters are kept in the URL.
+How long entries are kept is configured under [Global settings](#global-settings).
 
 ## Posted locations and duplicates
 

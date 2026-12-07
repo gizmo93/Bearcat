@@ -43,6 +43,16 @@ Schalte die Einstellung aus, um die Punkte bei der Suche und in neuen Titeln zu 
 **Mindestabstand zwischen Posts in Sekunden** steht standardmässig auf 30. Die Hintergrundaufgabe wartet mindestens so lange
 zwischen zwei Posts oder Aktualisierungen auf derselben Seite, auch nach Fehlversuchen. Wenn du selbst auf **Posten** oder **Post aktualisieren** klickst, entfällt die Wartezeit.
 
+## Globale Einstellungen
+
+Du findest sie unter **System > Konfigurationen > Automatisches Posten**:
+
+**Parallele Verteilungsseiten** steht standardmässig auf `4`. So viele Seiten bearbeitet die Hintergrundaufgabe
+gleichzeitig. Pro Seite läuft immer nur ein Post auf einmal. Mit `1` werden die Seiten nacheinander abgearbeitet.
+
+**Aufbewahrung des Postingverlaufs** steht standardmässig auf `90` Tagen. Ältere Einträge im
+[Postingverlauf](#postingverlauf) löscht Bearcat beim nächsten automatischen Postinglauf.
+
 ## Hoster, Linkcrypter und Bildhoster
 
 Auf der Seite **Postingregeln** legst du unter den Einstellungen pro Seite fest, welche Hoster, Linkcrypter und Bildhoster
@@ -269,11 +279,22 @@ Gelingt der manuelle Versuch, setzt Bearcat den Zähler zurück. Schlägt er feh
 ## Benachrichtigungen
 
 Bearcat benachrichtigt dich nach erfolgreichen Posts und Aktualisierungen.
-Bei automatischen Fehlversuchen erhältst du erst nach dem fünften eine Benachrichtigung. Frühere Fehlschläge stehen nur im Log.
+Bei automatischen Fehlversuchen erhältst du erst nach dem fünften eine Benachrichtigung. Frühere Fehlschläge stehen im [Postingverlauf](#postingverlauf) und im Log.
 Auch wenn du zwischen mehreren passenden Themen wählen musst, benachrichtigt dich Bearcat einmal.
 
 Benachrichtigungen für Posts und Aktualisierungen kannst du separat deaktivieren.
 Für Posts, die Bearcat wegen der Hosterregeln überspringt, gibt es keine Benachrichtigung.
+
+## Postingverlauf
+
+Unter **Aktivität > Postingverlauf** siehst du alle automatischen und manuellen Posts, Aktualisierungen und Fehlversuche.
+
+Jeder Eintrag zeigt das Release oder die Collection, die Verteilungsseite mit Ziel und passender Regel, den Status
+(**Gepostet**, **Aktualisiert**, **Posten fehlgeschlagen**, **Aktualisieren fehlgeschlagen**, **Themenauswahl nötig**
+oder **Manuell hinzugefügt**) sowie die Fehlermeldung oder den Link zum Post. Oben siehst du die heutigen Zahlen auf einen Blick.
+
+Du kannst nach Verteilungsseite, Status und Name filtern; die gewählten Filter bleiben in der URL erhalten.
+Wie lange Einträge gespeichert bleiben, stellst du unter [Globale Einstellungen](#globale-einstellungen) ein.
 
 ## Veröffentlichungsorte und Duplikate
 
