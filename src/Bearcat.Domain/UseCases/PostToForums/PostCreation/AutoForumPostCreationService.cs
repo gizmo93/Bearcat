@@ -6,6 +6,7 @@ using Bearcat.Domain.Shared.ForumPosting;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.Repositories;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Bearcat.Domain.UseCases.PostToForums.PostCreation;
 
@@ -15,7 +16,8 @@ public class AutoForumPostCreationService(
     IForumPostContentRenderer contentRenderer,
     IForumPostSubmitter submitter,
     INotificationService notificationService,
-    UploadsPostedStatusService uploadsPostedStatusService
+    UploadsPostedStatusService uploadsPostedStatusService,
+    ILogger<AutoForumPostCreationService> logger
 )
 {
     public async Task<AutoPostResult> CreatePostOnSiteAsync(
@@ -296,6 +298,14 @@ public class AutoForumPostCreationService(
             url: submittedPost.Url,
             forumPostTemplateId: rule.ForumPostTemplateId,
             cancellationToken: cancellationToken
+        );
+
+        logger.LogInformation(
+            "Recorded posted location {Url} of {EntityType} {EntityId} on distribution site registration {DistributionSiteRegistrationId}",
+            submittedPost.Url,
+            plan.EntityType,
+            plan.EntityId,
+            site.DistributionSiteRegistrationId
         );
 
         var uploadsMarkedPosted =

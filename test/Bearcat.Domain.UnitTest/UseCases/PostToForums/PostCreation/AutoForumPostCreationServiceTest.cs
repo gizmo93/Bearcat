@@ -5,6 +5,7 @@ using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.UseCases.PostToForums.PostCreation;
 using Bearcat.Domain.ValueObjects;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
 namespace Bearcat.Domain.UnitTest.UseCases.PostToForums.PostCreation;
@@ -804,7 +805,8 @@ public class AutoForumPostCreationServiceTest
             contentRenderer: contentRenderer ?? new FakeForumPostContentRenderer(),
             submitter: submitter,
             notificationService: notificationService ?? new FakeNotificationService(),
-            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository)
+            uploadsPostedStatusService: new UploadsPostedStatusService(planService, repository),
+            logger: NullLogger<AutoForumPostCreationService>.Instance
         );
     }
 }

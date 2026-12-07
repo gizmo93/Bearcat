@@ -5,6 +5,7 @@ using Bearcat.Infrastructure.Database;
 using Bearcat.Infrastructure.Database.Repositories;
 using Bearcat.IntegrationTest.Utils;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
 namespace Bearcat.Domain.IntegrationTest.UseCases.ManagePostedLocations;
@@ -21,7 +22,8 @@ public class PostedLocationServiceTest(DatabaseProvider databaseProvider)
     {
         service = new PostedLocationService(
             new PostedLocationWriteRepository(DbContext),
-            new ControllableTimeProvider(Now)
+            new ControllableTimeProvider(Now),
+            NullLogger<PostedLocationService>.Instance
         );
     }
 

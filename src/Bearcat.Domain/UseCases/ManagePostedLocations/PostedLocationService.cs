@@ -1,13 +1,15 @@
 using Bearcat.Domain.Entities;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Dto;
 using Bearcat.Domain.UseCases.ManagePostedLocations.Repositories;
+using Microsoft.Extensions.Logging;
 using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
 namespace Bearcat.Domain.UseCases.ManagePostedLocations;
 
 public class PostedLocationService(
     IPostedLocationWriteRepository writeRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ILogger<PostedLocationService> logger
 )
 {
     public Task<int> AddForReleaseAsync(
@@ -93,6 +95,14 @@ public class PostedLocationService(
         writeRepository.Remove(postedLocation);
         await writeRepository.SaveChangesAsync(cancellationToken);
 
+        logger.LogInformation(
+            "Deleted posted location {PostedLocationId} with URL {Url} of release {ReleaseId} / release collection {ReleaseCollectionId}",
+            postedLocation.Id,
+            postedLocation.Url,
+            postedLocation.ReleaseId,
+            postedLocation.ReleaseCollectionId
+        );
+
         await DeleteForumPostingFailureOfPostedLocationAsync(postedLocation, cancellationToken);
     }
 
@@ -113,6 +123,15 @@ public class PostedLocationService(
 
         writeRepository.Add(postedLocation);
         await writeRepository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Added posted location {PostedLocationId} with URL {Url} of release {ReleaseId} / release collection {ReleaseCollectionId} on distribution site registration {DistributionSiteRegistrationId}",
+            postedLocation.Id,
+            postedLocation.Url,
+            postedLocation.ReleaseId,
+            postedLocation.ReleaseCollectionId,
+            postedLocation.DistributionSiteRegistrationId
+        );
 
         await DeleteForumPostingFailureOfPostedLocationAsync(postedLocation, cancellationToken);
 

@@ -6,6 +6,7 @@ using Bearcat.Domain.UseCases.PostToForums.PostCreation;
 using Bearcat.Domain.UseCases.PostToForums.PostUpdate;
 using Bearcat.Domain.ValueObjects;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
@@ -476,7 +477,8 @@ public class AutoForumPostingRunnerTest
                 contentRenderer: contentRenderer,
                 submitter: submitter,
                 notificationService: notificationService,
-                uploadsPostedStatusService: uploadsPostedStatusService
+                uploadsPostedStatusService: uploadsPostedStatusService,
+                logger: NullLogger<AutoForumPostCreationService>.Instance
             ),
             postUpdateService: new AutoForumPostUpdateService(
                 planService: planService,

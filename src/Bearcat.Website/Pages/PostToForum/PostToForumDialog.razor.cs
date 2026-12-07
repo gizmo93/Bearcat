@@ -13,6 +13,7 @@ using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.Pages.ManageForumPostTemplates.Editor;
 using Bearcat.Website.ScopedOperations;
+using Bearcat.Website.Shared;
 using BlazorBlueprint.Components;
 using BlazorBlueprint.Primitives;
 using Microsoft.AspNetCore.Components;
@@ -178,26 +179,16 @@ public partial class PostToForumDialog(IScopedOperationRunner operationRunner) :
                     : repository.GetForReleaseAsync(EntityId)
         );
 
-        var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var location in locations)
-        {
-            if (Uri.TryCreate(location.Url, UriKind.Absolute, out var uri))
-            {
-                hosts.Add(RemoveWwwPrefix(uri.Host));
-            }
-        }
-
-        return hosts;
+        return locations
+            .Select(location => UrlHost.GetHostWithoutWwwPrefix(location.Url))
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool HasAlreadyPosted(string baseUrl, HashSet<string> postedHosts)
     {
-        return Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
-            && postedHosts.Contains(RemoveWwwPrefix(uri.Host));
+        return UrlHost.GetHostWithoutWwwPrefix(baseUrl) is { } host && postedHosts.Contains(host);
     }
-
-    private static string RemoveWwwPrefix(string host) =>
-        host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
 
     private async Task LoadHierarchyAsync()
     {
