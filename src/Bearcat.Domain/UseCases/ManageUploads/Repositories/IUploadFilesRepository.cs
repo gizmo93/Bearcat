@@ -15,6 +15,11 @@ public interface IUploadFilesRepository
         CancellationToken cancellationToken
     );
 
+    Task<IReadOnlyDictionary<int, long>> GetReleaseDownloadCountByUploadIdAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyDictionary<int, DateTime?>> GetPrioritizedAtByUploadIdAsync(
         IReadOnlyList<int> uploadIds,
         CancellationToken cancellationToken

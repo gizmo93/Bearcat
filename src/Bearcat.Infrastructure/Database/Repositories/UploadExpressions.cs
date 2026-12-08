@@ -39,4 +39,20 @@ internal static class UploadExpressions
                 && otherUpload.UploadedAt < upload.CreatedAt
             );
     }
+
+    public static Expression<Func<Upload, long>> BuildReleaseDownloadCount(
+        IBearcatReadDbContext dbRead
+    )
+    {
+        return upload =>
+            dbRead
+                .Uploads.Where(releaseUpload =>
+                    releaseUpload.UploadConfig.ReleaseId == upload.UploadConfig.ReleaseId
+                )
+                .Sum(releaseUpload =>
+                    (long?)
+                        releaseUpload.UploadedFiles.Max(uploadedFile => uploadedFile.DownloadCount)
+                    ?? 0
+                );
+    }
 }

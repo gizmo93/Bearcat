@@ -189,16 +189,19 @@ public class UploadFilesService(
             cancellationToken
         );
 
-        var reuploadIds = await repository.GetReuploadIdsAsync(
-            uploads.Select(upload => upload.Id).ToList(),
-            cancellationToken
-        );
+        var uploadIds = uploads.Select(upload => upload.Id).ToList();
+
+        var reuploadIds = await repository.GetReuploadIdsAsync(uploadIds, cancellationToken);
+
+        var releaseDownloadCountByUploadId =
+            await repository.GetReleaseDownloadCountByUploadIdAsync(uploadIds, cancellationToken);
 
         foreach (var upload in uploads)
         {
             var context = await uploadPreparationService.PrepareUploadForUploadingAsync(
                 upload: upload,
                 isReupload: reuploadIds.Contains(upload.Id),
+                releaseDownloadCount: releaseDownloadCountByUploadId[upload.Id],
                 hostersByName: hostersByName,
                 hosterConfigsByRegistrationId: hosterConfigsByRegistrationId,
                 uploadsInProgress: uploadsInProgress,
@@ -239,9 +242,15 @@ public class UploadFilesService(
             UploadStartOrder
         >(c => c.UploadStartOrder);
 
+        var sortByReleaseDownloadCount =
+            configurationProvider.GetValue<UploadConcurrencyConfiguration>(c =>
+                c.SortByReleaseDownloadCount
+            );
+
         foreach (
             var context in uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
-                uploadStartOrder
+                uploadStartOrder: uploadStartOrder,
+                sortByReleaseDownloadCount: sortByReleaseDownloadCount
             )
         )
         {

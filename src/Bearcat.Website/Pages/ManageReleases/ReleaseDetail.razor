@@ -120,6 +120,40 @@
                             @LanguageFormatting.FormatLanguageWithCode(release.PrimaryLanguageCode)
                         }
                     </span>
+                    @if (releaseDownloadCount.Uploads.Count > 0)
+                    {
+                        <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
+                            <BbTooltipTrigger Class="inline-flex">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <LucideIcon Name="download" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                    <span class="sr-only">@L["ReleaseDownloads"]:</span>
+                                    <span class="tabular-nums">@releaseDownloadCount.TotalDownloadCount.ToString("N0", CultureInfo.CurrentCulture)</span>
+                                </span>
+                            </BbTooltipTrigger>
+                            <BbTooltipContent Class="max-w-xs text-xs">
+                                <div class="space-y-1.5">
+                                    <p class="font-medium">@L["ReleaseDownloads"]</p>
+                                    <p>@L["ReleaseDownloadsDescription", L["SortByReleaseDownloadCount"]]</p>
+                                    @if (UploadsWithDownloads.Count > 0)
+                                    {
+                                        <ul class="space-y-0.5">
+                                            @foreach (var upload in UploadsWithDownloads)
+                                            {
+                                                <li class="flex items-center justify-between gap-4">
+                                                    <span class="truncate">@upload.UploadTargetName · @upload.CreatedAt.ToString("d", CultureInfo.CurrentCulture)</span>
+                                                    <span class="shrink-0 tabular-nums">@upload.HighestFileDownloadCount.ToString("N0", CultureInfo.CurrentCulture)</span>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    @if (UploadsWithoutDownloadsCount > 0)
+                                    {
+                                        <p class="opacity-70">@L["UploadsWithoutDownloads", UploadsWithoutDownloadsCount]</p>
+                                    }
+                                </div>
+                            </BbTooltipContent>
+                        </BbTooltip>
+                    }
                 </div>
 
                 @if (IsUnmanaged)

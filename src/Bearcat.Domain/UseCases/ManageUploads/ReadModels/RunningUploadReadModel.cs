@@ -12,6 +12,7 @@ public record RunningUploadReadModel(
     UploadState UploadState,
     DateTime? PrioritizedAt,
     bool IsReupload,
+    long ReleaseDownloadCount,
     IReadOnlyList<RunningUploadReadModel.FileReadModel> Files
 )
 {

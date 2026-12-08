@@ -234,7 +234,8 @@ Each hoster registration can set its own limit as well. See
 Very low speed limits can cause uploads to time out.
 
 Under **Upload start order**, choose which waiting uploads start first: **Oldest first** (default) or
-**Initial uploads before reuploads**. See [Start order](/upload-lifecycle/#start-order).
+**Initial uploads before reuploads**. Enable **Sort by release downloads** to start uploads for releases with more
+downloads first. See [Start order](/upload-lifecycle/#start-order).
 
 ### ffmpeg
 

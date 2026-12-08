@@ -21,11 +21,23 @@ public class RunningUploadReadService(
             UploadStartOrder
         >(c => c.UploadStartOrder);
 
+        var sortByReleaseDownloadCount =
+            configurationProvider.GetValue<UploadConcurrencyConfiguration>(c =>
+                c.SortByReleaseDownloadCount
+            );
+
         var uploadsInStartOrder = runningUploads.OrderByDescending(upload => upload.PrioritizedAt);
 
         if (uploadStartOrder == UploadStartOrder.InitialUploadsBeforeReuploads)
         {
             uploadsInStartOrder = uploadsInStartOrder.ThenBy(upload => upload.IsReupload);
+        }
+
+        if (sortByReleaseDownloadCount)
+        {
+            uploadsInStartOrder = uploadsInStartOrder.ThenByDescending(upload =>
+                upload.ReleaseDownloadCount
+            );
         }
 
         return uploadsInStartOrder.ThenBy(upload => upload.UploadId).ToList();

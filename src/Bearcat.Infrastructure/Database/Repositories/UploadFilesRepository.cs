@@ -55,6 +55,30 @@ public class UploadFilesRepository(
         return reuploadIds.ToHashSet();
     }
 
+    public async Task<IReadOnlyDictionary<int, long>> GetReleaseDownloadCountByUploadIdAsync(
+        IReadOnlyList<int> uploadIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var releaseDownloadCount = UploadExpressions.BuildReleaseDownloadCount(dbRead);
+
+        return await dbRead
+            .Uploads.Where(upload => uploadIds.Contains(upload.Id))
+            .Select(upload => new
+            {
+                upload.Id,
+                ReleaseDownloadCount = dbRead
+                    .Uploads.Where(otherUpload => otherUpload.Id == upload.Id)
+                    .Select(releaseDownloadCount)
+                    .First(),
+            })
+            .ToDictionaryAsync(
+                upload => upload.Id,
+                upload => upload.ReleaseDownloadCount,
+                cancellationToken
+            );
+    }
+
     public async Task<IReadOnlyDictionary<int, DateTime?>> GetPrioritizedAtByUploadIdAsync(
         IReadOnlyList<int> uploadIds,
         CancellationToken cancellationToken

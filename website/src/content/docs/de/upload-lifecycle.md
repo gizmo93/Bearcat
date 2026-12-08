@@ -130,7 +130,17 @@ Sobald ein Uploadplatz frei wird, lädt Bearcat die nächste Datei hoch. Dabei g
 
 Ein Upload gilt als Reupload, wenn beim Erstellen bereits ein anderer Upload desselben Releases abgeschlossen war.
 
+Ist **Konfigurationen > Nach Releasedownloads sortieren** aktiviert (standardmässig aus), starten in Schritt 3 zuerst
+Uploads von Releases mit mehr Downloads. Bei **Initiale Uploads vor Reuploads** gilt das innerhalb jeder Gruppe.
+Bei **Älteste zuerst** landen initiale Uploads meist hinter Reuploads mit Downloads, weil sie selbst noch keine haben.
+
+Bearcat addiert dafür pro Upload des Releases die höchste Downloadzahl einer Datei laut Hoster und liest den Wert aus,
+sobald ein Upload in die Warteschlange kommt. Da Hoster Downloads unterschiedlich zählen, ist die Reihenfolge nur ungefähr.
+Die Releasedetailseite zeigt die Zahl im Kopfbereich; fährst du mit der Maus darüber, siehst du, wie sie sich zusammensetzt.
+
 ![Einstellung Startreihenfolge der Uploads unter Konfigurationen > Uploadparallelität](../images/upload-start-order-setting.png)
+
+![Tooltip der Releasedownloads auf der Releasedetailseite](../images/release-downloads-tooltip.png)
 
 Klicke auf der Startseite **Home** im Bereich **Uploads** neben einem Upload auf **Upload priorisieren**, damit er Vorrang bekommt.
 Auf der Releasedetailseite findest du dieselbe Aktion unter **Uploads > Verlauf** im Menü `...`.

@@ -77,6 +77,7 @@ public partial class ReleaseDetail(
     private IReadOnlyList<ArchiveConfigReadModel> archiveConfigs = [];
     private int archiveConfigCount;
     private IReadOnlyList<ReleaseOverviewUploadReadModel> overviewUploads = [];
+    private ReleaseDownloadCountReadModel releaseDownloadCount = null!;
     private IReadOnlyList<ReleaseProgressStep> progressSteps = [];
     private int imageUploadConfigCount;
     private PostedLocations? postedLocations;
@@ -164,6 +165,7 @@ public partial class ReleaseDetail(
         await LoadArchiveConfigsAsync();
         await LoadImageUploadConfigCountAsync();
         await LoadOverviewUploadsAndProgressStepsAsync();
+        await LoadReleaseDownloadCountAsync();
         await LoadHasActiveForumRegistrationAsync();
         await LoadAutoPostPlanAsync();
         remoteDownloadOrigin = await operationRunner.RunAsync(
@@ -287,6 +289,20 @@ public partial class ReleaseDetail(
         );
     }
 
+    private List<UploadDownloadCountReadModel> UploadsWithDownloads =>
+        releaseDownloadCount.Uploads.Where(upload => upload.HighestFileDownloadCount > 0).ToList();
+
+    private int UploadsWithoutDownloadsCount =>
+        releaseDownloadCount.Uploads.Count(upload => upload.HighestFileDownloadCount == 0);
+
+    private async Task LoadReleaseDownloadCountAsync()
+    {
+        releaseDownloadCount = await operationRunner.RunAsync(
+            (IReleaseReadRepository repository) =>
+                repository.GetReleaseDownloadCountAsync(ReleaseId)
+        );
+    }
+
     private async Task ReloadProgressAsync()
     {
         var releaseReadModel = await operationRunner.RunAsync(
@@ -303,6 +319,7 @@ public partial class ReleaseDetail(
         await LoadReleaseMetadataAndReleaseInfoAsync();
         await LoadArchiveConfigsAsync();
         await LoadOverviewUploadsAndProgressStepsAsync();
+        await LoadReleaseDownloadCountAsync();
     }
 
     private async Task LoadUnmanagedArchiveFoldersAsync()

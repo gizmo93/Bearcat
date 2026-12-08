@@ -17,4 +17,10 @@ public class UploadConcurrencyConfiguration : IApplicationConfiguration
 
     [ApplicationConfigurationProperty("UploadStartOrder", "UploadStartOrderDescription")]
     public UploadStartOrder UploadStartOrder { get; set; } = UploadStartOrder.OldestFirst;
+
+    [ApplicationConfigurationProperty(
+        "SortByReleaseDownloadCount",
+        "SortByReleaseDownloadCountDescription"
+    )]
+    public bool SortByReleaseDownloadCount { get; set; }
 }

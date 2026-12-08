@@ -61,7 +61,8 @@ public class UploadsInProgressTest
 
         // Act
         var result = uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
-            UploadStartOrder.OldestFirst
+            uploadStartOrder: UploadStartOrder.OldestFirst,
+            sortByReleaseDownloadCount: false
         );
 
         // Assert
@@ -81,7 +82,8 @@ public class UploadsInProgressTest
 
         // Act
         var result = uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
-            UploadStartOrder.OldestFirst
+            uploadStartOrder: UploadStartOrder.OldestFirst,
+            sortByReleaseDownloadCount: false
         );
 
         // Assert
@@ -101,7 +103,8 @@ public class UploadsInProgressTest
 
         // Act
         var result = uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
-            UploadStartOrder.InitialUploadsBeforeReuploads
+            uploadStartOrder: UploadStartOrder.InitialUploadsBeforeReuploads,
+            sortByReleaseDownloadCount: false
         );
 
         // Assert
@@ -124,11 +127,38 @@ public class UploadsInProgressTest
 
         // Act
         var result = uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
-            UploadStartOrder.InitialUploadsBeforeReuploads
+            uploadStartOrder: UploadStartOrder.InitialUploadsBeforeReuploads,
+            sortByReleaseDownloadCount: false
         );
 
         // Assert
         result.Select(context => context.UploadId).ShouldBe([2, 1, 3]);
+    }
+
+    [TestCase(UploadStartOrder.OldestFirst, new[] { 5, 2, 4, 3, 1 })]
+    [TestCase(UploadStartOrder.InitialUploadsBeforeReuploads, new[] { 5, 3, 1, 2, 4 })]
+    public void GetUploadsWithPendingFilesInStartOrder_SortByReleaseDownloadCount_ReturnsHigherReleaseDownloadCountFirstWithinStartOrder(
+        UploadStartOrder uploadStartOrder,
+        int[] expectedUploadIds
+    )
+    {
+        // Arrange
+        var uploadsInProgress = CreateUploadsInProgress(
+            CreateContext(uploadId: 1),
+            CreateContext(uploadId: 2, isReupload: true, releaseDownloadCount: 50),
+            CreateContext(uploadId: 3, releaseDownloadCount: 10),
+            CreateContext(uploadId: 4, isReupload: true, releaseDownloadCount: 50),
+            CreateContext(uploadId: 5, prioritizedAt: new DateTime(2026, 11, 16, 10, 0, 0))
+        );
+
+        // Act
+        var result = uploadsInProgress.GetUploadsWithPendingFilesInStartOrder(
+            uploadStartOrder: uploadStartOrder,
+            sortByReleaseDownloadCount: true
+        );
+
+        // Assert
+        result.Select(context => context.UploadId).ShouldBe(expectedUploadIds);
     }
 
     private static UploadsInProgress CreateUploadsInProgress(
@@ -148,6 +178,7 @@ public class UploadsInProgressTest
     private static UploadExecutionContext CreateContext(
         int uploadId,
         bool isReupload = false,
+        long releaseDownloadCount = 0,
         DateTime? prioritizedAt = null,
         int pendingFileCount = 1,
         int runningFileCount = 0
@@ -166,6 +197,7 @@ public class UploadsInProgressTest
             failedFileCount: 0,
             plannedFiles: [],
             isReupload: isReupload,
+            releaseDownloadCount: releaseDownloadCount,
             cancellationTokenSource: new CancellationTokenSource()
         )
         {
