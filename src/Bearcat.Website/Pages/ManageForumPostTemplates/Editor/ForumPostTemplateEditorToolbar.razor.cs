@@ -35,6 +35,12 @@ public partial class ForumPostTemplateEditorToolbar : ComponentBase
     public bool IsSaving { get; set; }
 
     [Parameter]
+    public bool IsFullscreen { get; set; }
+
+    [Parameter]
+    public EventCallback OnFullscreenToggled { get; set; }
+
+    [Parameter]
     public bool TemplateSheetOpen { get; set; }
 
     [Parameter]
@@ -88,6 +94,9 @@ public partial class ForumPostTemplateEditorToolbar : ComponentBase
         PreviewEntities
             .Select(entity => new SelectOption<int?>(entity.EntityId, entity.Name))
             .ToList();
+
+    private string FullscreenToggleLabel =>
+        IsFullscreen ? L["ExitFullscreen"] : L["EnterFullscreen"];
 
     private string NoPreviewEntitiesText =>
         Type == ForumPostTemplateType.ReleaseCollection

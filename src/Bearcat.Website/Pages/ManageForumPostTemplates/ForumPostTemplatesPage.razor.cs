@@ -28,6 +28,7 @@ public partial class ForumPostTemplatesPage(
 {
     private const string PanelSizesKey = "bearcat.forumPostTemplates.panelSizes";
     private const string SidebarPanelSizesKey = "bearcat.forumPostTemplates.sidebarPanelSizes";
+    private const string FullscreenKey = "bearcat.forumPostTemplates.fullscreen";
     private const string CursorPositionElementId = "forum-post-template-cursor-position";
     private const string EditorMobilePane = "editor";
     private const string PreviewMobilePane = "preview";
@@ -60,6 +61,7 @@ public partial class ForumPostTemplatesPage(
     private string? variableSearchTerm;
     private IReadOnlyList<double> panelSizes = DefaultPanelSizes;
     private IReadOnlyList<double> sidebarPanelSizes = DefaultSidebarPanelSizes;
+    private bool isFullscreen;
     private PersistingComponentStateSubscription persistSubscription;
     private DotNetObjectReference<ForumPostTemplatesPage>? dotNetReference;
     private IJSObjectReference? saveShortcutHandle;
@@ -87,6 +89,11 @@ public partial class ForumPostTemplatesPage(
 
     private string CursorPositionFormat => L["CursorPosition"];
 
+    private string EditorCssClass =>
+        isFullscreen
+            ? "bearcat-forum-template-editor bearcat-forum-template-editor-fullscreen"
+            : "bearcat-forum-template-editor";
+
     private IReadOnlyList<int> ErrorLineNumbers =>
         validationResult
             .Errors.Concat(previewErrors)
@@ -104,6 +111,7 @@ public partial class ForumPostTemplatesPage(
             ?? DefaultPanelSizes;
         sidebarPanelSizes = RestorePanelSizes(SidebarPanelSizesKey, DefaultSidebarPanelSizes.Length)
             ?? DefaultSidebarPanelSizes;
+        isFullscreen = RestoreFullscreen();
 
         await LoadTemplatesAsync(selectFirst: true);
     }
@@ -178,6 +186,21 @@ public partial class ForumPostTemplatesPage(
             : null;
     }
 
+    private bool RestoreFullscreen()
+    {
+        if (applicationState.TryTakeFromJson<bool>(FullscreenKey, out var persisted))
+        {
+            return persisted;
+        }
+
+        return httpContextAccessor.HttpContext?.Request.Cookies.TryGetValue(
+                FullscreenKey,
+                out var cookie
+            ) == true
+            && bool.TryParse(cookie, out var fullscreen)
+            && fullscreen;
+    }
+
     private void RestorePreviewEntityIds()
     {
         foreach (var type in Enum.GetValues<ForumPostTemplateType>())
@@ -218,6 +241,7 @@ public partial class ForumPostTemplatesPage(
     {
         applicationState.PersistAsJson(PanelSizesKey, panelSizes.ToArray());
         applicationState.PersistAsJson(SidebarPanelSizesKey, sidebarPanelSizes.ToArray());
+        applicationState.PersistAsJson(FullscreenKey, isFullscreen);
 
         foreach (var (type, entityId) in previewEntityIds)
         {
@@ -237,6 +261,12 @@ public partial class ForumPostTemplatesPage(
     {
         sidebarPanelSizes = args.Sizes.ToList();
         await SetCookieAsync(SidebarPanelSizesKey, PanelSizesCookieValue.Format(args.Sizes));
+    }
+
+    private async Task ToggleFullscreenAsync()
+    {
+        isFullscreen = !isFullscreen;
+        await SetCookieAsync(FullscreenKey, isFullscreen ? bool.TrueString : bool.FalseString);
     }
 
     private async Task SetCookieAsync(string key, string value)

@@ -3,7 +3,7 @@
 
 <PageTitle>@L["ForumPostTemplates"] - Bearcat</PageTitle>
 
-<section class="bearcat-forum-template-editor" data-mobile-pane="@mobilePane">
+<section class="@EditorCssClass" data-mobile-pane="@mobilePane">
     <ForumPostTemplateEditorToolbar Name="@formModel.Name"
                                     NameChanged="ChangeName"
                                     Type="formModel.Type"
@@ -13,6 +13,8 @@
                                     IsNewTemplate="IsNewTemplate"
                                     IsDirty="IsDirty"
                                     IsSaving="isSaving"
+                                    IsFullscreen="isFullscreen"
+                                    OnFullscreenToggled="ToggleFullscreenAsync"
                                     @bind-TemplateSheetOpen="templateSheetOpen"
                                     TemplateList="RenderTemplateList()"
                                     PreviewEntities="previewEntities"

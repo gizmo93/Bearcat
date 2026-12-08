@@ -1738,6 +1738,8 @@
   <data name="WithoutReleaseRootFolder" xml:space="preserve"><value>Ohne Releasestammordner</value></data>
   <data name="WithoutNonceFile" xml:space="preserve"><value>Ohne Noncedatei</value></data>
   <data name="ShowForumPostTemplates" xml:space="preserve"><value>Postvorlagen anzeigen</value></data>
+  <data name="EnterFullscreen" xml:space="preserve"><value>Vollbild</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Vollbild beenden</value></data>
   <data name="UnsavedChanges" xml:space="preserve"><value>Ungespeicherte Änderungen</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Duplizieren</value></data>
   <data name="Editor" xml:space="preserve"><value>Editor</value></data>

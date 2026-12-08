@@ -79,6 +79,14 @@
 
     <div class="bearcat-forum-template-editor-toolbar-spacer"></div>
 
+    <BbButton Variant="ButtonVariant.Ghost"
+              Size="ButtonSize.IconSmall"
+              AriaLabel="@FullscreenToggleLabel"
+              title="@FullscreenToggleLabel"
+              OnClick="OnFullscreenToggled">
+        <LucideIcon Name="@(IsFullscreen ? "minimize-2" : "maximize-2")" class="h-4 w-4" />
+    </BbButton>
+
     @if (!IsNewTemplate)
     {
         <BbDropdownMenu>

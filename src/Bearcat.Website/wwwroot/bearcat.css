@@ -3712,6 +3712,22 @@ button .bearcat-nav-group-label:hover {
     color: var(--card-foreground);
 }
 
+.bearcat-main > section.bearcat-forum-template-editor-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+}
+
+.bearcat-forum-template-editor-fullscreen .bearcat-forum-template-editor-body {
+    flex: 1 1 auto;
+    height: auto;
+}
+
 .bearcat-forum-template-editor-toolbar {
     display: flex;
     flex-wrap: wrap;
