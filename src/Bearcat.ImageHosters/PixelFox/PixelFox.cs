@@ -47,7 +47,7 @@ public class PixelFox(IPixelFoxApiClient apiClient, ILogger<PixelFox> logger)
                 ExternalId: response.ImageUuid
             );
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not ImageHosterRateLimitExceededException)
         {
             var errorMessage = ex.InnerException?.Message ?? ex.Message;
             logger.LogError(

@@ -1,5 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Bearcat.Abstractions.ImageHoster;
 using Bearcat.Abstractions.ImageHoster.Dto;
 
 namespace Bearcat.ImageHosters.PixelFox.Api;
@@ -165,6 +167,11 @@ public class PixelFoxApiClient(HttpClient httpClient) : IPixelFoxApiClient
         if (response.IsSuccessStatusCode)
         {
             return;
+        }
+
+        if (response.StatusCode is HttpStatusCode.TooManyRequests)
+        {
+            throw new ImageHosterRateLimitExceededException("PixelFox");
         }
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);

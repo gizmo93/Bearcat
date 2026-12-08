@@ -289,6 +289,43 @@ public class ImageUploadServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task ProcessAsync_UploadExceedsRateLimit_KeepsUploadsPendingAndSkipsRemainingUploadsOfRegistration()
+    {
+        // Arrange
+        imageHosterMock
+            .Setup(hoster =>
+                hoster.UploadImageAsync(
+                    It.IsAny<ImageToUploadDto>(),
+                    It.IsAny<IImageHosterConfig>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new ImageHosterRateLimitExceededException("PixelFox"));
+        var release = await AddReleaseWithScreenshotImageConfigAsync(writeScreenshotFiles: true);
+
+        // Act
+        await service.ProcessAsync(CancellationToken.None);
+
+        // Assert
+        var imageUploads = await DbContext
+            .ImageUploads.Where(upload => upload.ImageUploadConfig.ReleaseId == release.Id)
+            .ToListAsync();
+
+        imageUploads.Count.ShouldBeGreaterThan(1);
+        imageUploads.ShouldAllBe(upload => upload.UploadState == UploadState.Pending);
+
+        imageHosterMock.Verify(
+            hoster =>
+                hoster.UploadImageAsync(
+                    It.IsAny<ImageToUploadDto>(),
+                    It.IsAny<IImageHosterConfig>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task DeleteAsync_CompletedCollectionUpload_IsUploadedAgainOnNextProcessing()
     {
         // Arrange
