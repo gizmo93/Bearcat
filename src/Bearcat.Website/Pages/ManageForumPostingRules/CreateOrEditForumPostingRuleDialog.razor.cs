@@ -27,6 +27,12 @@ public partial class CreateOrEditForumPostingRuleDialog(IScopedOperationRunner o
     public int? ForumPostingRuleId { get; set; }
 
     [Parameter]
+    public int? SourceForumPostingRuleId { get; set; }
+
+    [Parameter]
+    public string? CopyName { get; set; }
+
+    [Parameter]
     public ForumPostTemplateOutputFormat TemplateOutputFormat { get; set; }
 
     [Parameter]
@@ -117,7 +123,9 @@ public partial class CreateOrEditForumPostingRuleDialog(IScopedOperationRunner o
 
     private async Task InitializeFormModelAsync()
     {
-        if (ForumPostingRuleId is null)
+        var loadedForumPostingRuleId = ForumPostingRuleId ?? SourceForumPostingRuleId;
+
+        if (loadedForumPostingRuleId is null)
         {
             formModel = new ForumPostingRuleFormModel();
             formModel.ForumPostTemplateId = TemplateOptions.FirstOrDefault()?.Value ?? 0;
@@ -128,7 +136,7 @@ public partial class CreateOrEditForumPostingRuleDialog(IScopedOperationRunner o
 
         var detail = await operationRunner.RunAsync(
             (IForumPostingRuleReadRepository repository) =>
-                repository.GetDetailAsync(ForumPostingRuleId.Value)
+                repository.GetDetailAsync(loadedForumPostingRuleId.Value)
         );
 
         if (detail is null)
@@ -140,15 +148,15 @@ public partial class CreateOrEditForumPostingRuleDialog(IScopedOperationRunner o
 
         formModel = new ForumPostingRuleFormModel
         {
-            ForumPostingRuleId = detail.ForumPostingRuleId,
-            Name = detail.Name,
+            ForumPostingRuleId = ForumPostingRuleId,
+            Name = CopyName ?? detail.Name,
             TargetNodeId = detail.TargetNodeId,
             TargetPathSnapshot = detail.TargetPathSnapshot,
             ThreadPrefixIds = detail.ThreadPrefixIds,
             TemplateType = detail.ForumPostTemplateType,
             ForumPostTemplateId = detail.ForumPostTemplateId,
             PostMode = detail.PostMode,
-            IsEnabled = detail.IsEnabled,
+            IsEnabled = SourceForumPostingRuleId is null && detail.IsEnabled,
         };
 
         conditionRoot = RuleConditionSerializer.TryDeserialize(
@@ -283,7 +291,11 @@ public partial class CreateOrEditForumPostingRuleDialog(IScopedOperationRunner o
             {
                 await operationRunner.RunAsync(
                     (ForumPostingRuleService service) =>
-                        service.CreateAsync(DistributionSiteRegistrationId, input)
+                        service.CreateAsync(
+                            distributionSiteRegistrationId: DistributionSiteRegistrationId,
+                            input: input,
+                            insertAfterForumPostingRuleId: SourceForumPostingRuleId
+                        )
                 );
             }
         }

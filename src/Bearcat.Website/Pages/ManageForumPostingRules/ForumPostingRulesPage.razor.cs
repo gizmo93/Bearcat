@@ -167,6 +167,46 @@ public partial class ForumPostingRulesPage(
         }
     }
 
+    private async Task ShowDuplicateDialogAsync(ForumPostingRuleSummaryReadModel rule)
+    {
+        var copyName = CopyNameGenerator.CreateCopyName(
+            sourceName: rule.Name,
+            existingNames: rules.Select(candidate => candidate.Name).ToList(),
+            copyNameFormat: L["CopyName"],
+            numberedCopyNameFormat: L["NumberedCopyName"]
+        );
+
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(CreateOrEditForumPostingRuleDialog.DistributionSiteRegistrationId)] =
+                DistributionSiteRegistrationId,
+            [nameof(CreateOrEditForumPostingRuleDialog.TemplateOutputFormat)] =
+                registration.TemplateOutputFormat,
+            [nameof(CreateOrEditForumPostingRuleDialog.RegistrationKind)] = registration.Kind,
+            [nameof(CreateOrEditForumPostingRuleDialog.SourceForumPostingRuleId)] =
+                rule.ForumPostingRuleId,
+            [nameof(CreateOrEditForumPostingRuleDialog.CopyName)] = copyName,
+        };
+
+        var dialog = await dialogService.OpenAsync<CreateOrEditForumPostingRuleDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["DuplicateNamedItem", rule.Name],
+                Description = L["ForumPostingRuleDialogDescription"],
+                Size = DialogSize.Large,
+                ShowClose = true,
+                PreventClose = true,
+            }
+        );
+
+        if (!dialog.Cancelled)
+        {
+            await LoadRulesAsync();
+            previewResults = null;
+        }
+    }
+
     private async Task DeleteAsync(ForumPostingRuleSummaryReadModel rule)
     {
         var result = await dialogService.ConfirmAsync(

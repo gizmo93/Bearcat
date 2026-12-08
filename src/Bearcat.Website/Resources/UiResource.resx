@@ -1742,6 +1742,7 @@
   <data name="ExitFullscreen" xml:space="preserve"><value>Exit fullscreen</value></data>
   <data name="UnsavedChanges" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="DuplicateNamedItem" xml:space="preserve"><value>Duplicate {0}</value></data>
   <data name="Editor" xml:space="preserve"><value>Editor</value></data>
   <data name="Variables" xml:space="preserve"><value>Variables</value></data>
   <data name="ResizeTemplatesAndVariables" xml:space="preserve"><value>Resize templates and variables</value></data>

@@ -263,6 +263,9 @@
                                     <BbDropdownMenuItem OnClick="@(async _ => await ShowEditDialogAsync(rule))">
                                         @L["Edit"]
                                     </BbDropdownMenuItem>
+                                    <BbDropdownMenuItem OnClick="@(async _ => await ShowDuplicateDialogAsync(rule))">
+                                        @L["Duplicate"]
+                                    </BbDropdownMenuItem>
                                     <BbDropdownMenuItem OnClick="@(async _ => await DeleteAsync(rule))">
                                         @L["Delete"]
                                     </BbDropdownMenuItem>
