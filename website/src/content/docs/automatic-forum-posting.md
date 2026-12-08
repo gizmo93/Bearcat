@@ -222,8 +222,8 @@ This is especially useful for posts with direct download links instead of a link
 
 ### Updating from the queue
 
-A reupload, a newly uploaded episode, a new link crypter container or a new image upload puts the release
-or collection back in the post queue.
+A reupload, a new episode, a new link crypter container, or a new image upload puts the release or collection
+back in the post queue.
 Previously used sites show **Post content is outdated** next to the stored link.
 Click **Update post** to replace the post.
 The template and update time are saved with the URL under **Posted locations**.
