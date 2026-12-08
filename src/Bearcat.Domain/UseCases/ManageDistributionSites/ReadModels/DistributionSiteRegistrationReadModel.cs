@@ -13,6 +13,7 @@ public record DistributionSiteRegistrationReadModel(
     bool IsActive,
     bool HasUnreadableSecrets,
     bool EnableAutomaticPosting,
+    bool EnableAutomaticPostUpdates,
     bool StripDotsForThreadSearch,
     int MinimumSecondsBetweenPosts,
     int PostingRuleCount

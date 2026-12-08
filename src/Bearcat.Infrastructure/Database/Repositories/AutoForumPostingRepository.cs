@@ -41,6 +41,7 @@ public class AutoForumPostingRepository(
                 registration.Name,
                 registration.DistributionSiteClassName,
                 registration.EnableAutomaticPosting,
+                registration.EnableAutomaticPostUpdates,
                 registration.StripDotsForThreadSearch,
                 registration.MinimumSecondsBetweenPosts,
             })
@@ -62,6 +63,7 @@ public class AutoForumPostingRepository(
                 Name: registration.Name,
                 Kind: kindsByClassName[registration.DistributionSiteClassName],
                 EnableAutomaticPosting: registration.EnableAutomaticPosting,
+                EnableAutomaticPostUpdates: registration.EnableAutomaticPostUpdates,
                 StripDotsForThreadSearch: registration.StripDotsForThreadSearch,
                 MinimumSecondsBetweenPosts: registration.MinimumSecondsBetweenPosts,
                 EnabledRules: enabledRules

@@ -1350,6 +1350,10 @@
   <data name="AutomaticPostingHelp" xml:space="preserve"><value>When enabled, Bearcat automatically posts releases to this site as soon as a posting rule matches.</value></data>
   <data name="AutomaticPostingEnabled" xml:space="preserve"><value>Automatic posting enabled for {0}</value></data>
   <data name="AutomaticPostingDisabled" xml:space="preserve"><value>Automatic posting disabled for {0}</value></data>
+  <data name="AutomaticPostUpdates" xml:space="preserve"><value>Automatic post updates</value></data>
+  <data name="AutomaticPostUpdatesHelp" xml:space="preserve"><value>When enabled, Bearcat updates existing posts on this site after reuploads or new link crypters and image hosters. When disabled, Bearcat only creates the initial post and removes such changes from the post queue without updating.</value></data>
+  <data name="AutomaticPostUpdatesEnabled" xml:space="preserve"><value>Automatic post updates enabled for {0}</value></data>
+  <data name="AutomaticPostUpdatesDisabled" xml:space="preserve"><value>Automatic post updates disabled for {0}</value></data>
   <data name="AutomaticPostingBadge" xml:space="preserve"><value>Auto</value></data>
   <data name="StripDotsForThreadSearch" xml:space="preserve"><value>Thread search without dots</value></data>
   <data name="StripDotsForThreadSearchHelp" xml:space="preserve"><value>Replaces dots in the release name with spaces when searching for threads and setting the title of new threads or posts.</value></data>

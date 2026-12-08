@@ -257,6 +257,76 @@ public class AutoForumPostingRunnerTest
     }
 
     [Test]
+    public async Task RunAsync_StalePostOnAnAutomaticSiteWithoutPostUpdates_UpdatesNothingAndMarksTheReleasePosted()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations =
+            [
+                CreateAutomaticRegistration(id: 5, name: "Automatic") with
+                {
+                    EnableAutomaticPostUpdates = false,
+                },
+            ],
+            PostedLocations =
+            [
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
+            ],
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            Now = AutoPostTestFactory.ReuploadedAt.AddHours(1),
+        };
+        var submitter = new FakeForumPostSubmitter();
+        var runner = CreateRunner(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.UpdatedCount.ShouldBe(0);
+        submitter.EditedPosts.ShouldBeEmpty();
+        repository.MarkedReleaseIds.ShouldBe([1]);
+    }
+
+    [Test]
+    public async Task RunAsync_StalePostOnAManualSiteWithoutPostUpdates_KeepsTheReleaseQueued()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations =
+            [
+                AutoPostTestFactory.CreateRegistration(id: 5, name: "Manual") with
+                {
+                    EnableAutomaticPostUpdates = false,
+                },
+            ],
+            PostedLocations =
+            [
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
+            ],
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+        };
+        var submitter = new FakeForumPostSubmitter();
+        var runner = CreateRunner(repository, submitter);
+
+        // Act
+        await runner.RunAsync();
+
+        // Assert
+        submitter.EditedPosts.ShouldBeEmpty();
+        repository.MarkedReleaseIds.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task RunAsync_StalePostOnAManualSite_UpdatesNothingAndKeepsTheReleaseQueued()
     {
         // Arrange

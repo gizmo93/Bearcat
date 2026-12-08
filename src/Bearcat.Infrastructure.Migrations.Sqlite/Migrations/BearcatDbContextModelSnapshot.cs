@@ -454,6 +454,9 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("EnableAutomaticPostUpdates")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("EnableAutomaticPosting")
                         .HasColumnType("INTEGER");
 
@@ -3388,7 +3391,7 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
             modelBuilder.Entity("Bearcat.Domain.Entities.LinkCrypterContainer", b =>
                 {
                     b.HasOne("Bearcat.Domain.Entities.CollectionUploadSlot", "CollectionUploadSlot")
-                        .WithMany()
+                        .WithMany("LinkCrypterContainers")
                         .HasForeignKey("CollectionUploadSlotId")
                         .OnDelete(DeleteBehavior.Cascade);
 
@@ -4105,6 +4108,8 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
 
             modelBuilder.Entity("Bearcat.Domain.Entities.CollectionUploadSlot", b =>
                 {
+                    b.Navigation("LinkCrypterContainers");
+
                     b.Navigation("UploadConfigs");
                 });
 

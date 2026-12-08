@@ -51,6 +51,23 @@
                           AriaLabel="@L["AutomaticPosting"]" />
             </div>
 
+            @if (registration.EnableAutomaticPosting)
+            {
+                <div class="bearcat-section-header border-t border-border/60 pt-4">
+                    <div class="flex items-start gap-2">
+                        <LucideIcon Name="refresh-cw" class="mt-0.5 h-4 w-4 text-muted-foreground" />
+                        <div class="space-y-1">
+                            <p class="text-sm font-semibold">@L["AutomaticPostUpdates"]</p>
+                            <p class="text-xs text-muted-foreground">@L["AutomaticPostUpdatesHelp"]</p>
+                        </div>
+                    </div>
+
+                    <BbSwitch Checked="registration.EnableAutomaticPostUpdates"
+                              CheckedChanged="SetAutomaticPostUpdatesAsync"
+                              AriaLabel="@L["AutomaticPostUpdates"]" />
+                </div>
+            }
+
             <div class="bearcat-section-header border-t border-border/60 pt-4">
                 <div class="flex items-start gap-2">
                     <LucideIcon Name="search" class="mt-0.5 h-4 w-4 text-muted-foreground" />

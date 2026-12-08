@@ -16,6 +16,8 @@ public class DistributionSiteRegistration : IEntityWithEncryptedSecrets, IActiva
 
     public bool EnableAutomaticPosting { get; set; }
 
+    public bool EnableAutomaticPostUpdates { get; set; } = true;
+
     public bool StripDotsForThreadSearch { get; set; } = true;
 
     public int MinimumSecondsBetweenPosts { get; set; } = 30;

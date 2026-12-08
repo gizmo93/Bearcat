@@ -1,0 +1,31 @@
+﻿using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Bearcat.Infrastructure.Migrations.Sqlite
+{
+    /// <inheritdoc />
+    public partial class AddAutomaticPostUpdatesFlag : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<bool>(
+                name: "EnableAutomaticPostUpdates",
+                table: "DistributionSiteRegistrations",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: true
+            );
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "EnableAutomaticPostUpdates",
+                table: "DistributionSiteRegistrations"
+            );
+        }
+    }
+}

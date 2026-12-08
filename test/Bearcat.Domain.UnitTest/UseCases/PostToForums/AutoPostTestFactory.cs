@@ -124,6 +124,7 @@ public static class AutoPostTestFactory
             Name: name,
             Kind: DistributionSiteKind.Forum,
             EnableAutomaticPosting: false,
+            EnableAutomaticPostUpdates: true,
             StripDotsForThreadSearch: true,
             MinimumSecondsBetweenPosts: 0,
             EnabledRules: rules.Length == 0 ? [CreateRule()] : rules

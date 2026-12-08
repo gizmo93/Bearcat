@@ -224,6 +224,22 @@ public partial class ForumPostingRulesPage(
         );
     }
 
+    private async Task SetAutomaticPostUpdatesAsync(bool isEnabled)
+    {
+        await operationRunner.RunAsync(
+            (DistributionSiteRegistrationService service) =>
+                service.SetAutomaticPostUpdatesAsync(DistributionSiteRegistrationId, isEnabled)
+        );
+
+        registration = registration with { EnableAutomaticPostUpdates = isEnabled };
+
+        toastService.Success(
+            isEnabled
+                ? L["AutomaticPostUpdatesEnabled", registration.Name]
+                : L["AutomaticPostUpdatesDisabled", registration.Name]
+        );
+    }
+
     private async Task SetStripDotsForThreadSearchAsync(bool isEnabled)
     {
         await operationRunner.RunAsync(

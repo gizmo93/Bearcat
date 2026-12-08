@@ -482,6 +482,9 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("EnableAutomaticPostUpdates")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("EnableAutomaticPosting")
                         .HasColumnType("boolean");
 
@@ -3526,7 +3529,7 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
             modelBuilder.Entity("Bearcat.Domain.Entities.LinkCrypterContainer", b =>
                 {
                     b.HasOne("Bearcat.Domain.Entities.CollectionUploadSlot", "CollectionUploadSlot")
-                        .WithMany()
+                        .WithMany("LinkCrypterContainers")
                         .HasForeignKey("CollectionUploadSlotId")
                         .OnDelete(DeleteBehavior.Cascade);
 
@@ -4243,6 +4246,8 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
 
             modelBuilder.Entity("Bearcat.Domain.Entities.CollectionUploadSlot", b =>
                 {
+                    b.Navigation("LinkCrypterContainers");
+
                     b.Navigation("UploadConfigs");
                 });
 

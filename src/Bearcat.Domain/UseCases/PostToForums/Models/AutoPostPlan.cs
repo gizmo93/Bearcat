@@ -19,6 +19,7 @@ public sealed record AutoPostPlan(
         Sites
             .Where(site =>
                 site is { Status: AutoPostSiteStatus.AlreadyPosted, NeedsContentUpdate: true }
+                && !site.Registration.SkipsPostUpdates
             )
             .ToList();
 

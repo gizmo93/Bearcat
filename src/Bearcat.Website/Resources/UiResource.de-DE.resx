@@ -1350,6 +1350,10 @@
   <data name="AutomaticPostingHelp" xml:space="preserve"><value>Wenn aktiviert, postet Bearcat Releases automatisch auf dieser Seite, sobald eine Postingregel passt.</value></data>
   <data name="AutomaticPostingEnabled" xml:space="preserve"><value>Automatisches Posten für {0} aktiviert</value></data>
   <data name="AutomaticPostingDisabled" xml:space="preserve"><value>Automatisches Posten für {0} deaktiviert</value></data>
+  <data name="AutomaticPostUpdates" xml:space="preserve"><value>Posts automatisch aktualisieren</value></data>
+  <data name="AutomaticPostUpdatesHelp" xml:space="preserve"><value>Wenn aktiviert, aktualisiert Bearcat bestehende Posts auf dieser Seite nach Reuploads oder neuen Linkcryptern und Imagehostern. Wenn deaktiviert, erstellt Bearcat nur den ersten Post und entfernt solche Änderungen ohne Aktualisierung aus der Postqueue.</value></data>
+  <data name="AutomaticPostUpdatesEnabled" xml:space="preserve"><value>Automatische Postaktualisierung für {0} aktiviert</value></data>
+  <data name="AutomaticPostUpdatesDisabled" xml:space="preserve"><value>Automatische Postaktualisierung für {0} deaktiviert</value></data>
   <data name="AutomaticPostingBadge" xml:space="preserve"><value>Auto</value></data>
   <data name="StripDotsForThreadSearch" xml:space="preserve"><value>Themensuche ohne Punkte</value></data>
   <data name="StripDotsForThreadSearchHelp" xml:space="preserve"><value>Ersetzt Punkte im Releasenamen durch Leerzeichen: bei der Themensuche und im Titel neuer Themen oder Posts.</value></data>
