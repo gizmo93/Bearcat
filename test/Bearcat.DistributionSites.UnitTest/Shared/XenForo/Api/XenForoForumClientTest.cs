@@ -160,9 +160,6 @@ public class XenForoForumClientTest
             HtmlResponse(
                 """
                 <html>
-                    <div class="node node--category">
-                        <div class="node-title"><a href="/forums/movies.4/">Movies</a></div>
-                    </div>
                     <div class="node node--forum">
                         <div class="node-title"><a href="/forums/uhd-4k.9/">UHD 4K</a></div>
                     </div>
@@ -180,11 +177,100 @@ public class XenForoForumClientTest
         var tree = await client.GetForumTreeAsync(CancellationToken.None);
 
         // Assert
-        var category = tree.ShouldHaveSingleItem();
-        category.NumericNodeId.ShouldBe("4");
-        category.Children.Count.ShouldBe(2);
-        category.Children[0].NumericNodeId.ShouldBe("9");
-        category.Children[1].NumericNodeId.ShouldBeNull();
+        tree.Count.ShouldBe(2);
+        tree[0].NumericNodeId.ShouldBe("9");
+        tree[1].NumericNodeId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task GetForumTreeAsync_NestedCategoryWithSubforumLinks_ExposesSubforumsAsPostableChildren()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        handler.Enqueue(_ =>
+            HtmlResponse(
+                """
+                <div class="block block--category block--category6">
+                    <h2 class="block-header"><a href="/#up-download-sektion.6">Up- &amp; Download-Sektion</a></h2>
+                    <div class="node node--id54 node--depth2 node--category">
+                        <h3 class="node-title"><a href="/categories/sd.54/">SD</a></h3>
+                        <div class="node-subNodesFlat">
+                            <ol class="node-subNodeFlatList">
+                                <li><a href="/forums/filme.12/" class="subNodeLink subNodeLink--forum">Filme</a></li>
+                                <li><a href="/forums/serien.13/" class="subNodeLink subNodeLink--forum">Serien</a></li>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="node node--id45 node--depth2 node--forum">
+                        <h3 class="node-title"><a href="/forums/upload-diskussionen.45/">Upload-Diskussionen</a></h3>
+                    </div>
+                </div>
+                """
+            )
+        );
+        using var client = CreateClient(handler, "https://example.org/");
+
+        // Act
+        var tree = await client.GetForumTreeAsync(CancellationToken.None);
+
+        // Assert
+        var topCategory = tree.ShouldHaveSingleItem();
+        topCategory.Title.ShouldBe("Up- & Download-Sektion");
+        topCategory.CanReceivePosts.ShouldBeFalse();
+        topCategory.Children.Count.ShouldBe(2);
+
+        var nestedCategory = topCategory.Children[0];
+        nestedCategory.Title.ShouldBe("SD");
+        nestedCategory.CanReceivePosts.ShouldBeFalse();
+        nestedCategory
+            .Children.Select(child => child.Id.Value)
+            .ShouldBe([
+                "https://example.org/forums/filme.12/",
+                "https://example.org/forums/serien.13/",
+            ]);
+        nestedCategory.Children.ShouldAllBe(child => child.CanReceivePosts);
+
+        topCategory.Children[1].Title.ShouldBe("Upload-Diskussionen");
+        topCategory.Children[1].CanReceivePosts.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task GetForumTreeAsync_ForumsInSeveralCategoryBlocks_GroupsForumsUnderTheirBlock()
+    {
+        // Arrange
+        using var handler = new TestHttpMessageHandler();
+        handler.Enqueue(_ =>
+            HtmlResponse(
+                """
+                <div class="block block--category block--category1">
+                    <h2 class="block-header"><a href="/#informationen.1">Informationen</a></h2>
+                    <div class="node node--id2 node--depth2 node--forum sfstyle">
+                        <h3 class="node-title"><a href="/forums/neuigkeiten.2/">Neuigkeiten</a></h3>
+                    </div>
+                </div>
+                <div class="block block--category block--category5">
+                    <h2 class="block-header"><a href="/#boerse-one-click-hoster.5">Börse: One-Click-Hoster</a></h2>
+                    <div class="node node--id6 node--depth2 node--forum sfstyle">
+                        <h3 class="node-title"><a href="/forums/filme.6/">Filme</a></h3>
+                    </div>
+                    <div class="node node--id9 node--depth2 node--forum sfstyle">
+                        <h3 class="node-title"><a href="/forums/uhd-4k.9/">UHD 4K</a></h3>
+                    </div>
+                </div>
+                """
+            )
+        );
+        using var client = CreateClient(handler);
+
+        // Act
+        var tree = await client.GetForumTreeAsync(CancellationToken.None);
+
+        // Assert
+        tree.Select(category => category.Title)
+            .ShouldBe(["Informationen", "Börse: One-Click-Hoster"]);
+        tree.ShouldAllBe(category => !category.CanReceivePosts);
+        tree[0].Children.ShouldHaveSingleItem().Title.ShouldBe("Neuigkeiten");
+        tree[1].Children.Select(forum => forum.NumericNodeId).ShouldBe(["6", "9"]);
     }
 
     [Test]

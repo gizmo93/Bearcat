@@ -303,43 +303,51 @@ public sealed partial class XenForoForumClient : IDisposable
         var document = await GetDocumentAsync("", cancellationToken);
 
         var roots = new List<NodeBuilder>();
-        NodeBuilder? currentCategory = null;
+        var categoryBlocks = new Dictionary<IElement, NodeBuilder>();
 
         foreach (var card in document.QuerySelectorAll(".node--category, .node--forum"))
         {
-            if (card.ClassList.Contains("node--category"))
+            var node = new NodeBuilder(
+                ReadForumTargetId(card),
+                ReadNodeTitle(card),
+                canReceivePosts: card.ClassList.Contains("node--forum")
+            );
+            node.Children.AddRange(ReadSubforums(card));
+
+            var block = card.Closest(".block--category");
+            if (block is null)
             {
-                currentCategory = new NodeBuilder(
-                    ReadForumTargetId(card),
-                    ReadNodeTitle(card),
-                    canReceivePosts: false
-                );
-                roots.Add(currentCategory);
+                roots.Add(node);
                 continue;
             }
 
-            var forum = new NodeBuilder(
-                ReadForumTargetId(card),
-                ReadNodeTitle(card),
-                canReceivePosts: true
-            );
-
-            foreach (var subforum in ReadSubforums(card))
+            if (!categoryBlocks.TryGetValue(block, out var category))
             {
-                forum.Children.Add(subforum);
+                category = ReadCategoryBlock(block);
+                categoryBlocks.Add(block, category);
+                roots.Add(category);
             }
 
-            if (currentCategory is null)
-            {
-                roots.Add(forum);
-            }
-            else
-            {
-                currentCategory.Children.Add(forum);
-            }
+            category.Children.Add(node);
         }
 
         return roots.Select(builder => builder.Build()).ToList();
+    }
+
+    private NodeBuilder ReadCategoryBlock(IElement block)
+    {
+        var headerLink = block.QuerySelector(".block-header a");
+        var href = headerLink?.GetAttribute("href");
+        var id = string.IsNullOrWhiteSpace(href)
+            ? block.QuerySelector(".u-anchorTarget")?.Id ?? block.ClassName ?? string.Empty
+            : new Uri(baseUri, href).ToString();
+        var title = (headerLink ?? block.QuerySelector(".block-header"))?.TextContent.Trim();
+
+        return new NodeBuilder(
+            new ForumTargetId(id),
+            title ?? string.Empty,
+            canReceivePosts: false
+        );
     }
 
     public async Task<IReadOnlyList<ExistingThread>> SearchThreadsAsync(
