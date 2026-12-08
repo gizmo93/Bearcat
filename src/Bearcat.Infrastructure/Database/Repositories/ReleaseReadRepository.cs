@@ -423,6 +423,40 @@ public class ReleaseReadRepository(
             .ToList();
     }
 
+    public async Task<ReleaseDownloadCountReadModel> GetReleaseDownloadCountAsync(
+        int releaseId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var uploads = await dbRead
+            .Uploads.Where(upload =>
+                upload.UploadConfig.ReleaseId == releaseId
+                && upload.UploadedFiles.Any(uploadedFile => uploadedFile.DownloadCount != null)
+            )
+            .Select(upload => new
+            {
+                UploadId = upload.Id,
+                UploadTargetName = upload.UploadConfig.HosterRegistrationId != null
+                    ? upload.UploadConfig.HosterRegistration!.Name
+                    : upload.UploadConfig.HosterAccountPool!.Name,
+                upload.CreatedAt,
+                HighestFileDownloadCount = upload.UploadedFiles.Max(uploadedFile =>
+                    uploadedFile.DownloadCount ?? 0
+                ),
+            })
+            .OrderByDescending(upload => upload.HighestFileDownloadCount)
+            .ThenByDescending(upload => upload.CreatedAt)
+            .Select(upload => new UploadDownloadCountReadModel(
+                UploadId: upload.UploadId,
+                UploadTargetName: upload.UploadTargetName,
+                CreatedAt: upload.CreatedAt,
+                HighestFileDownloadCount: upload.HighestFileDownloadCount
+            ))
+            .ToListAsync(cancellationToken: cancellationToken);
+
+        return new ReleaseDownloadCountReadModel(uploads);
+    }
+
     public async Task<IReadOnlyList<ReleasePostQueueItemReadModel>> GetPostQueueAsync(
         CancellationToken cancellationToken = default
     )

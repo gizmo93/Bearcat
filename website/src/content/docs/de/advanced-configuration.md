@@ -236,8 +236,8 @@ Jede Hosterregistrierung kann zusätzlich ein eigenes Limit setzen. Siehe
 Bei sehr niedrigen Geschwindigkeitslimits können Uploads wegen Zeitüberschreitungen scheitern.
 
 Unter **Startreihenfolge der Uploads** wählst du, welche wartenden Uploads zuerst starten: **Älteste zuerst**
-(Standard) oder **Initiale Uploads vor Reuploads**. **Nach Releasedownloads sortieren** startet zusätzlich Uploads
-der meistgeladenen Releases zuerst. Siehe [Startreihenfolge](/de/upload-lifecycle/#startreihenfolge).
+(Standard) oder **Initiale Uploads vor Reuploads**. Mit **Nach Releasedownloads sortieren** starten Uploads von
+Releases mit mehr Downloads zuerst. Siehe [Startreihenfolge](/de/upload-lifecycle/#startreihenfolge).
 
 ### ffmpeg
 
