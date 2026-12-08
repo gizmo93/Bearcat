@@ -45,6 +45,12 @@
                                ValueChanged="@((int? value) => ApplyAsync(Query with { LinkCrypterRegistrationId = value }))"
                                ShowSearch="true" />
 
+    <SearchFilterButton TValue="ReleaseFailureKind?"
+                               Label="@L["Failed"]"
+                               Options="FailureKindOptions"
+                               Value="Query.FailureKind"
+                               ValueChanged="@((ReleaseFailureKind? value) => ApplyAsync(Query with { FailureKind = value }))" />
+
     @if (HasActiveSearch)
     {
         <BbButton Variant="ButtonVariant.Ghost"

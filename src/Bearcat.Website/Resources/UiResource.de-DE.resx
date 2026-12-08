@@ -375,6 +375,8 @@
   <data name="ReleaseContentType.TvShowEpisode" xml:space="preserve"><value>Serienfolge</value></data>
   <data name="ReleaseContentType.Other" xml:space="preserve"><value>Sonstiges</value></data>
   <data name="ReleaseContentType.Game" xml:space="preserve"><value>Spiel</value></data>
+  <data name="ReleaseFailureKind.ImageUploadFailed" xml:space="preserve"><value>Bildupload</value></data>
+  <data name="ReleaseFailureKind.LinkCrypterContainerFailed" xml:space="preserve"><value>Linkcryptercontainer</value></data>
   <data name="Classification" xml:space="preserve"><value>Klassifizierung</value></data>
   <data name="MultiLanguage" xml:space="preserve"><value>Mehrsprachig</value></data>
   <data name="ParserVersion" xml:space="preserve"><value>Parserversion</value></data>

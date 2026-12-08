@@ -96,6 +96,7 @@ public class ReleaseSearchUrlTest
         public string? DownloadLink => null;
         public string? ArchiveFileName => null;
         public string? UploadId => null;
+        public string? FailureKind => null;
         public int? Page => null;
         public int? PageSize => null;
     }

@@ -91,15 +91,24 @@ public class ImageUploadService(
         );
 
         var imageHostersByClassName = imageHosterFactory.GetByClassName();
+        var rateLimitedRegistrationIds = new HashSet<int>();
 
         foreach (var imageUpload in pendingUploads)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            var registrationId = imageUpload.ImageUploadConfig.ImageHosterRegistrationId;
+
+            if (rateLimitedRegistrationIds.Contains(registrationId))
+            {
+                continue;
+            }
+
             await ProcessImageUploadAsync(
                 imageUpload: imageUpload,
                 configsByRegistrationId: configsByRegistrationId,
                 imageHostersByClassName: imageHostersByClassName,
+                rateLimitedRegistrationIds: rateLimitedRegistrationIds,
                 cancellationToken: cancellationToken
             );
 
@@ -111,6 +120,7 @@ public class ImageUploadService(
         ImageUpload imageUpload,
         IReadOnlyDictionary<int, string> configsByRegistrationId,
         IReadOnlyDictionary<string, IImageHoster> imageHostersByClassName,
+        HashSet<int> rateLimitedRegistrationIds,
         CancellationToken cancellationToken
     )
     {
@@ -153,6 +163,17 @@ public class ImageUploadService(
             imageUpload.ImageUrls = result
                 .ImageUrls.Select(url => new ImageUploadUrl { ImageSize = url.Size, Url = url.Url })
                 .ToList();
+        }
+        catch (ImageHosterRateLimitExceededException ex)
+        {
+            logger.LogWarning(
+                "Image upload {ImageUploadId} stays pending: {Message}",
+                imageUpload.Id,
+                ex.Message
+            );
+
+            imageUpload.UploadState = UploadState.Pending;
+            rateLimitedRegistrationIds.Add(registration.Id);
         }
         catch (Exception ex)
         {

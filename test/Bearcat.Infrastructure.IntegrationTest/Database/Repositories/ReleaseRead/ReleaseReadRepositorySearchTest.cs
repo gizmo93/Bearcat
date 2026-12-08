@@ -179,6 +179,115 @@ public class ReleaseReadRepositorySearchTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task SearchReleasesAsync_ImageUploadFailedFilter_ReturnsReleaseWithFailedImageUpload()
+    {
+        // Arrange
+        var failedRelease = testData.AddRelease("Bearcat.ImageFailed.2026-GRP");
+        testData.AddImageUpload(
+            imageUploadConfig: testData.AddImageUploadConfig(
+                "Failed cover",
+                release: failedRelease
+            ),
+            createdAt: MidnightUtc,
+            uploadedAt: null,
+            imageUrls: [],
+            uploadState: UploadState.Failed
+        );
+        var completedRelease = testData.AddRelease("Bearcat.ImageCompleted.2026-GRP");
+        testData.AddImageUpload(
+            imageUploadConfig: testData.AddImageUploadConfig(
+                "Completed cover",
+                release: completedRelease
+            ),
+            createdAt: MidnightUtc,
+            uploadedAt: MidnightUtc,
+            imageUrls: []
+        );
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.SearchReleasesAsync(
+            new ReleaseSearchQuery(FailureKind: ReleaseFailureKind.ImageUploadFailed),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.TotalCount.ShouldBe(1);
+        result.Items.Single().ReleaseId.ShouldBe(failedRelease.Id);
+    }
+
+    [Test]
+    public async Task SearchReleasesAsync_LinkCrypterContainerFailedFilter_ReturnsReleasesWithFailedReleaseOrAllHostersContainer()
+    {
+        // Arrange
+        var linkCrypter = testData.AddLinkCrypterRegistration("Crypter");
+
+        var releaseScopeRelease = testData.AddRelease("Bearcat.ReleaseScopeFailed.2026-GRP");
+        var releaseScopeUpload = testData.AddUpload(
+            uploadConfig: testData.AddUploadConfig(releaseScopeRelease, "Upload"),
+            createdAt: MidnightUtc,
+            uploadedAt: MidnightUtc
+        );
+        testData
+            .AddReleaseContainer(
+                upload: releaseScopeUpload,
+                linkCrypterRegistration: linkCrypter,
+                containerUrl: string.Empty,
+                createdAt: MidnightUtc
+            )
+            .State = LinkCrypterContainerState.CreationFailed;
+
+        var allHostersRelease = testData.AddRelease("Bearcat.AllHostersFailed.2026-GRP");
+        var allHostersUpload = testData.AddUpload(
+            uploadConfig: testData.AddUploadConfig(allHostersRelease, "Upload"),
+            createdAt: MidnightUtc,
+            uploadedAt: MidnightUtc
+        );
+        testData
+            .AddAllHostersContainer(
+                release: allHostersRelease,
+                sourceUploads: [allHostersUpload],
+                linkCrypterRegistration: linkCrypter,
+                containerUrl: "https://crypter.example/all",
+                createdAt: MidnightUtc
+            )
+            .State = LinkCrypterContainerState.UpdateFailed;
+
+        var createdRelease = testData.AddRelease("Bearcat.Created.2026-GRP");
+        var createdUpload = testData.AddUpload(
+            uploadConfig: testData.AddUploadConfig(createdRelease, "Upload"),
+            createdAt: MidnightUtc,
+            uploadedAt: MidnightUtc
+        );
+        testData.AddReleaseContainer(
+            upload: createdUpload,
+            linkCrypterRegistration: linkCrypter,
+            containerUrl: "https://crypter.example/release",
+            createdAt: MidnightUtc
+        );
+        testData.AddAllHostersContainer(
+            release: createdRelease,
+            sourceUploads: [createdUpload],
+            linkCrypterRegistration: linkCrypter,
+            containerUrl: "https://crypter.example/created",
+            createdAt: MidnightUtc
+        );
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.SearchReleasesAsync(
+            new ReleaseSearchQuery(FailureKind: ReleaseFailureKind.LinkCrypterContainerFailed),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.TotalCount.ShouldBe(2);
+        result
+            .Items.Select(item => item.ReleaseId)
+            .ShouldBe([releaseScopeRelease.Id, allHostersRelease.Id], ignoreOrder: true);
+    }
+
+    [Test]
     public async Task SearchReleasesAsync_PostedLocationUrlWithDifferentCaseNonAsciiCharacters_ReturnsReleasePostedThere()
     {
         // Arrange

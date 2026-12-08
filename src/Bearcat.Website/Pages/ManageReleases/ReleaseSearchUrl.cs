@@ -36,6 +36,7 @@ public static class ReleaseSearchUrl
             DownloadLink: SearchUrlParameters.NormalizeText(values.DownloadLink),
             ArchiveFileName: SearchUrlParameters.NormalizeText(values.ArchiveFileName),
             UploadId: SearchUrlParameters.NormalizeText(values.UploadId),
+            FailureKind: SearchUrlParameters.ParseEnum<ReleaseFailureKind>(values.FailureKind),
             SortOrder: SearchUrlParameters.ParseEnum<ReleaseSearchSortOrder>(values.SortOrder)
                 ?? DefaultSortOrder
         );
@@ -71,6 +72,7 @@ public static class ReleaseSearchUrl
             ("link", SearchUrlParameters.NormalizeText(query.DownloadLink)),
             ("file", SearchUrlParameters.NormalizeText(query.ArchiveFileName)),
             ("upload", SearchUrlParameters.NormalizeText(query.UploadId)),
+            ("failed", query.FailureKind?.ToString()),
             ("sort", query.SortOrder == DefaultSortOrder ? null : query.SortOrder.ToString()),
         ];
 
