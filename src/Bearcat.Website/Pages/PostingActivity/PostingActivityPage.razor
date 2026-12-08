@@ -46,6 +46,15 @@
                  Placeholder="@L["SearchByName"]"
                  AriaLabel="@L["SearchByName"]"
                  Class="w-full min-w-0 sm:w-72" />
+
+        <div class="flex shrink-0 items-center gap-2 sm:ml-auto">
+            <BbButton Variant="ButtonVariant.Ghost"
+                      Disabled="isLoading"
+                      OnClick="LoadAsync">
+                <LucideIcon Name="refresh-cw" class="@($"h-4 w-4 {(isLoading ? "animate-spin" : string.Empty)}")" />
+                @L["Refresh"]
+            </BbButton>
+        </div>
     </div>
 
     @if (isLoading && loadedQuery is null)
