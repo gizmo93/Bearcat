@@ -301,6 +301,66 @@ public class UploadFilesRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetReleaseDownloadCountByUploadIdAsync_UploadsOfSeveralReleases_SumsHighestFileDownloadCountOfEachUploadOfTheSameRelease()
+    {
+        // Arrange
+        var testData = new MaterializedValuesTestData(DbContext);
+        var release = testData.AddRelease("Release");
+        var firstUploadConfig = testData.AddUploadConfig(
+            release,
+            testData.AddHosterRegistration("First")
+        );
+        var secondUploadConfig = testData.AddUploadConfig(
+            release,
+            testData.AddHosterRegistration("Second")
+        );
+        var multiPartUpload = AddUploadWithDownloadCounts(
+            testData,
+            firstUploadConfig,
+            [5, 7, null]
+        );
+        AddUploadWithDownloadCounts(testData, secondUploadConfig, [4]);
+        AddUploadWithDownloadCounts(testData, secondUploadConfig, [null, null]);
+        var pendingReupload = testData.AddUnassignedUpload(firstUploadConfig, UploadState.Pending);
+        var uploadOfOtherRelease = AddUploadWithDownloadCounts(
+            testData,
+            testData.AddUploadConfig(
+                testData.AddRelease("Other release"),
+                testData.AddHosterRegistration("Third")
+            ),
+            [100]
+        );
+        var uploadOfReleaseWithoutDownloadCounts = AddUploadWithDownloadCounts(
+            testData,
+            testData.AddUploadConfig(
+                testData.AddRelease("Release without download counts"),
+                testData.AddHosterRegistration("Fourth")
+            ),
+            [null]
+        );
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetReleaseDownloadCountByUploadIdAsync(
+            [
+                multiPartUpload.Id,
+                pendingReupload.Id,
+                uploadOfOtherRelease.Id,
+                uploadOfReleaseWithoutDownloadCounts.Id,
+            ],
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Count.ShouldBe(4);
+        result[multiPartUpload.Id].ShouldBe(11);
+        result[pendingReupload.Id].ShouldBe(11);
+        result[uploadOfOtherRelease.Id].ShouldBe(100);
+        result[uploadOfReleaseWithoutDownloadCounts.Id].ShouldBe(0);
+    }
+
+    [Test]
     public async Task GetPrioritizedAtByUploadIdAsync_PrioritizedAndUnprioritizedUploads_ReturnsPrioritizedAtOfRequestedUploads()
     {
         // Arrange
@@ -324,6 +384,26 @@ public class UploadFilesRepositoryTest(DatabaseProvider databaseProvider)
         result.Count.ShouldBe(2);
         result[prioritizedUpload.Id].ShouldBe(prioritizedAt);
         result[unprioritizedUpload.Id].ShouldBeNull();
+    }
+
+    private static Upload AddUploadWithDownloadCounts(
+        MaterializedValuesTestData testData,
+        UploadConfig uploadConfig,
+        IReadOnlyList<int?> downloadCounts
+    )
+    {
+        var upload = testData.AddUpload(
+            uploadConfig,
+            OnlineState.Online,
+            downloadCounts.Select(_ => (DateTime?)null).ToArray()
+        );
+
+        for (var index = 0; index < downloadCounts.Count; index++)
+        {
+            upload.UploadedFiles[index].DownloadCount = downloadCounts[index];
+        }
+
+        return upload;
     }
 
     private static Notification CreateNotification(

@@ -75,12 +75,13 @@ public sealed class UploadsInProgress(ITransferProgressTracker progressTracker, 
     }
 
     public List<UploadExecutionContext> GetUploadsWithPendingFilesInStartOrder(
-        UploadStartOrder uploadStartOrder
+        UploadStartOrder uploadStartOrder,
+        bool sortByReleaseDownloadCount
     )
     {
         var uploadsWithPendingFiles = contextsByUploadId
             .Values.Where(context =>
-                !context.CancellationRequested && context.PendingFiles.Count > 0
+                context is { CancellationRequested: false, PendingFiles.Count: > 0 }
             )
             .OrderByDescending(context => context.PrioritizedAt)
             .ThenByDescending(context => context.RunningFileCount > 0);
@@ -88,6 +89,13 @@ public sealed class UploadsInProgress(ITransferProgressTracker progressTracker, 
         if (uploadStartOrder == UploadStartOrder.InitialUploadsBeforeReuploads)
         {
             uploadsWithPendingFiles = uploadsWithPendingFiles.ThenBy(context => context.IsReupload);
+        }
+
+        if (sortByReleaseDownloadCount)
+        {
+            uploadsWithPendingFiles = uploadsWithPendingFiles.ThenByDescending(context =>
+                context.ReleaseDownloadCount
+            );
         }
 
         return uploadsWithPendingFiles.ThenBy(context => context.UploadId).ToList();

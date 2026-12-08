@@ -302,7 +302,7 @@ public class UploadReadRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
-    public async Task GetRunningUploadsAsync_UploadsCreatedBeforeAndAfterFinishedUploadOfSameRelease_ReturnsReuploadFlagAndPrioritizedAt()
+    public async Task GetRunningUploadsAsync_UploadsCreatedBeforeAndAfterFinishedUploadOfSameRelease_ReturnsReuploadFlagPrioritizedAtAndReleaseDownloadCount()
     {
         // Arrange
         var hoster = CreateHosterRegistration("Reupload hoster");
@@ -326,12 +326,22 @@ public class UploadReadRepositoryTest(DatabaseProvider databaseProvider)
             UploadState.Pending,
             OnlineState.Unknown
         );
+        var downloadedUploadedFile = CreateUploadedFileOfVideoFile(
+            "part2.mkv",
+            OnlineState.Offline
+        );
+        downloadedUploadedFile.DownloadCount = 8;
         await AddUploadAsync(
             uploadConfig,
             createdAt: Midnight.AddMinutes(-2),
             uploadedAt: Midnight,
             UploadState.Completed,
-            OnlineState.Offline
+            OnlineState.Offline,
+            upload =>
+                upload.UploadedFiles = [
+                    CreateUploadedFileOfVideoFile("part1.mkv", OnlineState.Offline),
+                    downloadedUploadedFile,
+                ]
         );
         var reupload = await AddUploadAsync(
             uploadConfig,
@@ -355,12 +365,14 @@ public class UploadReadRepositoryTest(DatabaseProvider databaseProvider)
 
         // Assert
         result
-            .Select(item => (item.UploadId, item.IsReupload, item.PrioritizedAt))
+            .Select(item =>
+                (item.UploadId, item.IsReupload, item.PrioritizedAt, item.ReleaseDownloadCount)
+            )
             .ShouldBe(
                 [
-                    (uploadCreatedBeforeFinishedUpload.Id, false, null),
-                    (reupload.Id, true, Midnight.AddMinutes(2)),
-                    (uploadOfOtherRelease.Id, false, null),
+                    (uploadCreatedBeforeFinishedUpload.Id, false, null, 8L),
+                    (reupload.Id, true, Midnight.AddMinutes(2), 8L),
+                    (uploadOfOtherRelease.Id, false, null, 0L),
                 ],
                 ignoreOrder: true
             );

@@ -721,6 +721,8 @@
   <data name="UploadStartOrderDescription" xml:space="preserve"><value>Sortiert wartende Uploads nach Erstellungszeit oder stellt Reuploads hinten an. Ein Upload gilt als Reupload, wenn beim Erstellen bereits ein anderer Upload desselben Releases abgeschlossen war. Vorrang haben manuell priorisierte Uploads, danach solche, die bereits Dateien hochladen. Laufende Dateiuploads werden nicht unterbrochen.</value></data>
   <data name="UploadStartOrder.OldestFirst" xml:space="preserve"><value>Älteste zuerst</value></data>
   <data name="UploadStartOrder.InitialUploadsBeforeReuploads" xml:space="preserve"><value>Initiale Uploads vor Reuploads</value></data>
+  <data name="SortByReleaseDownloadCount" xml:space="preserve"><value>Nach Releasedownloads sortieren</value></data>
+  <data name="SortByReleaseDownloadCountDescription" xml:space="preserve"><value>Startet Uploads der meistgeladenen Releases zuerst, anhand der von Hostern gemeldeten Downloadzahlen. Gilt nach der Startreihenfolge, bei „Initiale Uploads vor Reuploads“ also innerhalb jeder Gruppe. Initiale Uploads haben meist noch keine Downloads und starten bei „Älteste zuerst“ daher nach Reuploads mit Downloads. Hoster zählen Downloads unterschiedlich, die Zahlen sind daher nur ungefähr.</value></data>
   <data name="MaxParallelUploadsOverride" xml:space="preserve"><value>Maximale parallele Uploads</value></data>
   <data name="MaxParallelUploadsOverridePlaceholder" xml:space="preserve"><value>Hosterstandard</value></data>
   <data name="MaxParallelUploadsOverrideHelp" xml:space="preserve"><value>Überschreibt das angenommene Limit paralleler Uploads für diesen Hoster. Leer lassen, um den Hosterstandard ({0}) zu verwenden.</value></data>

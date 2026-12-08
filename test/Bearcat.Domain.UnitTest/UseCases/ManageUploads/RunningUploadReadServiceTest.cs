@@ -20,6 +20,7 @@ public class RunningUploadReadServiceTest
         // Arrange
         var service = CreateService(
             UploadStartOrder.OldestFirst,
+            sortByReleaseDownloadCount: false,
             CreateUpload(uploadId: 4, isReupload: false),
             CreateUpload(uploadId: 3, isReupload: true),
             CreateUpload(uploadId: 5, isReupload: false, prioritizedAt: Midnight),
@@ -40,6 +41,7 @@ public class RunningUploadReadServiceTest
         // Arrange
         var service = CreateService(
             UploadStartOrder.InitialUploadsBeforeReuploads,
+            sortByReleaseDownloadCount: false,
             CreateUpload(uploadId: 4, isReupload: false),
             CreateUpload(uploadId: 3, isReupload: true),
             CreateUpload(uploadId: 5, isReupload: true, prioritizedAt: Midnight),
@@ -54,8 +56,34 @@ public class RunningUploadReadServiceTest
         result.Select(upload => upload.UploadId).ShouldBe([5, 4, 6, 2, 3]);
     }
 
+    [TestCase(UploadStartOrder.OldestFirst, new[] { 5, 2, 4, 3, 1 })]
+    [TestCase(UploadStartOrder.InitialUploadsBeforeReuploads, new[] { 5, 3, 1, 2, 4 })]
+    public async Task GetRunningUploadsInStartOrderAsync_SortByReleaseDownloadCount_ReturnsHigherReleaseDownloadCountFirstWithinStartOrder(
+        UploadStartOrder uploadStartOrder,
+        int[] expectedUploadIds
+    )
+    {
+        // Arrange
+        var service = CreateService(
+            uploadStartOrder,
+            sortByReleaseDownloadCount: true,
+            CreateUpload(uploadId: 1, isReupload: false),
+            CreateUpload(uploadId: 2, isReupload: true, releaseDownloadCount: 50),
+            CreateUpload(uploadId: 3, isReupload: false, releaseDownloadCount: 10),
+            CreateUpload(uploadId: 4, isReupload: true, releaseDownloadCount: 50),
+            CreateUpload(uploadId: 5, isReupload: false, prioritizedAt: Midnight)
+        );
+
+        // Act
+        var result = await service.GetRunningUploadsInStartOrderAsync(CancellationToken.None);
+
+        // Assert
+        result.Select(upload => upload.UploadId).ShouldBe(expectedUploadIds);
+    }
+
     private static RunningUploadReadService CreateService(
         UploadStartOrder uploadStartOrder,
+        bool sortByReleaseDownloadCount,
         params RunningUploadReadModel[] runningUploads
     )
     {
@@ -74,6 +102,13 @@ public class RunningUploadReadServiceTest
                 )
             )
             .Returns(uploadStartOrder);
+        configurationProviderMock
+            .Setup(provider =>
+                provider.GetValue(
+                    It.IsAny<Expression<Func<UploadConcurrencyConfiguration, bool>>>()
+                )
+            )
+            .Returns(sortByReleaseDownloadCount);
 
         return new RunningUploadReadService(
             repositoryMock.Object,
@@ -84,6 +119,7 @@ public class RunningUploadReadServiceTest
     private static RunningUploadReadModel CreateUpload(
         int uploadId,
         bool isReupload,
+        long releaseDownloadCount = 0,
         DateTime? prioritizedAt = null
     )
     {
@@ -97,6 +133,7 @@ public class RunningUploadReadServiceTest
             UploadState: UploadState.Pending,
             PrioritizedAt: prioritizedAt,
             IsReupload: isReupload,
+            ReleaseDownloadCount: releaseDownloadCount,
             Files: []
         );
     }

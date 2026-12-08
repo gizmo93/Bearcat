@@ -129,6 +129,13 @@ When an upload slot becomes free, Bearcat uploads the next file in this order:
 
 An upload counts as a reupload if another upload of the same release had already finished when it was created.
 
+With **Configurations > Sort by release downloads** enabled, uploads of releases with more downloads start
+first within step 3. With **Initial uploads before reuploads**, this applies within each group.
+For each upload of the release, Bearcat takes the highest download count reported for its files and adds
+these up. The value is read when the upload enters the queue. Initial uploads usually have no downloads yet,
+so with **Oldest first** they start after reuploads that have downloads. Hosters count downloads differently,
+so the order is approximate. The setting is off by default.
+
 ![Upload start order setting under Configurations > Upload concurrency](images/upload-start-order-setting.png)
 
 On **Home**, click **Prioritize upload** next to an upload in the **Uploads** section to give it priority.

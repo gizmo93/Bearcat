@@ -55,6 +55,7 @@ public class UploadCancellationRequestServiceTest(DatabaseProvider databaseProvi
             failedFileCount: 0,
             plannedFiles: [],
             isReupload: false,
+            releaseDownloadCount: 0,
             cancellationTokenSource: CancellationTokenSource.CreateLinkedTokenSource(
                 CancellationToken.None
             )

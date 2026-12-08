@@ -27,6 +27,7 @@ public class UploadPreparationService(
     public async Task<UploadExecutionContext?> PrepareUploadForUploadingAsync(
         Upload upload,
         bool isReupload,
+        long releaseDownloadCount,
         IReadOnlyDictionary<string, IHoster> hostersByName,
         IReadOnlyDictionary<int, string> hosterConfigsByRegistrationId,
         UploadsInProgress uploadsInProgress,
@@ -104,6 +105,7 @@ public class UploadPreparationService(
             return await CreateUploadExecutionContextAsync(
                 upload: upload,
                 isReupload: isReupload,
+                releaseDownloadCount: releaseDownloadCount,
                 sourceFiles: sourceFiles,
                 hoster: hoster,
                 hosterConfig: hosterConfig,
@@ -270,6 +272,7 @@ public class UploadPreparationService(
     private async Task<UploadExecutionContext> CreateUploadExecutionContextAsync(
         Upload upload,
         bool isReupload,
+        long releaseDownloadCount,
         IReadOnlyList<UploadSourceFile> sourceFiles,
         IHoster hoster,
         IHosterConfig hosterConfig,
@@ -328,6 +331,7 @@ public class UploadPreparationService(
             failedFileCount: failedFileCount,
             plannedFiles: plannedFiles,
             isReupload: isReupload,
+            releaseDownloadCount: releaseDownloadCount,
             cancellationTokenSource: CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken
             )

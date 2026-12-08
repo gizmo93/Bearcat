@@ -11,6 +11,7 @@ public sealed class UploadExecutionContext(
     int failedFileCount,
     IReadOnlyList<TransferFile> plannedFiles,
     bool isReupload,
+    long releaseDownloadCount,
     CancellationTokenSource cancellationTokenSource
 ) : IDisposable
 {
@@ -25,6 +26,8 @@ public sealed class UploadExecutionContext(
     public IReadOnlyList<TransferFile> PlannedFiles { get; } = plannedFiles;
 
     public bool IsReupload { get; } = isReupload;
+
+    public long ReleaseDownloadCount { get; } = releaseDownloadCount;
 
     public DateTime? PrioritizedAt { get; set; } = upload.PrioritizedAt;
 
