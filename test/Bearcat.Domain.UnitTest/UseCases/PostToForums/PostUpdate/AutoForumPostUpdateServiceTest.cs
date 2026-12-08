@@ -358,7 +358,7 @@ public class AutoForumPostUpdateServiceTest
             [
                 AutoPostTestFactory.CreatePostedLocation(postedLocationId: 9, entityId: 4),
             ],
-            ReleaseCollectionLatestUploadCompletionTimes =
+            ReleaseCollectionLatestPostContentChangeTimes =
             {
                 [4] = AutoPostTestFactory.ReuploadedAt,
             },
@@ -404,7 +404,7 @@ public class AutoForumPostUpdateServiceTest
                     forumPostTemplateId: forumPostTemplateId
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
     }
 

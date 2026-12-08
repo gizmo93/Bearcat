@@ -95,6 +95,15 @@ public class AutoForumPostingRunner(
             );
 
             registrationProgresses.AddRange(batchProgresses);
+
+            foreach (var plan in plans.Where(plan => plan.IsPostedWithoutOpenSite))
+            {
+                await repository.MarkUploadsPostedAsync(
+                    entityType: plan.EntityType,
+                    entityId: plan.EntityId,
+                    cancellationToken: cancellationToken
+                );
+            }
         }
     }
 

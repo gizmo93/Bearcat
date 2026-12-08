@@ -74,6 +74,8 @@ public class Release
 
     public DateTime? UploadsPostedAt { get; set; }
 
+    public DateTime? PostQueueRequeuedAt { get; set; }
+
     public bool ExcludeFromAutoCleanup { get; set; }
 
     public QualityGateState QualityGateState { get; set; } = QualityGateState.NotEvaluated;

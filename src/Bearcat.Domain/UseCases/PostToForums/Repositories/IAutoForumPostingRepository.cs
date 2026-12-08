@@ -34,7 +34,7 @@ public interface IAutoForumPostingRepository
         CancellationToken cancellationToken = default
     );
 
-    Task<IReadOnlyDictionary<int, DateTime>> GetLatestUploadCompletionTimesAsync(
+    Task<IReadOnlyDictionary<int, DateTime>> GetLatestPostContentChangeTimesAsync(
         ForumPostTemplateType entityType,
         IReadOnlyList<int> entityIds,
         CancellationToken cancellationToken = default

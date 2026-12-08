@@ -1629,6 +1629,10 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                     b.Property<int>("OnlineState")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("PostQueueRequeuedAt")
+                        .HasPrecision(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PrimaryLanguageCode")
                         .HasMaxLength(2)
                         .HasColumnType("TEXT");
@@ -1805,6 +1809,10 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
 
                     b.Property<int>("OnlineState")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PostQueueRequeuedAt")
+                        .HasPrecision(4)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("PrimaryLanguageCode")
                         .HasMaxLength(2)

@@ -238,7 +238,7 @@ public class AutoForumPostingRunnerTest
                     forumPostTemplateId: 3
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
             Now = AutoPostTestFactory.ReuploadedAt.AddHours(1),
         };
         var submitter = new FakeForumPostSubmitter();
@@ -271,7 +271,7 @@ public class AutoForumPostingRunnerTest
                     forumPostTemplateId: 3
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var submitter = new FakeForumPostSubmitter();
         var runner = CreateRunner(repository, submitter);
@@ -300,7 +300,7 @@ public class AutoForumPostingRunnerTest
                     forumPostTemplateId: 3
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var submitter = new FakeForumPostSubmitter { FailingRegistrationIds = [5] };
         var runner = CreateRunner(repository, submitter);
@@ -360,7 +360,7 @@ public class AutoForumPostingRunnerTest
                     forumPostTemplateId: 3
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
             Now = AutoPostTestFactory.ReuploadedAt.AddHours(1),
         };
         var runner = CreateRunner(repository, new FakeForumPostSubmitter());
@@ -370,6 +370,68 @@ public class AutoForumPostingRunnerTest
 
         // Assert
         result.UpdatedCount.ShouldBe(1);
+        repository.MarkedReleaseIds.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task RunAsync_OnlySiteAlreadyPostedAndCurrent_MarksTheReleasePosted()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations = [CreateAutomaticRegistration(id: 5, name: "Automatic")],
+            PostedLocations =
+            [
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
+            ],
+        };
+        var submitter = new FakeForumPostSubmitter();
+        var runner = CreateRunner(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.PostedCount.ShouldBe(0);
+        result.UpdatedCount.ShouldBe(0);
+        submitter.NewThreads.ShouldBeEmpty();
+        submitter.EditedPosts.ShouldBeEmpty();
+        repository.MarkedReleaseIds.ShouldBe([1]);
+    }
+
+    [Test]
+    public async Task RunAsync_AlreadyPostedSiteAndPendingManualSite_DoesNotMarkTheReleasePosted()
+    {
+        // Arrange
+        var repository = new FakeAutoForumPostingRepository
+        {
+            Releases = [AutoPostTestFactory.CreateRelease()],
+            Registrations =
+            [
+                CreateAutomaticRegistration(id: 5, name: "Automatic"),
+                AutoPostTestFactory.CreateRegistration(id: 6, name: "Manual"),
+            ],
+            PostedLocations =
+            [
+                AutoPostTestFactory.CreatePostedLocation(
+                    postedLocationId: 9,
+                    forumPostTemplateId: 3
+                ),
+            ],
+        };
+        var submitter = new FakeForumPostSubmitter();
+        var runner = CreateRunner(repository, submitter);
+
+        // Act
+        var result = await runner.RunAsync();
+
+        // Assert
+        result.PostedCount.ShouldBe(0);
+        submitter.NewThreads.ShouldBeEmpty();
         repository.MarkedReleaseIds.ShouldBeEmpty();
     }
 
