@@ -43,8 +43,9 @@ public class ReleasePostQueueRequeueRepository(
         return candidates;
     }
 
-    public async Task ClearUploadsPostedAtAsync(
+    public async Task MarkRequeuedAsync(
         IReadOnlyList<int> releaseIds,
+        DateTime requeuedAt,
         CancellationToken cancellationToken
     )
     {
@@ -57,7 +58,10 @@ public class ReleasePostQueueRequeueRepository(
             await dbWrite
                 .Releases.Where(r => releaseIdChunk.Contains(r.Id))
                 .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(r => r.UploadsPostedAt, (DateTime?)null),
+                    setters =>
+                        setters
+                            .SetProperty(r => r.UploadsPostedAt, (DateTime?)null)
+                            .SetProperty(r => r.PostQueueRequeuedAt, requeuedAt),
                     cancellationToken
                 );
         }

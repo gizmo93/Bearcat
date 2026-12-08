@@ -40,7 +40,7 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
             cancellationToken: cancellationToken
         );
 
-        var latestUploadTimes = await repository.GetLatestUploadCompletionTimesAsync(
+        var latestPostContentChangeTimes = await repository.GetLatestPostContentChangeTimesAsync(
             entityType: entityType,
             entityIds: entityIds,
             cancellationToken: cancellationToken
@@ -66,11 +66,11 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
                             (failure.ReleaseId ?? failure.ReleaseCollectionId) == entityId
                         )
                         .ToList(),
-                    latestUploadCompletedAt: latestUploadTimes.TryGetValue(
+                    latestPostContentChangedAt: latestPostContentChangeTimes.TryGetValue(
                         entityId,
-                        out var latestUploadCompletedAt
+                        out var latestPostContentChangedAt
                     )
-                        ? latestUploadCompletedAt
+                        ? latestPostContentChangedAt
                         : null
                 )
             )
@@ -122,7 +122,7 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
         IReadOnlyList<AutoPostRegistration> registrations,
         IReadOnlyList<AutoPostPostedLocation> postedLocations,
         IReadOnlyList<ForumPostingFailure> failures,
-        DateTime? latestUploadCompletedAt
+        DateTime? latestPostContentChangedAt
     )
     {
         if (entityToPlan.BlockedReason is not null)
@@ -147,7 +147,7 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
                         failure.DistributionSiteRegistrationId
                         == registration.DistributionSiteRegistrationId
                     ),
-                    latestUploadCompletedAt: latestUploadCompletedAt
+                    latestPostContentChangedAt: latestPostContentChangedAt
                 )
             )
             .ToList();
@@ -196,7 +196,7 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
         RuleFieldValues fieldValues,
         IReadOnlyList<AutoPostPostedLocation> postedLocations,
         ForumPostingFailure? failure,
-        DateTime? latestUploadCompletedAt
+        DateTime? latestPostContentChangedAt
     )
     {
         var rule = ForumPostingRuleMatcher.FindFirstMatch(
@@ -215,17 +215,17 @@ public class AutoForumPostingPlanService(IAutoForumPostingRepository repository)
             PostedLocation: postedLocation,
             Failure: failure,
             NeedsContentUpdate: postedLocation is not null
-                && IsOutdated(postedLocation, latestUploadCompletedAt)
+                && IsOutdated(postedLocation, latestPostContentChangedAt)
         );
     }
 
     private static bool IsOutdated(
         AutoPostPostedLocation postedLocation,
-        DateTime? latestUploadCompletedAt
+        DateTime? latestPostContentChangedAt
     )
     {
-        return latestUploadCompletedAt is { } uploadedAt
-            && (postedLocation.ContentUpdatedAt ?? postedLocation.CreatedAt) < uploadedAt;
+        return latestPostContentChangedAt is { } contentChangedAt
+            && (postedLocation.ContentUpdatedAt ?? postedLocation.CreatedAt) < contentChangedAt;
     }
 
     private sealed record EntityToPlan(

@@ -20,8 +20,10 @@ Sind alle Einträge erledigt, verschwindet das Badge.
 
 ## Wann etwas in die Warteschlange kommt
 
-Ein Release erscheint in der Warteschlange, sobald es einen fertigen Upload hat, den du nicht als gepostet
-markiert hast. Bearcat betrachtet pro Uploadkonfiguration den neuesten fertigen Upload. Ältere Uploads werden nicht einzeln aufgeführt.
+Ein Release oder eine Collection erscheint in der Warteschlange, sobald mindestens ein Upload fertig ist. Wurde der
+Eintrag bereits als gepostet markiert, taucht er erst wieder auf, wenn ein neuer Upload, Linkcryptercontainer oder
+Bildupload dazukommt oder du ihn wieder in die Warteschlange stellst. Dasselbe gilt für das automatische Posten.
+Bearcat betrachtet pro Uploadkonfiguration den neuesten fertigen Upload. Ältere Uploads werden nicht einzeln aufgeführt.
 
 Bearcat wartet, bis alle laufenden und ausstehenden Bilduploads fertig sind. Sollen Screenshots hochgeladen werden,
 wartet es auch, bis sie erstellt und hochgeladen sind. Fehlgeschlagene Bilduploads blockieren die Warteschlange nicht.

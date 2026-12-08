@@ -14,6 +14,7 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
 {
     private static readonly DateTime UploadedAt = new(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime PostedAt = new(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime RequeuedAt = new(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc);
 
     private ReleasePostQueueRequeueRepository repository = null!;
     private ReleaseGroup releaseGroup = null!;
@@ -82,28 +83,39 @@ public class ReleasePostQueueRequeueRepositoryTest(DatabaseProvider databaseProv
     }
 
     [Test]
-    public async Task ClearUploadsPostedAtAsync_SelectedReleases_ClearsUploadsPostedAtOfSelectedReleasesOnly()
+    public async Task MarkRequeuedAsync_SelectedReleases_ClearsUploadsPostedAtAndSetsPostQueueRequeuedAtOfSelectedReleasesOnly()
     {
         // Arrange
         var releases = await AddReleasesInEveryStateAsync();
 
         // Act
-        await repository.ClearUploadsPostedAtAsync(
-            [releases.Requeueable.Id, releases.WithFailedUpload.Id],
-            CancellationToken.None
+        await repository.MarkRequeuedAsync(
+            releaseIds: [releases.Requeueable.Id, releases.WithFailedUpload.Id],
+            requeuedAt: RequeuedAt,
+            cancellationToken: CancellationToken.None
         );
 
         // Assert
-        var uploadsPostedAtByReleaseId = await ReadDbContext.Releases.ToDictionaryAsync(
-            release => release.Id,
-            release => release.UploadsPostedAt
-        );
+        var releasesById = await ReadDbContext.Releases.ToDictionaryAsync(release => release.Id);
 
-        uploadsPostedAtByReleaseId[releases.Requeueable.Id].ShouldBeNull();
-        uploadsPostedAtByReleaseId[releases.WithFailedUpload.Id].ShouldBeNull();
-        uploadsPostedAtByReleaseId[releases.WithInactiveRegistrationUpload.Id].ShouldBe(PostedAt);
-        uploadsPostedAtByReleaseId[releases.WithCollectionSlotUpload.Id].ShouldBe(PostedAt);
-        uploadsPostedAtByReleaseId[releases.WithoutUploadConfig.Id].ShouldBe(PostedAt);
+        foreach (var selectedRelease in new[] { releases.Requeueable, releases.WithFailedUpload })
+        {
+            releasesById[selectedRelease.Id].UploadsPostedAt.ShouldBeNull();
+            releasesById[selectedRelease.Id].PostQueueRequeuedAt.ShouldBe(RequeuedAt);
+        }
+
+        foreach (
+            var unselectedRelease in new[]
+            {
+                releases.WithInactiveRegistrationUpload,
+                releases.WithCollectionSlotUpload,
+                releases.WithoutUploadConfig,
+            }
+        )
+        {
+            releasesById[unselectedRelease.Id].UploadsPostedAt.ShouldBe(PostedAt);
+            releasesById[unselectedRelease.Id].PostQueueRequeuedAt.ShouldBeNull();
+        }
     }
 
     private async Task<ReleasesInEveryState> AddReleasesInEveryStateAsync()

@@ -26,73 +26,6 @@ public class ReleaseReadRepository(
     IHosterFactory hosterFactory
 ) : IReleaseReadRepository, IReleaseForumPostUploadRepository, IForumPostImageLinkRepository
 {
-    internal static readonly Expression<
-        Func<Release, bool>
-    > AllUploadsLinkCrypterContainersAndImagesAreComplete = r =>
-        r.UploadConfigs.AsQueryable()
-            .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
-            .Where(uc => uc.CollectionUploadSlotId == null)
-            .All(uc =>
-                uc.Uploads.OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
-                    .ThenByDescending(u => u.Id)
-                    .Select(u => u.UploadState)
-                    .FirstOrDefault() == UploadState.Completed
-                && uc.LinkCrypters.Where(lc =>
-                        lc.ContainerScope == LinkCrypterContainerScope.Release
-                        && lc.LinkCrypterRegistration.IsActive
-                    )
-                    .All(lc => lc.LinkCrypterContainers.Any())
-                && uc.LinkCrypters.Where(lc =>
-                        lc.ContainerScope == LinkCrypterContainerScope.ReleaseAllHosters
-                        && lc.LinkCrypterRegistration.IsActive
-                    )
-                    .All(lc =>
-                        r.LinkCrypterContainers.Any(c =>
-                            c.Scope == LinkCrypterContainerScope.ReleaseAllHosters
-                            && c.LinkCrypterRegistrationId == lc.LinkCrypterRegistrationId
-                        )
-                    )
-            )
-        && r.ImageUploadConfigs.AsQueryable()
-            .All(ImageUploadExpressions.ImageUploadConfigIsSettledForPosting)
-        && !r
-            .ImageUploadConfigs.AsQueryable()
-            .Where(ImageUploadExpressions.ImageUploadConfigUploadsScreenshotsToActiveHoster)
-            .Select(ic => ic.Release!)
-            .Any(ReleaseScreenshotExpressions.ScreenshotGenerationIsPending);
-
-    private static readonly Expression<
-        Func<Release, bool>
-    > HasCompletedUploadNewerThanUploadsPostedAt = r =>
-        r.UploadConfigs.AsQueryable()
-            .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
-            .Any(uc =>
-                uc.CollectionUploadSlotId == null
-                && uc.Uploads.Any(u =>
-                    u.UploadState == UploadState.Completed
-                    && u.UploadedAt != null
-                    && (r.UploadsPostedAt == null || u.UploadedAt > r.UploadsPostedAt)
-                )
-            );
-
-    internal static readonly Expression<Func<Release, bool>> IsReadyForPostQueue =
-        Expression.Lambda<Func<Release, bool>>(
-            Expression.AndAlso(
-                HasCompletedUploadNewerThanUploadsPostedAt.Body,
-                Expression.Invoke(
-                    AllUploadsLinkCrypterContainersAndImagesAreComplete,
-                    HasCompletedUploadNewerThanUploadsPostedAt.Parameters
-                )
-            ),
-            HasCompletedUploadNewerThanUploadsPostedAt.Parameters
-        );
-
-    private static readonly Expression<Func<Release, bool>> IsNotReadyForPostQueue =
-        Expression.Lambda<Func<Release, bool>>(
-            Expression.Not(IsReadyForPostQueue.Body),
-            IsReadyForPostQueue.Parameters
-        );
-
     public async Task<PagedResult<ReleaseReadModel>> SearchReleasesAsync(
         ReleaseSearchQuery query,
         CancellationToken cancellationToken = default
@@ -178,7 +111,7 @@ public class ReleaseReadRepository(
 
         var readyForPostQueueReleaseIds = await dbRead
             .Releases.Where(r => pageReleaseIds.Contains(r.Id))
-            .Where(IsReadyForPostQueue)
+            .WhereReadyForPostQueue(dbRead)
             .Select(r => r.Id)
             .ToHashSetAsync(cancellationToken);
 
@@ -495,7 +428,7 @@ public class ReleaseReadRepository(
     )
     {
         var openReleases = await dbRead
-            .Releases.Where(IsReadyForPostQueue)
+            .Releases.WhereReadyForPostQueue(dbRead)
             .Select(r => new
             {
                 r.Id,
@@ -619,7 +552,7 @@ public class ReleaseReadRepository(
 
     public async Task<int> CountPostQueueAsync(CancellationToken cancellationToken = default)
     {
-        return await dbRead.Releases.CountAsync(IsReadyForPostQueue, cancellationToken);
+        return await dbRead.Releases.WhereReadyForPostQueue(dbRead).CountAsync(cancellationToken);
     }
 
     public async Task<
@@ -2407,9 +2340,9 @@ public class ReleaseReadRepository(
 
         if (query.InPostQueue is not null)
         {
-            releases = releases.Where(
-                query.InPostQueue.Value ? IsReadyForPostQueue : IsNotReadyForPostQueue
-            );
+            releases = query.InPostQueue.Value
+                ? releases.WhereReadyForPostQueue(dbRead)
+                : releases.WhereNotReadyForPostQueue(dbRead);
         }
 
         if (query.FailureKind is ReleaseFailureKind.ImageUploadFailed)

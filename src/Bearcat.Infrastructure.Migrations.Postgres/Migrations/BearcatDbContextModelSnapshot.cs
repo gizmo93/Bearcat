@@ -1707,6 +1707,10 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                     b.Property<int>("OnlineState")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PostQueueRequeuedAt")
+                        .HasPrecision(4)
+                        .HasColumnType("timestamp(4) without time zone");
+
                     b.Property<string>("PrimaryLanguageCode")
                         .HasMaxLength(2)
                         .HasColumnType("character varying(2)");
@@ -1887,6 +1891,10 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
 
                     b.Property<int>("OnlineState")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("PostQueueRequeuedAt")
+                        .HasPrecision(4)
+                        .HasColumnType("timestamp(4) without time zone");
 
                     b.Property<string>("PrimaryLanguageCode")
                         .HasMaxLength(2)

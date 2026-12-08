@@ -76,7 +76,7 @@ public class AutoForumPostingRepository(
     )
     {
         return await dbRead
-            .Releases.Where(ReleaseReadRepository.IsReadyForPostQueue)
+            .Releases.WhereReadyForPostQueue(dbRead)
             .OrderBy(release => release.Id)
             .Select(release => release.Id)
             .ToListAsync(cancellationToken);
@@ -87,7 +87,7 @@ public class AutoForumPostingRepository(
     )
     {
         return await dbRead
-            .ReleaseCollections.Where(ReleaseCollectionRepository.IsReadyForPostQueue(dbRead))
+            .ReleaseCollections.WhereReadyForPostQueue()
             .OrderBy(collection => collection.Id)
             .Select(collection => collection.Id)
             .ToListAsync(cancellationToken);
@@ -154,46 +154,181 @@ public class AutoForumPostingRepository(
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyDictionary<int, DateTime>> GetLatestUploadCompletionTimesAsync(
+    public async Task<IReadOnlyDictionary<int, DateTime>> GetLatestPostContentChangeTimesAsync(
         ForumPostTemplateType entityType,
         IReadOnlyList<int> entityIds,
         CancellationToken cancellationToken = default
     )
     {
-        var completedUploads = dbRead.Uploads.Where(upload =>
+        var contentChanges =
+            entityType == ForumPostTemplateType.Release
+                ? GetReleasePostContentChanges(entityIds)
+                : GetReleaseCollectionPostContentChanges(entityIds);
+
+        var latestChangeTimes = await contentChanges
+            .GroupBy(change => change.EntityId)
+            .Select(group => new
+            {
+                EntityId = group.Key,
+                ChangedAt = group.Max(change => change.ChangedAt),
+            })
+            .ToListAsync(cancellationToken);
+
+        return latestChangeTimes.ToDictionary(entry => entry.EntityId, entry => entry.ChangedAt);
+    }
+
+    private IQueryable<PostContentChange> GetReleasePostContentChanges(
+        IReadOnlyList<int> releaseIds
+    )
+    {
+        var completedUploads = GetCompletedUploadsOfActiveHosters()
+            .Where(upload =>
+                upload.UploadConfig.CollectionUploadSlotId == null
+                && releaseIds.Contains(upload.UploadConfig.ReleaseId)
+            )
+            .Select(upload => new PostContentChange
+            {
+                EntityId = upload.UploadConfig.ReleaseId,
+                ChangedAt = upload.UploadedAt!.Value,
+            });
+
+        var containersPerUploadConfig = GetCreatedContainersOfActiveLinkCrypters()
+            .Where(container =>
+                container.Scope == LinkCrypterContainerScope.Release
+                && container.UploadConfigLinkCrypter!.UploadConfig.CollectionUploadSlotId == null
+                && releaseIds.Contains(container.UploadConfigLinkCrypter.UploadConfig.ReleaseId)
+            )
+            .Select(container => new PostContentChange
+            {
+                EntityId = container.UploadConfigLinkCrypter!.UploadConfig.ReleaseId,
+                ChangedAt = container.CreatedAt,
+            });
+
+        var containersForAllHosters = GetCreatedContainersOfActiveLinkCrypters()
+            .Where(container =>
+                container.Scope == LinkCrypterContainerScope.ReleaseAllHosters
+                && container.ReleaseId != null
+                && releaseIds.Contains(container.ReleaseId.Value)
+            )
+            .Select(container => new PostContentChange
+            {
+                EntityId = container.ReleaseId!.Value,
+                ChangedAt = container.CreatedAt,
+            });
+
+        var completedImageUploads = GetCompletedImageUploadsOfActiveImageHosters()
+            .Where(imageUpload =>
+                imageUpload.ImageUploadConfig.ReleaseId != null
+                && releaseIds.Contains(imageUpload.ImageUploadConfig.ReleaseId.Value)
+            )
+            .Select(imageUpload => new PostContentChange
+            {
+                EntityId = imageUpload.ImageUploadConfig.ReleaseId!.Value,
+                ChangedAt = imageUpload.UploadedAt!.Value,
+            });
+
+        var postQueueRequeues = dbRead
+            .Releases.Where(release =>
+                release.PostQueueRequeuedAt != null && releaseIds.Contains(release.Id)
+            )
+            .Select(release => new PostContentChange
+            {
+                EntityId = release.Id,
+                ChangedAt = release.PostQueueRequeuedAt!.Value,
+            });
+
+        return completedUploads
+            .Concat(containersPerUploadConfig)
+            .Concat(containersForAllHosters)
+            .Concat(completedImageUploads)
+            .Concat(postQueueRequeues);
+    }
+
+    private IQueryable<PostContentChange> GetReleaseCollectionPostContentChanges(
+        IReadOnlyList<int> releaseCollectionIds
+    )
+    {
+        var completedUploads = GetCompletedUploadsOfActiveHosters()
+            .Where(upload =>
+                upload.UploadConfig.CollectionUploadSlotId != null
+                && releaseCollectionIds.Contains(
+                    upload.UploadConfig.CollectionUploadSlot!.ReleaseCollectionId
+                )
+            )
+            .Select(upload => new PostContentChange
+            {
+                EntityId = upload.UploadConfig.CollectionUploadSlot!.ReleaseCollectionId,
+                ChangedAt = upload.UploadedAt!.Value,
+            });
+
+        var containers = GetCreatedContainersOfActiveLinkCrypters()
+            .Where(container =>
+                container.Scope == LinkCrypterContainerScope.ReleaseCollection
+                && container.CollectionUploadSlotId != null
+                && releaseCollectionIds.Contains(
+                    container.CollectionUploadSlot!.ReleaseCollectionId
+                )
+            )
+            .Select(container => new PostContentChange
+            {
+                EntityId = container.CollectionUploadSlot!.ReleaseCollectionId,
+                ChangedAt = container.CreatedAt,
+            });
+
+        var completedImageUploads = GetCompletedImageUploadsOfActiveImageHosters()
+            .Where(imageUpload =>
+                imageUpload.ImageUploadConfig.ReleaseCollectionId != null
+                && releaseCollectionIds.Contains(
+                    imageUpload.ImageUploadConfig.ReleaseCollectionId.Value
+                )
+            )
+            .Select(imageUpload => new PostContentChange
+            {
+                EntityId = imageUpload.ImageUploadConfig.ReleaseCollectionId!.Value,
+                ChangedAt = imageUpload.UploadedAt!.Value,
+            });
+
+        var postQueueRequeues = dbRead
+            .ReleaseCollections.Where(collection =>
+                collection.PostQueueRequeuedAt != null
+                && releaseCollectionIds.Contains(collection.Id)
+            )
+            .Select(collection => new PostContentChange
+            {
+                EntityId = collection.Id,
+                ChangedAt = collection.PostQueueRequeuedAt!.Value,
+            });
+
+        return completedUploads
+            .Concat(containers)
+            .Concat(completedImageUploads)
+            .Concat(postQueueRequeues);
+    }
+
+    private IQueryable<Upload> GetCompletedUploadsOfActiveHosters()
+    {
+        return dbRead.Uploads.Where(upload =>
             upload.HosterRegistration!.IsActive
             && upload.UploadState == UploadState.Completed
             && upload.UploadedAt != null
         );
+    }
 
-        var uploadsByEntityId =
-            entityType == ForumPostTemplateType.Release
-                ? completedUploads
-                    .Where(upload =>
-                        upload.UploadConfig.CollectionUploadSlotId == null
-                        && entityIds.Contains(upload.UploadConfig.ReleaseId)
-                    )
-                    .GroupBy(upload => upload.UploadConfig.ReleaseId)
-                : completedUploads
-                    .Where(upload =>
-                        upload.UploadConfig.CollectionUploadSlotId != null
-                        && entityIds.Contains(
-                            upload.UploadConfig.CollectionUploadSlot!.ReleaseCollectionId
-                        )
-                    )
-                    .GroupBy(upload =>
-                        upload.UploadConfig.CollectionUploadSlot!.ReleaseCollectionId
-                    );
+    private IQueryable<LinkCrypterContainer> GetCreatedContainersOfActiveLinkCrypters()
+    {
+        return dbRead.LinkCrypterContainers.Where(container =>
+            container.LinkCrypterRegistration.IsActive
+            && container.State != LinkCrypterContainerState.CreationFailed
+        );
+    }
 
-        var completionTimes = await uploadsByEntityId
-            .Select(group => new
-            {
-                EntityId = group.Key,
-                UploadedAt = group.Max(upload => upload.UploadedAt!.Value),
-            })
-            .ToListAsync(cancellationToken);
-
-        return completionTimes.ToDictionary(entry => entry.EntityId, entry => entry.UploadedAt);
+    private IQueryable<ImageUpload> GetCompletedImageUploadsOfActiveImageHosters()
+    {
+        return dbRead.ImageUploads.Where(imageUpload =>
+            imageUpload.ImageUploadConfig.ImageHosterRegistration.IsActive
+            && imageUpload.UploadState == UploadState.Completed
+            && imageUpload.UploadedAt != null
+        );
     }
 
     public async Task<IReadOnlyList<ForumPostingFailure>> GetForumPostingFailuresAsync(
@@ -387,5 +522,12 @@ public class AutoForumPostingRepository(
         return entityType == ForumPostTemplateType.Release
             ? failuresOfRegistration.Where(failure => failure.ReleaseId == entityId)
             : failuresOfRegistration.Where(failure => failure.ReleaseCollectionId == entityId);
+    }
+
+    private sealed class PostContentChange
+    {
+        public int EntityId { get; init; }
+
+        public DateTime ChangedAt { get; init; }
     }
 }

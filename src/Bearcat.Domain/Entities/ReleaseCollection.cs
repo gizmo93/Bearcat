@@ -34,5 +34,7 @@ public class ReleaseCollection
 
     public DateTime? UploadsPostedAt { get; set; }
 
+    public DateTime? PostQueueRequeuedAt { get; set; }
+
     public OnlineState OnlineState { get; private set; } = OnlineState.Unknown;
 }

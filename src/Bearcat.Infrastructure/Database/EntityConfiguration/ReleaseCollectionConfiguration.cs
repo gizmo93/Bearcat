@@ -17,6 +17,7 @@ public class ReleaseCollectionConfiguration : IEntityTypeConfiguration<ReleaseCo
         builder.Property(c => c.CreatedAt).IsRequired().HasPrecision(4);
         builder.Property(c => c.MetadataCheckedAt).HasPrecision(4).IsRequired(false);
         builder.Property(c => c.UploadsPostedAt).HasPrecision(4).IsRequired(false);
+        builder.Property(c => c.PostQueueRequeuedAt).HasPrecision(4).IsRequired(false);
         builder.Property(c => c.OnlineState).IsRequired();
 
         builder.HasIndex(c => c.Key).IsUnique();

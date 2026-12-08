@@ -154,7 +154,7 @@ public class AutoForumPostingPlanServiceTest
             Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -180,7 +180,7 @@ public class AutoForumPostingPlanServiceTest
                     contentUpdatedAt: AutoPostTestFactory.ReuploadedAt.AddMinutes(5)
                 ),
             ],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -221,7 +221,7 @@ public class AutoForumPostingPlanServiceTest
             Releases = [AutoPostTestFactory.CreateRelease()],
             Registrations = [AutoPostTestFactory.CreateRegistration(id: 5)],
             PostedLocations = [AutoPostTestFactory.CreatePostedLocation()],
-            LatestUploadCompletionTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
+            LatestPostContentChangeTimes = { [1] = AutoPostTestFactory.ReuploadedAt },
         };
         var service = new AutoForumPostingPlanService(repository);
 
@@ -448,7 +448,7 @@ public class AutoForumPostingPlanServiceTest
             [
                 AutoPostTestFactory.CreatePostedLocation(postedLocationId: 9, entityId: 4),
             ],
-            ReleaseCollectionLatestUploadCompletionTimes =
+            ReleaseCollectionLatestPostContentChangeTimes =
             {
                 [4] = AutoPostTestFactory.ReuploadedAt,
             },

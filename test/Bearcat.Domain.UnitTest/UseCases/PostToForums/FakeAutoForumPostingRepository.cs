@@ -19,9 +19,9 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
 
     public List<AutoPostPostedLocation> ReleaseCollectionPostedLocations { get; init; } = [];
 
-    public Dictionary<int, DateTime> LatestUploadCompletionTimes { get; init; } = [];
+    public Dictionary<int, DateTime> LatestPostContentChangeTimes { get; init; } = [];
 
-    public Dictionary<int, DateTime> ReleaseCollectionLatestUploadCompletionTimes { get; init; } =
+    public Dictionary<int, DateTime> ReleaseCollectionLatestPostContentChangeTimes { get; init; } =
     [];
 
     public List<AutoPostUpdateTarget> UpdateTargets { get; init; } = [];
@@ -111,19 +111,19 @@ public sealed class FakeAutoForumPostingRepository : IAutoForumPostingRepository
         }
     }
 
-    public Task<IReadOnlyDictionary<int, DateTime>> GetLatestUploadCompletionTimesAsync(
+    public Task<IReadOnlyDictionary<int, DateTime>> GetLatestPostContentChangeTimesAsync(
         ForumPostTemplateType entityType,
         IReadOnlyList<int> entityIds,
         CancellationToken cancellationToken = default
     )
     {
-        var latestUploadCompletionTimes =
+        var latestPostContentChangeTimes =
             entityType == ForumPostTemplateType.Release
-                ? LatestUploadCompletionTimes
-                : ReleaseCollectionLatestUploadCompletionTimes;
+                ? LatestPostContentChangeTimes
+                : ReleaseCollectionLatestPostContentChangeTimes;
 
         return Task.FromResult<IReadOnlyDictionary<int, DateTime>>(
-            latestUploadCompletionTimes
+            latestPostContentChangeTimes
                 .Where(entry => entityIds.Contains(entry.Key))
                 .ToDictionary(entry => entry.Key, entry => entry.Value)
         );

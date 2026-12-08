@@ -170,7 +170,7 @@ Antwort: `201 Created`, oder `200 OK` mit dem bestehenden Eintrag, wenn die URL 
 curl -X POST "$BEARCAT/api/v1/releases/42/mark-posted" -H "X-Api-Key: $API_KEY"
 ```
 
-Antwort: `204 No Content`. Das Release kommt zurück in die Postwarteschlange, wenn ein neuerer Upload abgeschlossen wird.
+Antwort: `204 No Content`. Das Release kommt zurück in die Postwarteschlange, sobald ein neuer Upload, Linkcryptercontainer oder Bildupload dazukommt.
 
 ## Statuscodes
 

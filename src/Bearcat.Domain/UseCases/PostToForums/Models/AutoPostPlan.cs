@@ -30,6 +30,17 @@ public sealed record AutoPostPlan(
             )
             .ToList();
 
+    public bool IsPostedWithoutOpenSite
+    {
+        get
+        {
+            return !IsBlocked
+                && Sites.Any(site => site.Status == AutoPostSiteStatus.AlreadyPosted)
+                && PendingSites.Count == 0
+                && UpdatableSites.Count == 0;
+        }
+    }
+
     public AutoPostSiteEntry? FindSite(int distributionSiteRegistrationId)
     {
         return Sites.FirstOrDefault(site =>

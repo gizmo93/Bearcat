@@ -9,8 +9,9 @@ public interface IReleaseCollectionPostQueueRequeueRepository
         CancellationToken cancellationToken
     );
 
-    Task ClearUploadsPostedAtAsync(
+    Task MarkRequeuedAsync(
         IReadOnlyList<int> releaseCollectionIds,
+        DateTime requeuedAt,
         CancellationToken cancellationToken
     );
 }

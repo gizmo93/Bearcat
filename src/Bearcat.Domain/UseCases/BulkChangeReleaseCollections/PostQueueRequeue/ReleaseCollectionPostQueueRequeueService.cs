@@ -3,12 +3,14 @@ using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.PostQueueRequeue.Repo
 using Bearcat.Domain.UseCases.ManageReleaseCollections.Dto;
 using Bearcat.Domain.UseCases.ManageReleaseCollections.Repositories;
 using Microsoft.Extensions.Logging;
+using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
 namespace Bearcat.Domain.UseCases.BulkChangeReleaseCollections.PostQueueRequeue;
 
 public class ReleaseCollectionPostQueueRequeueService(
     IReleaseCollectionPostQueueRequeueRepository repository,
     IReleaseCollectionReadRepository releaseCollectionReadRepository,
+    TimeProvider timeProvider,
     ILogger<ReleaseCollectionPostQueueRequeueService> logger
 )
 {
@@ -68,9 +70,10 @@ public class ReleaseCollectionPostQueueRequeueService(
             .Select(candidate => candidate.ReleaseCollectionId)
             .ToList();
 
-        await repository.ClearUploadsPostedAtAsync(
-            releaseCollectionIdsToRequeue,
-            cancellationToken
+        await repository.MarkRequeuedAsync(
+            releaseCollectionIds: releaseCollectionIdsToRequeue,
+            requeuedAt: timeProvider.GetLocalNow(),
+            cancellationToken: cancellationToken
         );
 
         logger.LogInformation(
