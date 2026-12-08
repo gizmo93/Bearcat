@@ -1269,6 +1269,14 @@
   <data name="ForumPostingRulePreviewSummaryCollections" xml:space="preserve"><value>{0} von {1} Collections haben eine Regel getroffen</value></data>
   <data name="ForumPostingRuleNoMatch" xml:space="preserve"><value>Kein Treffer</value></data>
   <data name="DragToReorder" xml:space="preserve"><value>Zum Sortieren ziehen</value></data>
+  <data name="Rules" xml:space="preserve"><value>Regeln</value></data>
+  <data name="FilterForumPostingRules" xml:space="preserve"><value>Regeln filtern</value></data>
+  <data name="ForumPostingRuleReorderDisabledWhileFiltering" xml:space="preserve"><value>Während des Filterns ist das Sortieren deaktiviert.</value></data>
+  <data name="NoMatchingForumPostingRules" xml:space="preserve"><value>Keine passenden Regeln.</value></data>
+  <data name="NoForumPostingRulesInSection" xml:space="preserve"><value>Noch keine Regeln.</value></data>
+  <data name="ConditionSummaryAnd" xml:space="preserve"><value>und</value></data>
+  <data name="ConditionSummaryOr" xml:space="preserve"><value>oder</value></data>
+  <data name="ConditionSummaryNot" xml:space="preserve"><value>nicht</value></data>
   <data name="ForumPostPostMode" xml:space="preserve"><value>Postingmodus</value></data>
   <data name="ForumPostPostMode.ReplyToExistingElseNewThread" xml:space="preserve"><value>Auf bestehendes Thema antworten, sonst neues Thema</value></data>
   <data name="ForumPostPostMode.AlwaysNewThread" xml:space="preserve"><value>Immer ein neues Thema erstellen</value></data>

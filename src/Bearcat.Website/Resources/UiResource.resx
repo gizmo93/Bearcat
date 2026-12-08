@@ -1269,6 +1269,14 @@
   <data name="ForumPostingRulePreviewSummaryCollections" xml:space="preserve"><value>{0} of {1} collections matched a rule</value></data>
   <data name="ForumPostingRuleNoMatch" xml:space="preserve"><value>No match</value></data>
   <data name="DragToReorder" xml:space="preserve"><value>Drag to reorder</value></data>
+  <data name="Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="FilterForumPostingRules" xml:space="preserve"><value>Filter rules</value></data>
+  <data name="ForumPostingRuleReorderDisabledWhileFiltering" xml:space="preserve"><value>Reordering is disabled while filtering.</value></data>
+  <data name="NoMatchingForumPostingRules" xml:space="preserve"><value>No matching rules.</value></data>
+  <data name="NoForumPostingRulesInSection" xml:space="preserve"><value>No rules yet.</value></data>
+  <data name="ConditionSummaryAnd" xml:space="preserve"><value>and</value></data>
+  <data name="ConditionSummaryOr" xml:space="preserve"><value>or</value></data>
+  <data name="ConditionSummaryNot" xml:space="preserve"><value>not</value></data>
   <data name="ForumPostPostMode" xml:space="preserve"><value>Posting mode</value></data>
   <data name="ForumPostPostMode.ReplyToExistingElseNewThread" xml:space="preserve"><value>Reply to an existing thread, otherwise start a new one</value></data>
   <data name="ForumPostPostMode.AlwaysNewThread" xml:space="preserve"><value>Always start a new thread</value></data>

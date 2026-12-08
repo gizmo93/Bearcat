@@ -7,6 +7,7 @@ public record ForumPostingRuleSummaryReadModel(
     int DistributionSiteRegistrationId,
     int SortOrder,
     string Name,
+    string ConditionJson,
     string TargetNodeId,
     string TargetPathSnapshot,
     IReadOnlyList<string> ThreadPrefixIds,
