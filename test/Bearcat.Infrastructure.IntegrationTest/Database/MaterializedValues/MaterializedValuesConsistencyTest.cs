@@ -101,6 +101,11 @@ public class MaterializedValuesConsistencyTest(DatabaseProvider databaseProvider
             uploadedFile.CheckedAt = CreateRandomCheckedAt();
         }
 
+        foreach (var uploadedFile in uploadedFiles.Where(_ => random.Next(3) == 0))
+        {
+            uploadedFile.DownloadCount = random.Next(4) == 0 ? null : random.Next(0, 1000);
+        }
+
         if (uploadedFiles.Count > 0)
         {
             DbContext.UploadedFiles.Remove(PickRandom(uploadedFiles));
@@ -177,6 +182,7 @@ public class MaterializedValuesConsistencyTest(DatabaseProvider databaseProvider
                 release.Id,
                 release.ReleaseCollectionId,
                 release.OnlineState,
+                release.DownloadCount,
             })
             .ToListAsync();
         var uploadConfigs = await ReadDbContext
@@ -196,11 +202,13 @@ public class MaterializedValuesConsistencyTest(DatabaseProvider databaseProvider
             {
                 uploadedFile.UploadId,
                 uploadedFile.CheckedAt,
+                uploadedFile.DownloadCount,
             })
             .ToListAsync();
 
         uploadedFiles.ShouldNotBeEmpty();
         releases.Select(release => release.OnlineState).Distinct().Count().ShouldBeGreaterThan(2);
+        releases.Select(release => release.DownloadCount).Distinct().Count().ShouldBeGreaterThan(2);
 
         foreach (var release in releases)
         {
@@ -221,6 +229,17 @@ public class MaterializedValuesConsistencyTest(DatabaseProvider databaseProvider
                 : OnlineState.Offline;
 
             release.OnlineState.ShouldBe(computedOnlineState, $"Release {release.Id}");
+
+            var computedDownloadCount = uploads
+                .Where(upload => uploadConfigIdsOfRelease.Contains(upload.UploadConfigId))
+                .Sum(upload =>
+                    uploadedFiles
+                        .Where(uploadedFile => uploadedFile.UploadId == upload.Id)
+                        .Max(uploadedFile => (long?)uploadedFile.DownloadCount)
+                    ?? 0
+                );
+
+            release.DownloadCount.ShouldBe(computedDownloadCount, $"Release {release.Id}");
         }
 
         foreach (var releaseCollection in releaseCollections)

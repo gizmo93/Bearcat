@@ -41,6 +41,7 @@ public partial class AllReleasesPage(
         ReleaseSearchSortOrder.NameAscending,
         ReleaseSearchSortOrder.UploadsPostedAtDescending,
         ReleaseSearchSortOrder.OfflineUploadConfigCountDescending,
+        ReleaseSearchSortOrder.DownloadCountDescending,
     ];
 
     private IReadOnlyList<ReleaseSearchResultReadModel>? releases;

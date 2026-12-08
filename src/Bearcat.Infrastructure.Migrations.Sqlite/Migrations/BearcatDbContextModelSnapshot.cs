@@ -1613,6 +1613,9 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                         .HasPrecision(4)
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("DownloadCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ExcludeFromAutoCleanup")
                         .HasColumnType("INTEGER");
 
@@ -1688,6 +1691,8 @@ namespace Bearcat.Infrastructure.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DownloadCount");
 
                     b.HasIndex("OnlineState");
 

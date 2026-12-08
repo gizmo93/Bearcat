@@ -9,10 +9,13 @@ public sealed class ReleasesAndUploadsToUpdate
     private readonly HashSet<int> releaseIds = [];
     private readonly HashSet<int> uploadConfigIds = [];
     private readonly HashSet<int> uploadIds = [];
+    private readonly HashSet<int> uploadIdsOfChangedDownloadCounts = [];
     private readonly HashSet<int> releaseCollectionIds = [];
     private readonly List<PropertyEntry> releaseIdPropertiesToReadAfterSave = [];
     private readonly List<PropertyEntry> uploadConfigIdPropertiesToReadAfterSave = [];
     private readonly List<PropertyEntry> uploadIdPropertiesToReadAfterSave = [];
+    private readonly List<PropertyEntry> uploadIdPropertiesOfChangedDownloadCountsToReadAfterSave =
+    [];
     private readonly List<PropertyEntry> releaseCollectionIdPropertiesToReadAfterSave = [];
     private readonly List<int> deletedHosterRegistrationIds = [];
     private readonly List<int> deletedArchiveConfigIds = [];
@@ -23,10 +26,12 @@ public sealed class ReleasesAndUploadsToUpdate
         releaseIds.Count == 0
         && uploadConfigIds.Count == 0
         && uploadIds.Count == 0
+        && uploadIdsOfChangedDownloadCounts.Count == 0
         && releaseCollectionIds.Count == 0
         && releaseIdPropertiesToReadAfterSave.Count == 0
         && uploadConfigIdPropertiesToReadAfterSave.Count == 0
         && uploadIdPropertiesToReadAfterSave.Count == 0
+        && uploadIdPropertiesOfChangedDownloadCountsToReadAfterSave.Count == 0
         && releaseCollectionIdPropertiesToReadAfterSave.Count == 0
         && deletedHosterRegistrationIds.Count == 0
         && deletedArchiveConfigIds.Count == 0
@@ -73,6 +78,14 @@ public sealed class ReleasesAndUploadsToUpdate
                         [nameof(UploadedFile.CheckedAt)],
                         releasesAndUploadsToUpdate.uploadIds,
                         releasesAndUploadsToUpdate.uploadIdPropertiesToReadAfterSave
+                    );
+
+                    AddChangedForeignKey(
+                        entry,
+                        nameof(UploadedFile.UploadId),
+                        [nameof(UploadedFile.DownloadCount)],
+                        releasesAndUploadsToUpdate.uploadIdsOfChangedDownloadCounts,
+                        releasesAndUploadsToUpdate.uploadIdPropertiesOfChangedDownloadCountsToReadAfterSave
                     );
                     break;
                 case HosterRegistration hosterRegistration when entry.State == EntityState.Deleted:
@@ -143,28 +156,32 @@ public sealed class ReleasesAndUploadsToUpdate
 
         if (deletedArchiveIds.Count > 0)
         {
-            uploadIds.UnionWith(
-                await context
-                    .UploadedFiles.Where(uploadedFile =>
-                        deletedArchiveIds.Contains(uploadedFile.ArchiveFile!.ArchiveId)
-                    )
-                    .Select(uploadedFile => uploadedFile.UploadId)
-                    .Distinct()
-                    .ToListAsync(cancellationToken)
-            );
+            var uploadIdsOfUploadedFilesInDeletedArchives = await context
+                .UploadedFiles.Where(uploadedFile =>
+                    deletedArchiveIds.Contains(uploadedFile.ArchiveFile!.ArchiveId)
+                )
+                .Select(uploadedFile => uploadedFile.UploadId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            uploadIds.UnionWith(uploadIdsOfUploadedFilesInDeletedArchives);
+            uploadIdsOfChangedDownloadCounts.UnionWith(uploadIdsOfUploadedFilesInDeletedArchives);
         }
 
         if (deletedArchiveFileIds.Count > 0)
         {
-            uploadIds.UnionWith(
-                await context
-                    .UploadedFiles.Where(uploadedFile =>
-                        uploadedFile.ArchiveFileId != null
-                        && deletedArchiveFileIds.Contains(uploadedFile.ArchiveFileId.Value)
-                    )
-                    .Select(uploadedFile => uploadedFile.UploadId)
-                    .Distinct()
-                    .ToListAsync(cancellationToken)
+            var uploadIdsOfUploadedFilesOfDeletedArchiveFiles = await context
+                .UploadedFiles.Where(uploadedFile =>
+                    uploadedFile.ArchiveFileId != null
+                    && deletedArchiveFileIds.Contains(uploadedFile.ArchiveFileId.Value)
+                )
+                .Select(uploadedFile => uploadedFile.UploadId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            uploadIds.UnionWith(uploadIdsOfUploadedFilesOfDeletedArchiveFiles);
+            uploadIdsOfChangedDownloadCounts.UnionWith(
+                uploadIdsOfUploadedFilesOfDeletedArchiveFiles
             );
         }
     }
@@ -182,6 +199,14 @@ public sealed class ReleasesAndUploadsToUpdate
     public List<int> GetUploadIdsAfterSave()
     {
         return GetIdsAfterSave(uploadIds, uploadIdPropertiesToReadAfterSave);
+    }
+
+    public List<int> GetUploadIdsOfChangedDownloadCountsAfterSave()
+    {
+        return GetIdsAfterSave(
+            uploadIdsOfChangedDownloadCounts,
+            uploadIdPropertiesOfChangedDownloadCountsToReadAfterSave
+        );
     }
 
     public List<int> GetReleaseCollectionIdsAfterSave()

@@ -34,7 +34,26 @@ public static class MaterializedValuesUpdater
                 .ToList();
         }
 
-        await UpdateReleaseOnlineStatesAsync(context, releaseIds, cancellationToken);
+        var uploadIdsOfChangedDownloadCounts =
+            releasesAndUploadsToUpdate.GetUploadIdsOfChangedDownloadCountsAfterSave();
+
+        if (uploadIdsOfChangedDownloadCounts.Count > 0)
+        {
+            releaseIds = releaseIds
+                .Concat(
+                    await context
+                        .Uploads.Where(upload =>
+                            uploadIdsOfChangedDownloadCounts.Contains(upload.Id)
+                        )
+                        .Select(upload => upload.UploadConfig.ReleaseId)
+                        .ToListAsync(cancellationToken)
+                )
+                .Distinct()
+                .Order()
+                .ToList();
+        }
+
+        await UpdateReleaseMaterializedValuesAsync(context, releaseIds, cancellationToken);
 
         var releaseCollectionIds = releasesAndUploadsToUpdate
             .GetReleaseCollectionIdsAfterSave()
@@ -105,7 +124,7 @@ public static class MaterializedValuesUpdater
             );
     }
 
-    public static async Task UpdateReleaseOnlineStatesAsync(
+    public static async Task UpdateReleaseMaterializedValuesAsync(
         IBearcatWriteDbContext context,
         List<int> releaseIds,
         CancellationToken cancellationToken
@@ -128,10 +147,15 @@ public static class MaterializedValuesUpdater
             .Releases.Where(release => releaseIds.Contains(release.Id))
             .ExecuteUpdateAsync(
                 setters =>
-                    setters.SetProperty(
-                        release => release.OnlineState,
-                        MaterializedValueExpressions.ReleaseOnlineState
-                    ),
+                    setters
+                        .SetProperty(
+                            release => release.OnlineState,
+                            MaterializedValueExpressions.ReleaseOnlineState
+                        )
+                        .SetProperty(
+                            release => release.DownloadCount,
+                            MaterializedValueExpressions.ReleaseDownloadCount
+                        ),
                 cancellationToken
             );
     }

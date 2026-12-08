@@ -10,6 +10,14 @@
 {
     <span class="@MutedTagClass">@Release.ReleaseGroupName</span>
 }
+@if (Release.DownloadCount > 0)
+{
+    <span class="@($"{MutedTagClass} gap-1 tabular-nums")" title="@L["ReleaseDownloads"]">
+        <LucideIcon Name="download" class="h-3 w-3 shrink-0" />
+        <span class="sr-only">@L["ReleaseDownloads"]:</span>
+        @Release.DownloadCount.ToString("N0", CultureInfo.CurrentCulture)
+    </span>
+}
 @if (Release.ReleaseType == ReleaseType.Unmanaged)
 {
     <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">

@@ -137,7 +137,6 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
     )
     {
         var uploadIsReupload = UploadExpressions.UploadIsReupload(dbRead);
-        var releaseDownloadCount = UploadExpressions.BuildReleaseDownloadCount(dbRead);
 
         var uploads = await dbRead
             .Uploads.Where(u =>
@@ -162,10 +161,7 @@ public class UploadReadRepository(IBearcatReadDbContext dbRead) : IUploadReadRep
                 IsReupload = dbRead
                     .Uploads.Where(otherUpload => otherUpload.Id == u.Id)
                     .Any(uploadIsReupload),
-                ReleaseDownloadCount = dbRead
-                    .Uploads.Where(otherUpload => otherUpload.Id == u.Id)
-                    .Select(releaseDownloadCount)
-                    .First(),
+                ReleaseDownloadCount = u.UploadConfig.Release.DownloadCount,
                 ArchiveFiles = dbRead
                     .ArchiveFiles.Where(af => af.ArchiveId == u.ArchiveId)
                     .Select(af => new { af.Id, af.FullFileName })

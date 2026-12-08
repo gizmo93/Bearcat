@@ -18,6 +18,13 @@ public static class MaterializedValueExpressions
             ? OnlineState.PartiallyOnline
         : OnlineState.Offline;
 
+    public static readonly Expression<Func<Release, long>> ReleaseDownloadCount = release =>
+        release
+            .UploadConfigs.SelectMany(uploadConfig => uploadConfig.Uploads)
+            .Sum(upload =>
+                (long?)upload.UploadedFiles.Max(uploadedFile => uploadedFile.DownloadCount) ?? 0
+            );
+
     public static readonly Expression<
         Func<ReleaseCollection, OnlineState>
     > ReleaseCollectionOnlineState = releaseCollection =>

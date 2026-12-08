@@ -83,6 +83,7 @@ public class ReleaseReadRepository(
                 || r.Classification.Source == ReleaseSource.Unknown
                     ? null
                     : (ReleaseSource?)r.Classification.Source,
+                r.DownloadCount,
                 UploadConfigs = r
                     .UploadConfigs.Select(uc => new
                     {
@@ -132,6 +133,7 @@ public class ReleaseReadRepository(
                 Year: row.Year,
                 Resolution: row.Resolution,
                 Source: row.Source,
+                DownloadCount: row.DownloadCount,
                 UploadConfigs: row.UploadConfigs,
                 IsReadyForPostQueue: readyForPostQueueReleaseIds.Contains(row.ReleaseId)
             ))
@@ -2478,6 +2480,10 @@ public class ReleaseReadRepository(
                         !uc.Uploads.Any(u => u.OnlineState == OnlineState.Online)
                     )
                 )
+                .ThenBy(r => r.Name)
+                .ThenBy(r => r.Id),
+            ReleaseSearchSortOrder.DownloadCountDescending => releases
+                .OrderByDescending(r => r.DownloadCount)
                 .ThenBy(r => r.Name)
                 .ThenBy(r => r.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(sortOrder), sortOrder, null),

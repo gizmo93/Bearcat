@@ -6,4 +6,5 @@ public enum ReleaseSearchSortOrder
     CreatedAtDescending = 2,
     UploadsPostedAtDescending = 3,
     OfflineUploadConfigCountDescending = 4,
+    DownloadCountDescending = 5,
 }

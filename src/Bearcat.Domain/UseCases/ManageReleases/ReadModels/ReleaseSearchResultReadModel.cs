@@ -18,6 +18,7 @@ public record ReleaseSearchResultReadModel(
     int? Year,
     ReleaseResolution? Resolution,
     ReleaseSource? Source,
+    long DownloadCount,
     IReadOnlyList<ReleaseSearchResultUploadConfigReadModel> UploadConfigs,
     bool IsReadyForPostQueue
 )

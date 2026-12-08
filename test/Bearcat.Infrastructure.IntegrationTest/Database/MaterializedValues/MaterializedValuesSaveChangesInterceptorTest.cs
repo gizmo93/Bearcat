@@ -447,6 +447,57 @@ public class MaterializedValuesSaveChangesInterceptorTest(DatabaseProvider datab
     }
 
     [Test]
+    public async Task SaveChangesAsync_UploadedFileDownloadCountsChanged_StoresSumOfHighestFileDownloadCountPerUpload()
+    {
+        // Arrange
+        var release = testData.AddRelease("Release");
+        var hosterRegistration = testData.AddHosterRegistration("Alpha");
+        var uploadConfig = testData.AddUploadConfig(release, hosterRegistration);
+        var multiPartUpload = testData.AddUpload(uploadConfig, OnlineState.Online, null, null);
+        testData.AddUpload(uploadConfig, OnlineState.Online, (DateTime?)null);
+        var uploadOfOtherUploadConfig = testData.AddUpload(
+            testData.AddUploadConfig(release, hosterRegistration),
+            OnlineState.Online,
+            (DateTime?)null
+        );
+        await DbContext.SaveChangesAsync();
+        multiPartUpload.UploadedFiles[0].DownloadCount = 7;
+        multiPartUpload.UploadedFiles[1].DownloadCount = 12;
+        uploadOfOtherUploadConfig.UploadedFiles[0].DownloadCount = 5;
+
+        // Act
+        await DbContext.SaveChangesAsync();
+
+        // Assert
+        (await GetStoredDownloadCountAsync(release)).ShouldBe(17);
+    }
+
+    [Test]
+    public async Task SaveChangesAsync_UploadWithDownloadCountDeleted_LowersReleaseDownloadCount()
+    {
+        // Arrange
+        var release = testData.AddRelease("Release");
+        var uploadConfig = testData.AddUploadConfig(
+            release,
+            testData.AddHosterRegistration("Alpha")
+        );
+        var deletedUpload = testData.AddUpload(uploadConfig, OnlineState.Online, (DateTime?)null);
+        var remainingUpload = testData.AddUpload(uploadConfig, OnlineState.Online, (DateTime?)null);
+        deletedUpload.UploadedFiles[0].DownloadCount = 7;
+        remainingUpload.UploadedFiles[0].DownloadCount = 5;
+        await DbContext.SaveChangesAsync();
+        var downloadCountBeforeDelete = await GetStoredDownloadCountAsync(release);
+        DbContext.Uploads.Remove(deletedUpload);
+
+        // Act
+        await DbContext.SaveChangesAsync();
+
+        // Assert
+        downloadCountBeforeDelete.ShouldBe(12);
+        (await GetStoredDownloadCountAsync(release)).ShouldBe(5);
+    }
+
+    [Test]
     public async Task SaveChangesAsync_HosterRegistrationDeletedWithoutLoadedUploadConfigs_UpdatesReleaseOnlineStateAfterDatabaseCascade()
     {
         // Arrange
@@ -717,6 +768,14 @@ public class MaterializedValuesSaveChangesInterceptorTest(DatabaseProvider datab
         return await ReadDbContext
             .Releases.Where(r => r.Id == release.Id)
             .Select(r => r.OnlineState)
+            .SingleAsync();
+    }
+
+    private async Task<long> GetStoredDownloadCountAsync(Release release)
+    {
+        return await ReadDbContext
+            .Releases.Where(r => r.Id == release.Id)
+            .Select(r => r.DownloadCount)
             .SingleAsync();
     }
 

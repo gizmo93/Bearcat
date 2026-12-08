@@ -28,6 +28,8 @@ public class Release
 
     public OnlineState OnlineState { get; private set; } = OnlineState.Unknown;
 
+    public long DownloadCount { get; private set; }
+
     public List<ImageUploadConfig> ImageUploadConfigs { get; set; } = [];
 
     public List<PostedLocation> PostedLocations { get; set; } = [];

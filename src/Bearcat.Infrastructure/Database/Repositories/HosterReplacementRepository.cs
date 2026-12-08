@@ -687,7 +687,7 @@ public class HosterReplacementRepository(
 
         foreach (var releaseIdChunk in releaseIds.Order().Chunk(MaximumIdsPerQuery))
         {
-            await MaterializedValuesUpdater.UpdateReleaseOnlineStatesAsync(
+            await MaterializedValuesUpdater.UpdateReleaseMaterializedValuesAsync(
                 dbWrite,
                 releaseIdChunk.ToList(),
                 cancellationToken

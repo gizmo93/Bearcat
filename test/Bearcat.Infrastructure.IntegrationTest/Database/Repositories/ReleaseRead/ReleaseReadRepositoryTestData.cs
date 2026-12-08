@@ -470,12 +470,13 @@ internal sealed class ReleaseReadRepositoryTestData(BearcatDbContext dbContext)
     {
         var firstRelease = AddRelease("Bearcat.A.2026-GRP");
         firstRelease.CreatedAt = MidnightUtc.AddDays(1);
-        AddUpload(
+        var firstUpload = AddUpload(
             AddUploadConfig(firstRelease, "A offline"),
             MidnightUtc,
             MidnightUtc,
             onlineState: OnlineState.Offline
         );
+        AddUploadedFile(firstUpload, "A.part1.rar", "https://hoster.test/a1").DownloadCount = 3;
 
         var secondRelease = AddRelease("Bearcat.B.2026-GRP");
         secondRelease.CreatedAt = MidnightUtc.AddDays(3);
@@ -485,16 +486,23 @@ internal sealed class ReleaseReadRepositoryTestData(BearcatDbContext dbContext)
         thirdRelease.CreatedAt = MidnightUtc.AddDays(2);
         thirdRelease.UploadsPostedAt = MidnightUtc.AddDays(6);
         AddUploadConfig(thirdRelease, "C without upload");
-        AddUpload(
+        var thirdUpload = AddUpload(
             AddUploadConfig(thirdRelease, "C offline"),
             MidnightUtc,
             MidnightUtc,
             onlineState: OnlineState.Offline
         );
+        AddUploadedFile(thirdUpload, "C.part1.rar", "https://hoster.test/c1").DownloadCount = 10;
+        AddUploadedFile(thirdUpload, "C.part2.rar", "https://hoster.test/c2").DownloadCount = 4;
 
         var fourthRelease = AddRelease("Bearcat.D.2026-GRP");
         fourthRelease.UploadsPostedAt = MidnightUtc.AddDays(4);
-        AddUpload(AddUploadConfig(fourthRelease, "D online"), MidnightUtc, MidnightUtc);
+        var fourthUpload = AddUpload(
+            AddUploadConfig(fourthRelease, "D online"),
+            MidnightUtc,
+            MidnightUtc
+        );
+        AddUploadedFile(fourthUpload, "D.part1.rar", "https://hoster.test/d1").DownloadCount = 10;
     }
 
     public static ImageUploadUrl CreateImageUrl(ImageSize imageSize, string url)

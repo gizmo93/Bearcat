@@ -1691,6 +1691,9 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                         .HasPrecision(4)
                         .HasColumnType("timestamp(4) without time zone");
 
+                    b.Property<long>("DownloadCount")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("ExcludeFromAutoCleanup")
                         .HasColumnType("boolean");
 
@@ -1766,6 +1769,8 @@ namespace Bearcat.Infrastructure.Migrations.Postgres
                         .HasColumnType("timestamp(4) without time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DownloadCount");
 
                     b.HasIndex("OnlineState");
 

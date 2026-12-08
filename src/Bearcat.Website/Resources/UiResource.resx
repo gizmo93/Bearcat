@@ -1911,6 +1911,7 @@
   <data name="ReleaseSearchSortOrder.NameAscending" xml:space="preserve"><value>Name A to Z</value></data>
   <data name="ReleaseSearchSortOrder.UploadsPostedAtDescending" xml:space="preserve"><value>Recently posted</value></data>
   <data name="ReleaseSearchSortOrder.OfflineUploadConfigCountDescending" xml:space="preserve"><value>Most offline mirrors</value></data>
+  <data name="ReleaseSearchSortOrder.DownloadCountDescending" xml:space="preserve"><value>Most downloads</value></data>
   <data name="Mirrors" xml:space="preserve"><value>Mirrors</value></data>
   <data name="Added" xml:space="preserve"><value>Added</value></data>
   <data name="LanguageShort" xml:space="preserve"><value>Lang</value></data>

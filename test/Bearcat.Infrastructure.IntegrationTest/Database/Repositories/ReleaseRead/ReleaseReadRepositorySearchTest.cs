@@ -411,6 +411,7 @@ public class ReleaseReadRepositorySearchTest(DatabaseProvider databaseProvider)
         ReleaseSearchSortOrder.OfflineUploadConfigCountDescending,
         new[] { "C", "A", "B", "D" }
     )]
+    [TestCase(ReleaseSearchSortOrder.DownloadCountDescending, new[] { "C", "D", "A", "B" })]
     public async Task SearchReleasesAsync_SortOrder_ReturnsReleasesInThatOrder(
         ReleaseSearchSortOrder sortOrder,
         string[] expectedReleaseNameParts
