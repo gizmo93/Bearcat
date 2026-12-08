@@ -37,7 +37,7 @@ public class LinkCrypterContainerConfiguration : IEntityTypeConfiguration<LinkCr
 
         builder
             .HasOne(l => l.CollectionUploadSlot)
-            .WithMany()
+            .WithMany(s => s.LinkCrypterContainers)
             .HasForeignKey(l => l.CollectionUploadSlotId)
             .HasPrincipalKey(s => s.Id)
             .IsRequired(false)

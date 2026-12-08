@@ -22,4 +22,6 @@ public class CollectionUploadSlot
     public string? ExpectedArchivePassword { get; set; }
 
     public List<UploadConfig> UploadConfigs { get; set; } = [];
+
+    public List<LinkCrypterContainer> LinkCrypterContainers { get; set; } = [];
 }

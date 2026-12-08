@@ -222,8 +222,8 @@ Das ist besonders nützlich für Posts mit direkten Downloadlinks statt eines Li
 
 ### Aus der Warteschlange aktualisieren
 
-Nach einem Reupload oder dem Upload einer neuen Folge erscheint das Release oder die Collection wieder in der
-Postwarteschlange. Bei bereits genutzten Seiten steht **Postinhalt ist veraltet** neben dem gespeicherten Link.
+Nach einem Reupload, dem Upload einer neuen Folge, einem neuen Linkcryptercontainer oder einem neuen Bildupload
+erscheint das Release oder die Collection wieder in der Postwarteschlange. Bei bereits genutzten Seiten steht **Postinhalt ist veraltet** neben dem gespeicherten Link.
 Klicke auf **Post aktualisieren**, um den Post zu ersetzen.
 Vorlage und Aktualisierungszeit werden mit der URL unter **Veröffentlichungsorte** gespeichert.
 

@@ -54,7 +54,7 @@ public class UploadCompletionActionRepository(
 
         return await dbRead
             .Releases.Where(release => release.Id == releaseId)
-            .Where(ReleaseReadRepository.AllUploadsLinkCrypterContainersAndImagesAreComplete)
+            .WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Select(release => new
             {
                 NewestUploadedAt = completedUploads
@@ -83,11 +83,7 @@ public class UploadCompletionActionRepository(
 
         return await dbRead
             .ReleaseCollections.Where(collection => collection.Id == releaseCollectionId)
-            .Where(
-                ReleaseCollectionRepository.AllSlotUploadsLinkCrypterContainersAndImagesAreComplete(
-                    dbRead
-                )
-            )
+            .WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Select(collection => new
             {
                 NewestUploadedAt = completedSlotUploads
@@ -120,7 +116,7 @@ public class UploadCompletionActionRepository(
 
         var completelyUploadedReleases = dbRead
             .Releases.Where(release => release.Id == releaseId)
-            .Where(ReleaseReadRepository.AllUploadsLinkCrypterContainersAndImagesAreComplete)
+            .WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Where(release =>
                 completedUploads.Any(upload => upload.UploadConfig.ReleaseId == release.Id)
             );
@@ -147,11 +143,7 @@ public class UploadCompletionActionRepository(
 
         var completelyUploadedReleaseCollections = dbRead
             .ReleaseCollections.Where(collection => collection.Id == releaseCollectionId)
-            .Where(
-                ReleaseCollectionRepository.AllSlotUploadsLinkCrypterContainersAndImagesAreComplete(
-                    dbRead
-                )
-            )
+            .WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Where(collection =>
                 completedSlotUploads.Any(upload =>
                     upload.UploadConfig.Release.ReleaseCollectionId == collection.Id
@@ -186,9 +178,7 @@ public class UploadCompletionActionRepository(
         var completedUploads = GetCompletedReleaseUploads();
 
         return await dbRead
-            .Releases.Where(
-                ReleaseReadRepository.AllUploadsLinkCrypterContainersAndImagesAreComplete
-            )
+            .Releases.WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Select(release => new
             {
                 ReleaseId = release.Id,
@@ -248,11 +238,7 @@ public class UploadCompletionActionRepository(
         var completedSlotUploads = GetCompletedCollectionSlotUploads();
 
         return await dbRead
-            .ReleaseCollections.Where(
-                ReleaseCollectionRepository.AllSlotUploadsLinkCrypterContainersAndImagesAreComplete(
-                    dbRead
-                )
-            )
+            .ReleaseCollections.WhereUploadsLinkCrypterContainersAndImagesAreComplete()
             .Where(AllReleasesPassedQualityGate)
             .Select(collection => new
             {

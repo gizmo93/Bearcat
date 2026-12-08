@@ -170,7 +170,7 @@ Response: `201 Created`, or `200 OK` with the existing entry if the release alre
 curl -X POST "$BEARCAT/api/v1/releases/42/mark-posted" -H "X-Api-Key: $API_KEY"
 ```
 
-Response: `204 No Content`. The release returns to the post queue when a newer upload completes.
+Response: `204 No Content`. The release returns to the post queue when its post content changes again, for example when a newer upload completes.
 
 ## Status codes
 

@@ -20,7 +20,9 @@ The badge disappears when all entries are done.
 
 ## When something enters the queue
 
-A release shows up in the queue once it has a finished upload that you have not marked as posted.
+A release or collection shows up in the queue once it has a finished upload and its post content changed
+after it was last marked as posted: a completed upload, a new link crypter container, a completed image upload,
+or putting it back into the queue. Automatic posting uses the same rule.
 Bearcat uses the latest completed upload per upload configuration. Older uploads are not listed separately.
 
 Bearcat waits until all pending image uploads finish. If screenshots are configured for upload,

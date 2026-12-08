@@ -21,70 +21,6 @@ public class ReleaseCollectionRepository(
 {
     private const int MaximumIdsPerQuery = 1000;
 
-    private static readonly Expression<
-        Func<ReleaseCollection, bool>
-    > HasCompletedSlotUploadNewerThanUploadsPostedAt = c =>
-        c.Releases.Any(r =>
-            r.UploadConfigs.AsQueryable()
-                .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
-                .Any(uc =>
-                    uc.CollectionUploadSlotId != null
-                    && uc.Uploads.Any(u =>
-                        u.UploadState == UploadState.Completed
-                        && u.UploadedAt != null
-                        && (c.UploadsPostedAt == null || u.UploadedAt > c.UploadsPostedAt)
-                    )
-                )
-        );
-
-    internal static Expression<
-        Func<ReleaseCollection, bool>
-    > AllSlotUploadsLinkCrypterContainersAndImagesAreComplete(IBearcatReadDbContext dbRead)
-    {
-        return c =>
-            c.Releases.All(r =>
-                r.UploadConfigs.AsQueryable()
-                    .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
-                    .Where(uc => uc.CollectionUploadSlotId != null)
-                    .All(uc =>
-                        uc.Uploads.OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
-                            .ThenByDescending(u => u.Id)
-                            .Select(u => u.UploadState)
-                            .FirstOrDefault() == UploadState.Completed
-                        && uc.LinkCrypters.Where(lc =>
-                                lc.ContainerScope == LinkCrypterContainerScope.ReleaseCollection
-                                && lc.LinkCrypterRegistration.IsActive
-                            )
-                            .All(lc =>
-                                dbRead.LinkCrypterContainers.Any(container =>
-                                    container.Scope == LinkCrypterContainerScope.ReleaseCollection
-                                    && container.CollectionUploadSlotId == uc.CollectionUploadSlotId
-                                    && container.LinkCrypterRegistrationId
-                                        == lc.LinkCrypterRegistrationId
-                                )
-                            )
-                    )
-            )
-            && c.ImageUploadConfigs.AsQueryable()
-                .All(ImageUploadExpressions.ImageUploadConfigIsSettledForPosting);
-    }
-
-    internal static Expression<Func<ReleaseCollection, bool>> IsReadyForPostQueue(
-        IBearcatReadDbContext dbRead
-    )
-    {
-        return Expression.Lambda<Func<ReleaseCollection, bool>>(
-            Expression.AndAlso(
-                HasCompletedSlotUploadNewerThanUploadsPostedAt.Body,
-                Expression.Invoke(
-                    AllSlotUploadsLinkCrypterContainersAndImagesAreComplete(dbRead),
-                    HasCompletedSlotUploadNewerThanUploadsPostedAt.Parameters
-                )
-            ),
-            HasCompletedSlotUploadNewerThanUploadsPostedAt.Parameters
-        );
-    }
-
     public async Task<ReleaseCollection?> GetByKeyAsync(
         string key,
         CancellationToken cancellationToken = default
@@ -583,7 +519,7 @@ public class ReleaseCollectionRepository(
     )
     {
         var openCollections = await dbRead
-            .ReleaseCollections.Where(IsReadyForPostQueue(dbRead))
+            .ReleaseCollections.WhereReadyForPostQueue()
             .Select(c => new
             {
                 c.Id,
@@ -736,10 +672,9 @@ public class ReleaseCollectionRepository(
 
     public async Task<int> CountPostQueueAsync(CancellationToken cancellationToken = default)
     {
-        return await dbRead.ReleaseCollections.CountAsync(
-            IsReadyForPostQueue(dbRead),
-            cancellationToken
-        );
+        return await dbRead
+            .ReleaseCollections.WhereReadyForPostQueue()
+            .CountAsync(cancellationToken);
     }
 
     private string GetMetadataDatabaseName(string metadataDatabaseClassName)

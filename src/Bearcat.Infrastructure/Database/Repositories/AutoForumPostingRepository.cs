@@ -76,7 +76,7 @@ public class AutoForumPostingRepository(
     )
     {
         return await dbRead
-            .Releases.Where(ReleaseReadRepository.IsReadyForPostQueue)
+            .Releases.WhereReadyForPostQueue(dbRead)
             .OrderBy(release => release.Id)
             .Select(release => release.Id)
             .ToListAsync(cancellationToken);
@@ -87,7 +87,7 @@ public class AutoForumPostingRepository(
     )
     {
         return await dbRead
-            .ReleaseCollections.Where(ReleaseCollectionRepository.IsReadyForPostQueue(dbRead))
+            .ReleaseCollections.WhereReadyForPostQueue()
             .OrderBy(collection => collection.Id)
             .Select(collection => collection.Id)
             .ToListAsync(cancellationToken);

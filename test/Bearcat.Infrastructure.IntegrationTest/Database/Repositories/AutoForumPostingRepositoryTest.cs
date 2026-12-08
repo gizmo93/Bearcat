@@ -158,6 +158,54 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetQueuedReleaseIdsAsync_PostedReleasesWithContentChangesOfEverySource_ReturnsReleasesWithContentChangeNewerThanUploadsPostedAt()
+    {
+        // Arrange
+        var releasesWithNewerContentChange = AddPostedReleasesWithContentChangesOfEverySource();
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetQueuedReleaseIdsAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(
+            releasesWithNewerContentChange.Select(release => release.Id).Order().ToList()
+        );
+    }
+
+    [Test]
+    public async Task GetQueuedReleaseIdsAsync_PostedReleasesWithContentChangesOfEverySource_MatchesReleasesWithLatestPostContentChangeNewerThanUploadsPostedAt()
+    {
+        // Arrange
+        AddPostedReleasesWithContentChangesOfEverySource();
+        await DbContext.SaveChangesAsync();
+        var postedReleases = await DbContext
+            .Releases.Where(release => release.UploadsPostedAt != null)
+            .Select(release => new { release.Id, UploadsPostedAt = release.UploadsPostedAt!.Value })
+            .ToListAsync();
+        var latestPostContentChangeTimes = await repository.GetLatestPostContentChangeTimesAsync(
+            entityType: ForumPostTemplateType.Release,
+            entityIds: postedReleases.Select(release => release.Id).ToList(),
+            cancellationToken: CancellationToken.None
+        );
+        var releaseIdsWithNewerContentChange = postedReleases
+            .Where(release =>
+                latestPostContentChangeTimes.TryGetValue(release.Id, out var changedAt)
+                && changedAt > release.UploadsPostedAt
+            )
+            .Select(release => release.Id)
+            .Order()
+            .ToList();
+
+        // Act
+        var result = await repository.GetQueuedReleaseIdsAsync(CancellationToken.None);
+
+        // Assert
+        releaseIdsWithNewerContentChange.ShouldNotBeEmpty();
+        result.ShouldBe(releaseIdsWithNewerContentChange);
+    }
+
+    [Test]
     public async Task GetPostedLocationsAsync_RequestedReleases_ReturnsOnlyReleasePostedLocationsOrderedById()
     {
         // Arrange
@@ -446,6 +494,59 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetQueuedReleaseCollectionIdsAsync_PostedCollectionsWithContentChangesOfEverySource_ReturnsCollectionsWithContentChangeNewerThanUploadsPostedAt()
+    {
+        // Arrange
+        var collectionsWithNewerContentChange =
+            AddPostedReleaseCollectionsWithContentChangesOfEverySource();
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetQueuedReleaseCollectionIdsAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(
+            collectionsWithNewerContentChange.Select(collection => collection.Id).Order().ToList()
+        );
+    }
+
+    [Test]
+    public async Task GetQueuedReleaseCollectionIdsAsync_PostedCollectionsWithContentChangesOfEverySource_MatchesCollectionsWithLatestPostContentChangeNewerThanUploadsPostedAt()
+    {
+        // Arrange
+        AddPostedReleaseCollectionsWithContentChangesOfEverySource();
+        await DbContext.SaveChangesAsync();
+        var postedCollections = await DbContext
+            .ReleaseCollections.Where(collection => collection.UploadsPostedAt != null)
+            .Select(collection => new
+            {
+                collection.Id,
+                UploadsPostedAt = collection.UploadsPostedAt!.Value,
+            })
+            .ToListAsync();
+        var latestPostContentChangeTimes = await repository.GetLatestPostContentChangeTimesAsync(
+            entityType: ForumPostTemplateType.ReleaseCollection,
+            entityIds: postedCollections.Select(collection => collection.Id).ToList(),
+            cancellationToken: CancellationToken.None
+        );
+        var collectionIdsWithNewerContentChange = postedCollections
+            .Where(collection =>
+                latestPostContentChangeTimes.TryGetValue(collection.Id, out var changedAt)
+                && changedAt > collection.UploadsPostedAt
+            )
+            .Select(collection => collection.Id)
+            .Order()
+            .ToList();
+
+        // Act
+        var result = await repository.GetQueuedReleaseCollectionIdsAsync(CancellationToken.None);
+
+        // Assert
+        collectionIdsWithNewerContentChange.ShouldNotBeEmpty();
+        result.ShouldBe(collectionIdsWithNewerContentChange);
+    }
+
+    [Test]
     public async Task GetLatestPostContentChangeTimesAsync_CollectionSlotUploads_ReturnsLatestCountedCompletionPerCollection()
     {
         // Arrange
@@ -572,17 +673,12 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
         );
 
         var allHostersContainerRelease = AddRelease("Bearcat.Release.003");
-        AddUpload(AddUploadConfig(allHostersContainerRelease, hoster), uploadedAt);
-        DbContext.LinkCrypterContainers.Add(
-            new LinkCrypterContainer
-            {
-                Scope = LinkCrypterContainerScope.ReleaseAllHosters,
-                Release = allHostersContainerRelease,
-                LinkCrypterRegistration = activeLinkCrypter,
-                ContainerUrl = "https://crypter.example/all-hosters",
-                State = LinkCrypterContainerState.Created,
-                CreatedAt = new DateTime(2026, 9, 7, 10, 0, 0, DateTimeKind.Utc),
-            }
+        var allHostersContainerUploadConfig = AddUploadConfig(allHostersContainerRelease, hoster);
+        AddUpload(allHostersContainerUploadConfig, uploadedAt);
+        AddReleaseAllHostersContainer(
+            uploadConfig: allHostersContainerUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: new DateTime(2026, 9, 7, 10, 0, 0, DateTimeKind.Utc)
         );
 
         var uploadOnlyRelease = AddRelease("Bearcat.Release.004");
@@ -644,16 +740,10 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
             hoster
         );
         AddUpload(containerAddedSlotUploadConfig, uploadedAt);
-        DbContext.LinkCrypterContainers.Add(
-            new LinkCrypterContainer
-            {
-                Scope = LinkCrypterContainerScope.ReleaseCollection,
-                CollectionUploadSlot = containerAddedSlotUploadConfig.CollectionUploadSlot,
-                LinkCrypterRegistration = linkCrypter,
-                ContainerUrl = "https://crypter.example/collection",
-                State = LinkCrypterContainerState.Created,
-                CreatedAt = new DateTime(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc),
-            }
+        AddCollectionSlotContainer(
+            slotUploadConfig: containerAddedSlotUploadConfig,
+            linkCrypterRegistration: linkCrypter,
+            createdAt: new DateTime(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc)
         );
         var memberRelease = AddRelease("Bearcat.Collection.001.Member");
         memberRelease.ReleaseCollection = containerAddedCollection;
@@ -669,15 +759,8 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
 
         var imageAddedCollection = AddReleaseCollection("Bearcat.Collection.002");
         AddUpload(AddCollectionSlotUploadConfig(imageAddedCollection, hoster), uploadedAt);
-        var collectionImageUploadConfig = new ImageUploadConfig
-        {
-            ReleaseCollection = imageAddedCollection,
-            ImageHosterRegistration = imageHoster,
-            Name = "Collection images",
-        };
-        DbContext.ImageUploadConfigs.Add(collectionImageUploadConfig);
         AddImageUpload(
-            imageUploadConfig: collectionImageUploadConfig,
+            imageUploadConfig: AddCollectionImageUploadConfig(imageHoster, imageAddedCollection),
             uploadedAt: new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc)
         );
 
@@ -1038,5 +1121,322 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
                 UploadState = uploadState,
             }
         );
+    }
+
+    private void AddReleaseAllHostersContainer(
+        UploadConfig uploadConfig,
+        LinkCrypterRegistration linkCrypterRegistration,
+        DateTime createdAt
+    )
+    {
+        DbContext.UploadConfigLinkCrypters.Add(
+            new UploadConfigLinkCrypter
+            {
+                UploadConfig = uploadConfig,
+                LinkCrypterRegistration = linkCrypterRegistration,
+                ContainerScope = LinkCrypterContainerScope.ReleaseAllHosters,
+            }
+        );
+
+        DbContext.LinkCrypterContainers.Add(
+            new LinkCrypterContainer
+            {
+                Scope = LinkCrypterContainerScope.ReleaseAllHosters,
+                Release = uploadConfig.Release,
+                LinkCrypterRegistration = linkCrypterRegistration,
+                ContainerUrl = "https://crypter.example/all-hosters",
+                State = LinkCrypterContainerState.Created,
+                CreatedAt = createdAt,
+            }
+        );
+    }
+
+    private void AddCollectionSlotContainer(
+        UploadConfig slotUploadConfig,
+        LinkCrypterRegistration linkCrypterRegistration,
+        DateTime createdAt,
+        LinkCrypterContainerState state = LinkCrypterContainerState.Created
+    )
+    {
+        DbContext.LinkCrypterContainers.Add(
+            new LinkCrypterContainer
+            {
+                Scope = LinkCrypterContainerScope.ReleaseCollection,
+                CollectionUploadSlot = slotUploadConfig.CollectionUploadSlot,
+                LinkCrypterRegistration = linkCrypterRegistration,
+                ContainerUrl = "https://crypter.example/collection",
+                State = state,
+                CreatedAt = createdAt,
+            }
+        );
+    }
+
+    private ImageUploadConfig AddCollectionImageUploadConfig(
+        ImageHosterRegistration imageHosterRegistration,
+        ReleaseCollection collection
+    )
+    {
+        var imageUploadConfig = new ImageUploadConfig
+        {
+            ReleaseCollection = collection,
+            ImageHosterRegistration = imageHosterRegistration,
+            Name = $"{imageHosterRegistration.Name} collection images",
+        };
+
+        DbContext.ImageUploadConfigs.Add(imageUploadConfig);
+
+        return imageUploadConfig;
+    }
+
+    private List<Release> AddPostedReleasesWithContentChangesOfEverySource()
+    {
+        var hoster = CreateHosterRegistration("Alpha", isActive: true);
+        var activeLinkCrypter = CreateLinkCrypterRegistration("Crypter A", isActive: true);
+        var inactiveLinkCrypter = CreateLinkCrypterRegistration("Crypter B", isActive: false);
+        var activeImageHoster = CreateImageHosterRegistration("Images A", isActive: true);
+        var inactiveImageHoster = CreateImageHosterRegistration("Images B", isActive: false);
+        var uploadedAt = new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc);
+        var changedBeforePostAt = new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc);
+        var postedAt = new DateTime(2026, 9, 10, 10, 0, 0, DateTimeKind.Utc);
+        var changedAfterPostAt = new DateTime(2026, 9, 10, 10, 0, 0, 1, DateTimeKind.Utc);
+
+        var reuploadedRelease = AddRelease("Bearcat.Release.001", uploadsPostedAt: postedAt);
+        var reuploadedUploadConfig = AddUploadConfig(reuploadedRelease, hoster);
+        AddUpload(reuploadedUploadConfig, uploadedAt);
+        AddUpload(reuploadedUploadConfig, changedAfterPostAt);
+
+        var containerAddedRelease = AddRelease("Bearcat.Release.002", uploadsPostedAt: postedAt);
+        var containerAddedUploadConfig = AddUploadConfig(containerAddedRelease, hoster);
+        AddUpload(containerAddedUploadConfig, uploadedAt);
+        AddUploadConfigContainer(
+            uploadConfig: containerAddedUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedAfterPostAt
+        );
+
+        var allHostersContainerAddedRelease = AddRelease(
+            "Bearcat.Release.003",
+            uploadsPostedAt: postedAt
+        );
+        var allHostersContainerAddedUploadConfig = AddUploadConfig(
+            allHostersContainerAddedRelease,
+            hoster
+        );
+        AddUpload(allHostersContainerAddedUploadConfig, uploadedAt);
+        AddReleaseAllHostersContainer(
+            uploadConfig: allHostersContainerAddedUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedAfterPostAt
+        );
+
+        var imageAddedRelease = AddRelease("Bearcat.Release.004", uploadsPostedAt: postedAt);
+        AddUpload(AddUploadConfig(imageAddedRelease, hoster), uploadedAt);
+        AddImageUpload(
+            imageUploadConfig: AddImageUploadConfig(activeImageHoster, imageAddedRelease),
+            uploadedAt: changedAfterPostAt
+        );
+
+        var requeuedRelease = AddRelease("Bearcat.Release.005", uploadsPostedAt: postedAt);
+        AddUpload(AddUploadConfig(requeuedRelease, hoster), uploadedAt);
+        requeuedRelease.PostQueueRequeuedAt = changedAfterPostAt;
+
+        var allSourcesOlderRelease = AddRelease("Bearcat.Release.006", uploadsPostedAt: postedAt);
+        var allSourcesOlderUploadConfig = AddUploadConfig(allSourcesOlderRelease, hoster);
+        AddUpload(allSourcesOlderUploadConfig, uploadedAt);
+        AddUploadConfigContainer(
+            uploadConfig: allSourcesOlderUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedBeforePostAt
+        );
+        var allSourcesOlderMirrorUploadConfig = AddUploadConfig(allSourcesOlderRelease, hoster);
+        AddUpload(allSourcesOlderMirrorUploadConfig, uploadedAt);
+        AddReleaseAllHostersContainer(
+            uploadConfig: allSourcesOlderMirrorUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedBeforePostAt
+        );
+        AddImageUpload(
+            imageUploadConfig: AddImageUploadConfig(activeImageHoster, allSourcesOlderRelease),
+            uploadedAt: changedBeforePostAt
+        );
+        allSourcesOlderRelease.PostQueueRequeuedAt = changedBeforePostAt;
+
+        var inactiveLinkCrypterRelease = AddRelease(
+            "Bearcat.Release.007",
+            uploadsPostedAt: postedAt
+        );
+        var inactiveLinkCrypterUploadConfig = AddUploadConfig(inactiveLinkCrypterRelease, hoster);
+        AddUpload(inactiveLinkCrypterUploadConfig, uploadedAt);
+        AddUploadConfigContainer(
+            uploadConfig: inactiveLinkCrypterUploadConfig,
+            linkCrypterRegistration: inactiveLinkCrypter,
+            createdAt: changedAfterPostAt
+        );
+
+        var failedContainerRelease = AddRelease("Bearcat.Release.008", uploadsPostedAt: postedAt);
+        var failedContainerUploadConfig = AddUploadConfig(failedContainerRelease, hoster);
+        AddUpload(failedContainerUploadConfig, uploadedAt);
+        AddUploadConfigContainer(
+            uploadConfig: failedContainerUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedAfterPostAt,
+            state: LinkCrypterContainerState.CreationFailed
+        );
+
+        var inactiveImageHosterRelease = AddRelease(
+            "Bearcat.Release.009",
+            uploadsPostedAt: postedAt
+        );
+        AddUpload(AddUploadConfig(inactiveImageHosterRelease, hoster), uploadedAt);
+        AddImageUpload(
+            imageUploadConfig: AddImageUploadConfig(
+                inactiveImageHoster,
+                inactiveImageHosterRelease
+            ),
+            uploadedAt: changedAfterPostAt
+        );
+
+        return
+        [
+            reuploadedRelease,
+            containerAddedRelease,
+            allHostersContainerAddedRelease,
+            imageAddedRelease,
+            requeuedRelease,
+        ];
+    }
+
+    private List<ReleaseCollection> AddPostedReleaseCollectionsWithContentChangesOfEverySource()
+    {
+        var hoster = CreateHosterRegistration("Alpha", isActive: true);
+        var activeLinkCrypter = CreateLinkCrypterRegistration("Crypter A", isActive: true);
+        var inactiveLinkCrypter = CreateLinkCrypterRegistration("Crypter B", isActive: false);
+        var activeImageHoster = CreateImageHosterRegistration("Images A", isActive: true);
+        var inactiveImageHoster = CreateImageHosterRegistration("Images B", isActive: false);
+        var uploadedAt = new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc);
+        var changedBeforePostAt = new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc);
+        var postedAt = new DateTime(2026, 9, 10, 10, 0, 0, DateTimeKind.Utc);
+        var changedAfterPostAt = new DateTime(2026, 9, 10, 10, 0, 0, 1, DateTimeKind.Utc);
+
+        var reuploadedCollection = AddReleaseCollection(
+            "Bearcat.Collection.001",
+            uploadsPostedAt: postedAt
+        );
+        var reuploadedSlotUploadConfig = AddCollectionSlotUploadConfig(
+            reuploadedCollection,
+            hoster
+        );
+        AddUpload(reuploadedSlotUploadConfig, uploadedAt);
+        AddUpload(reuploadedSlotUploadConfig, changedAfterPostAt);
+
+        var containerAddedCollection = AddReleaseCollection(
+            "Bearcat.Collection.002",
+            uploadsPostedAt: postedAt
+        );
+        var containerAddedSlotUploadConfig = AddCollectionSlotUploadConfig(
+            containerAddedCollection,
+            hoster
+        );
+        AddUpload(containerAddedSlotUploadConfig, uploadedAt);
+        AddCollectionSlotContainer(
+            slotUploadConfig: containerAddedSlotUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedAfterPostAt
+        );
+
+        var imageAddedCollection = AddReleaseCollection(
+            "Bearcat.Collection.003",
+            uploadsPostedAt: postedAt
+        );
+        AddUpload(AddCollectionSlotUploadConfig(imageAddedCollection, hoster), uploadedAt);
+        AddImageUpload(
+            imageUploadConfig: AddCollectionImageUploadConfig(
+                activeImageHoster,
+                imageAddedCollection
+            ),
+            uploadedAt: changedAfterPostAt
+        );
+
+        var requeuedCollection = AddReleaseCollection(
+            "Bearcat.Collection.004",
+            uploadsPostedAt: postedAt
+        );
+        AddUpload(AddCollectionSlotUploadConfig(requeuedCollection, hoster), uploadedAt);
+        requeuedCollection.PostQueueRequeuedAt = changedAfterPostAt;
+
+        var allSourcesOlderCollection = AddReleaseCollection(
+            "Bearcat.Collection.005",
+            uploadsPostedAt: postedAt
+        );
+        var allSourcesOlderSlotUploadConfig = AddCollectionSlotUploadConfig(
+            allSourcesOlderCollection,
+            hoster
+        );
+        AddUpload(allSourcesOlderSlotUploadConfig, uploadedAt);
+        AddCollectionSlotContainer(
+            slotUploadConfig: allSourcesOlderSlotUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedBeforePostAt
+        );
+        AddImageUpload(
+            imageUploadConfig: AddCollectionImageUploadConfig(
+                activeImageHoster,
+                allSourcesOlderCollection
+            ),
+            uploadedAt: changedBeforePostAt
+        );
+        allSourcesOlderCollection.PostQueueRequeuedAt = changedBeforePostAt;
+
+        var inactiveLinkCrypterCollection = AddReleaseCollection(
+            "Bearcat.Collection.006",
+            uploadsPostedAt: postedAt
+        );
+        var inactiveLinkCrypterSlotUploadConfig = AddCollectionSlotUploadConfig(
+            inactiveLinkCrypterCollection,
+            hoster
+        );
+        AddUpload(inactiveLinkCrypterSlotUploadConfig, uploadedAt);
+        AddCollectionSlotContainer(
+            slotUploadConfig: inactiveLinkCrypterSlotUploadConfig,
+            linkCrypterRegistration: inactiveLinkCrypter,
+            createdAt: changedAfterPostAt
+        );
+
+        var failedContainerCollection = AddReleaseCollection(
+            "Bearcat.Collection.007",
+            uploadsPostedAt: postedAt
+        );
+        var failedContainerSlotUploadConfig = AddCollectionSlotUploadConfig(
+            failedContainerCollection,
+            hoster
+        );
+        AddUpload(failedContainerSlotUploadConfig, uploadedAt);
+        AddCollectionSlotContainer(
+            slotUploadConfig: failedContainerSlotUploadConfig,
+            linkCrypterRegistration: activeLinkCrypter,
+            createdAt: changedAfterPostAt,
+            state: LinkCrypterContainerState.CreationFailed
+        );
+
+        var inactiveImageHosterCollection = AddReleaseCollection(
+            "Bearcat.Collection.008",
+            uploadsPostedAt: postedAt
+        );
+        AddUpload(AddCollectionSlotUploadConfig(inactiveImageHosterCollection, hoster), uploadedAt);
+        AddImageUpload(
+            imageUploadConfig: AddCollectionImageUploadConfig(
+                inactiveImageHoster,
+                inactiveImageHosterCollection
+            ),
+            uploadedAt: changedAfterPostAt
+        );
+
+        return
+        [
+            reuploadedCollection,
+            containerAddedCollection,
+            imageAddedCollection,
+            requeuedCollection,
+        ];
     }
 }
