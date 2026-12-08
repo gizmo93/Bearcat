@@ -26,10 +26,13 @@ many rules a site has.
 ![distribution-site-rules.png](images/distribution-site-rules.png)
 
 Click the number to open the page, or use **Posting rules** in the row menu.
+The **Automatic posting** switch is at the top, above the **Rules**, **Settings** and **Dry run** tabs.
 
 ![posting-rules-page.png](images/posting-rules-page.png)
 
 ## Site-wide settings
+
+The **Automatic posting** switch stays visible above every tab. The other site settings are on the **Settings** tab.
 
 **Automatic posting** is off by default. You can still preview rules and use **Post** in the post queue.
 When enabled, the "Automatic forum posting" background task runs every 15 minutes by default.
@@ -55,7 +58,7 @@ are deleted the next time automatic posting runs.
 
 ## Hosters, link crypters and image hosters
 
-On the **Posting rules** page, below the site-wide settings, choose which hosters, link crypters and image hosters
+On the **Settings** tab of the **Posting rules** page, choose which hosters, link crypters and image hosters
 are allowed in posts. These hoster rules apply to automatic posts and manual drafts.
 
 Each of the three categories has two lists:
@@ -94,6 +97,9 @@ Click **New posting rule** and fill in these fields:
 - **Enabled**: disabled rules are skipped while matching.
 
 ![add-or-edit-rule.png](images/add-or-edit-rule.png)
+
+To create a similar rule, choose **Duplicate** in the row menu of an existing rule. The dialog opens with its
+settings filled in. The copy starts disabled and is placed right below it.
 
 ## Conditions
 
@@ -157,13 +163,16 @@ releases that have one.
 
 ## Ordering the rules
 
-Bearcat uses the first matching rule for the relevant type: release or collection.
-Both rule types appear in the same list. A badge under the template name shows the type.
+The **Rules** tab lists release rules and collection rules separately.
+Bearcat uses the first matching rule in each list.
 Drag rules by the handle on the left to reorder them. Put specific rules before general ones.
+
+A short summary of the conditions appears under each rule name.
+**Filter rules** searches names, targets, templates and conditions. Reordering is disabled while a filter is active.
 
 ## Dry run
 
-Save your rules. Under **Dry run** at the bottom of the page, select **Releases** or **Collections**
+Save your rules. On the **Dry run** tab, select **Releases** or **Collections**
 and click **Preview**. The preview shows the matching rule and target, or **No match**, for recent entries.
 It does not post anything.
 

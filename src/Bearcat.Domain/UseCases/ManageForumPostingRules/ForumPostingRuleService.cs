@@ -11,19 +11,57 @@ public class ForumPostingRuleService(IForumPostingRuleWriteRepository writeRepos
     public async Task<int> CreateAsync(
         int distributionSiteRegistrationId,
         ForumPostingRuleInput input,
+        int? insertAfterForumPostingRuleId = null,
         CancellationToken cancellationToken = default
     )
     {
         await ValidateAsync(input, cancellationToken);
 
         var now = DateTime.UtcNow;
+
+        int sortOrder;
+
+        if (insertAfterForumPostingRuleId is null)
+        {
+            sortOrder = await writeRepository.GetNextSortOrderAsync(
+                distributionSiteRegistrationId,
+                cancellationToken
+            );
+        }
+        else
+        {
+            var existingRules = await writeRepository.GetByDistributionSiteRegistrationAsync(
+                distributionSiteRegistrationId,
+                cancellationToken
+            );
+            var sourceRule = existingRules.FirstOrDefault(candidate =>
+                candidate.Id == insertAfterForumPostingRuleId
+            );
+
+            if (sourceRule is null)
+            {
+                throw new ArgumentException(
+                    $"The posting rule {insertAfterForumPostingRuleId} does not belong to the distribution site registration {distributionSiteRegistrationId}."
+                );
+            }
+
+            foreach (
+                var followingRule in existingRules.Where(candidate =>
+                    candidate.SortOrder > sourceRule.SortOrder
+                )
+            )
+            {
+                followingRule.SortOrder++;
+                followingRule.UpdatedAt = now;
+            }
+
+            sortOrder = sourceRule.SortOrder + 1;
+        }
+
         var rule = new ForumPostingRule
         {
             DistributionSiteRegistrationId = distributionSiteRegistrationId,
-            SortOrder = await writeRepository.GetNextSortOrderAsync(
-                distributionSiteRegistrationId,
-                cancellationToken
-            ),
+            SortOrder = sortOrder,
             Name = input.Name.Trim(),
             ConditionJson = input.ConditionJson.Trim(),
             TargetNodeId = input.TargetNodeId.Trim(),

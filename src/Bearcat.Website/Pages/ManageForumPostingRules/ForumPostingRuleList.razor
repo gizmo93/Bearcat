@@ -1,0 +1,130 @@
+@using Bearcat.Domain.UseCases.ManageForumPostingRules.ReadModels
+
+<div class="space-y-2">
+    <div class="flex items-center gap-2">
+        <h2 class="text-sm font-semibold">@Title</h2>
+        <span class="bearcat-tab-count">@Rules.Count</span>
+    </div>
+
+    @if (Rules.Count == 0)
+    {
+        <p class="text-sm text-muted-foreground">@L["NoForumPostingRulesInSection"]</p>
+    }
+    else if (visibleRules.Count == 0)
+    {
+        <p class="text-sm text-muted-foreground">@L["NoMatchingForumPostingRules"]</p>
+    }
+    else
+    {
+        <div class="bearcat-config-list">
+            <div class="@($"bearcat-config-header {RuleGridClass}")">
+                <span>#</span>
+                <span>@L["Name"]</span>
+                <span>@L["Subforum"]</span>
+                <span>@L["Template"]</span>
+                <span>@L["Enabled"]</span>
+                <span class="text-right">@L["Actions"]</span>
+            </div>
+
+            @if (IsFiltering)
+            {
+                <div class="divide-y divide-border/70">
+                    @foreach (var rule in visibleRules)
+                    {
+                        @RuleRow(rule)
+                    }
+                </div>
+            }
+            else
+            {
+                <BbSortable Items="Rules"
+                            Handle=".drag-handle"
+                            Class="gap-0 divide-y divide-border/70"
+                            OnUpdate="OnReorder"
+                            AriaLabel="@Title"
+                            Context="rule">
+                    <ItemTemplate>
+                        @RuleRow(rule)
+                    </ItemTemplate>
+                </BbSortable>
+            }
+        </div>
+    }
+</div>
+
+@code
+{
+    private RenderFragment RuleRow(ForumPostingRuleSummaryReadModel rule) =>
+        @<div class="@($"bearcat-config-row {RuleGridClass}")">
+            <div>
+                <p class="bearcat-mobile-label">#</p>
+                <div class="flex items-center gap-1.5">
+                    @if (!IsFiltering)
+                    {
+                        <span class="drag-handle cursor-grab text-muted-foreground"
+                              title="@L["DragToReorder"]"
+                              aria-label="@L["DragToReorder"]">
+                            <LucideIcon Name="grip-vertical" class="h-4 w-4" />
+                        </span>
+                    }
+                    <span class="text-sm font-semibold text-muted-foreground">@GetPosition(rule)</span>
+                </div>
+            </div>
+
+            <div class="min-w-0">
+                <p class="bearcat-mobile-label">@L["Name"]</p>
+                <p class="@($"truncate text-sm font-semibold {(rule.IsEnabled ? string.Empty : "text-muted-foreground")}")"
+                   title="@rule.Name">
+                    @rule.Name
+                </p>
+                @if (GetConditionSummary(rule) is { Length: > 0 } conditionSummary)
+                {
+                    <p class="truncate text-xs text-muted-foreground" title="@conditionSummary">@conditionSummary</p>
+                }
+            </div>
+
+            <div class="min-w-0">
+                <p class="bearcat-mobile-label">@L["Subforum"]</p>
+                <p class="truncate text-sm" title="@rule.TargetPathSnapshot">@rule.TargetPathSnapshot</p>
+                @if (ShouldShowPostMode(rule))
+                {
+                    <BbBadge Variant="BadgeVariant.Outline" Class="mt-1 text-muted-foreground">
+                        @L.Localize(rule.PostMode)
+                    </BbBadge>
+                }
+            </div>
+
+            <div class="min-w-0">
+                <p class="bearcat-mobile-label">@L["Template"]</p>
+                <p class="truncate text-sm" title="@rule.ForumPostTemplateName">@rule.ForumPostTemplateName</p>
+            </div>
+
+            <div>
+                <p class="bearcat-mobile-label">@L["Enabled"]</p>
+                <BbSwitch Checked="rule.IsEnabled"
+                          CheckedChanged="@(value => OnToggleEnabled.InvokeAsync((rule, value)))"
+                          AriaLabel="@L["Enabled"]" />
+            </div>
+
+            <div class="bearcat-config-actions">
+                <BbDropdownMenu>
+                    <BbDropdownMenuTrigger>
+                        <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.IconSmall" AriaLabel="@L["Actions"]">
+                            <LucideIcon Name="ellipsis" class="h-4 w-4" />
+                        </BbButton>
+                    </BbDropdownMenuTrigger>
+                    <BbDropdownMenuContent Align="PopoverAlign.End" Strategy="PositioningStrategy.Fixed">
+                        <BbDropdownMenuItem OnClick="@(async _ => await OnEdit.InvokeAsync(rule))">
+                            @L["Edit"]
+                        </BbDropdownMenuItem>
+                        <BbDropdownMenuItem OnClick="@(async _ => await OnDuplicate.InvokeAsync(rule))">
+                            @L["Duplicate"]
+                        </BbDropdownMenuItem>
+                        <BbDropdownMenuItem OnClick="@(async _ => await OnDelete.InvokeAsync(rule))">
+                            @L["Delete"]
+                        </BbDropdownMenuItem>
+                    </BbDropdownMenuContent>
+                </BbDropdownMenu>
+            </div>
+        </div>;
+}

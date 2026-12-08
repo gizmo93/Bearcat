@@ -72,6 +72,40 @@ public class ForumPostingRuleServiceTest
         );
     }
 
+    [Test]
+    public async Task CreateAsync_InsertAfterRule_PlacesNewRuleBelowSourceAndShiftsFollowingRules()
+    {
+        // Arrange
+        var sourceRule = new ForumPostingRule { Id = 10, SortOrder = 0 };
+        var secondRule = new ForumPostingRule { Id = 11, SortOrder = 1 };
+        var thirdRule = new ForumPostingRule { Id = 12, SortOrder = 2 };
+
+        writeRepositoryMock
+            .Setup(repository =>
+                repository.GetByDistributionSiteRegistrationAsync(5, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([sourceRule, secondRule, thirdRule]);
+
+        ForumPostingRule? addedRule = null;
+
+        writeRepositoryMock
+            .Setup(repository => repository.Add(It.IsAny<ForumPostingRule>()))
+            .Callback<ForumPostingRule>(rule => addedRule = rule);
+
+        // Act
+        await service.CreateAsync(
+            distributionSiteRegistrationId: 5,
+            input: CreateRuleInput("Season"),
+            insertAfterForumPostingRuleId: sourceRule.Id
+        );
+
+        // Assert
+        addedRule.ShouldNotBeNull().SortOrder.ShouldBe(1);
+        sourceRule.SortOrder.ShouldBe(0);
+        secondRule.SortOrder.ShouldBe(2);
+        thirdRule.SortOrder.ShouldBe(3);
+    }
+
     private static ForumPostingRuleInput CreateRuleInput(string field)
     {
         return new ForumPostingRuleInput(

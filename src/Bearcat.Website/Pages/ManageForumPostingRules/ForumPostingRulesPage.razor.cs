@@ -27,8 +27,9 @@ public partial class ForumPostingRulesPage(
     [Parameter]
     public int DistributionSiteRegistrationId { get; set; }
 
-    private const string RuleGridClass =
-        "lg:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_11rem_5rem_4rem]";
+    private const string RulesTab = "rules";
+    private const string SettingsTab = "settings";
+    private const string DryRunTab = "dry-run";
 
     private DistributionSiteRegistrationReadModel registration = null!;
 
@@ -39,6 +40,10 @@ public partial class ForumPostingRulesPage(
     private IReadOnlyList<SelectOption<string>> linkCrypterOptions = [];
     private IReadOnlyList<SelectOption<string>> imageHosterOptions = [];
     private List<ForumPostingRuleSummaryReadModel> rules = [];
+    private List<ForumPostingRuleSummaryReadModel> releaseRules = [];
+    private List<ForumPostingRuleSummaryReadModel> collectionRules = [];
+    private string ruleFilterText = string.Empty;
+    private string? activeTab = RulesTab;
     private IReadOnlyList<ForumPostingRulePreviewReadModel>? previewResults;
     private ForumPostTemplateType previewEntityType = ForumPostTemplateType.Release;
     private bool isInitialized;
@@ -104,7 +109,15 @@ public partial class ForumPostingRulesPage(
                 repository.GetAllAsync(DistributionSiteRegistrationId)
         );
 
-        rules = [.. summaries];
+        rules = summaries.ToList();
+
+        releaseRules = rules
+            .Where(rule => rule.ForumPostTemplateType == ForumPostTemplateType.Release)
+            .ToList();
+
+        collectionRules = rules
+            .Where(rule => rule.ForumPostTemplateType == ForumPostTemplateType.ReleaseCollection)
+            .ToList();
     }
 
     private async Task ShowAddDialogAsync()
@@ -167,6 +180,46 @@ public partial class ForumPostingRulesPage(
         }
     }
 
+    private async Task ShowDuplicateDialogAsync(ForumPostingRuleSummaryReadModel rule)
+    {
+        var copyName = CopyNameGenerator.CreateCopyName(
+            sourceName: rule.Name,
+            existingNames: rules.Select(candidate => candidate.Name).ToList(),
+            copyNameFormat: L["CopyName"],
+            numberedCopyNameFormat: L["NumberedCopyName"]
+        );
+
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(CreateOrEditForumPostingRuleDialog.DistributionSiteRegistrationId)] =
+                DistributionSiteRegistrationId,
+            [nameof(CreateOrEditForumPostingRuleDialog.TemplateOutputFormat)] =
+                registration.TemplateOutputFormat,
+            [nameof(CreateOrEditForumPostingRuleDialog.RegistrationKind)] = registration.Kind,
+            [nameof(CreateOrEditForumPostingRuleDialog.SourceForumPostingRuleId)] =
+                rule.ForumPostingRuleId,
+            [nameof(CreateOrEditForumPostingRuleDialog.CopyName)] = copyName,
+        };
+
+        var dialog = await dialogService.OpenAsync<CreateOrEditForumPostingRuleDialog>(
+            parameters,
+            new DialogOpenOptions
+            {
+                Title = L["DuplicateNamedItem", rule.Name],
+                Description = L["ForumPostingRuleDialogDescription"],
+                Size = DialogSize.Large,
+                ShowClose = true,
+                PreventClose = true,
+            }
+        );
+
+        if (!dialog.Cancelled)
+        {
+            await LoadRulesAsync();
+            previewResults = null;
+        }
+    }
+
     private async Task DeleteAsync(ForumPostingRuleSummaryReadModel rule)
     {
         var result = await dialogService.ConfirmAsync(
@@ -192,8 +245,12 @@ public partial class ForumPostingRulesPage(
         previewResults = null;
     }
 
-    private async Task ToggleIsEnabledAsync(ForumPostingRuleSummaryReadModel rule, bool isEnabled)
+    private async Task ToggleIsEnabledAsync(
+        (ForumPostingRuleSummaryReadModel Rule, bool IsEnabled) toggle
+    )
     {
+        var (rule, isEnabled) = toggle;
+
         await operationRunner.RunAsync(
             (ForumPostingRuleService service) =>
                 service.ToggleIsEnabledAsync(rule.ForumPostingRuleId, isEnabled)
@@ -375,14 +432,31 @@ public partial class ForumPostingRulesPage(
         toastService.Success(L["ForumServiceRestrictionsSaved", registration.Name]);
     }
 
-    private async Task ReorderByDragAsync((int OldIndex, int NewIndex) move)
+    private void HandleTabChanged(string? value)
     {
-        if (!SortableListReordering.TryMoveItem(rules, move))
+        activeTab = value;
+    }
+
+    private Task ReorderReleaseRulesAsync((int OldIndex, int NewIndex) move) =>
+        ReorderAsync(releaseRules, move);
+
+    private Task ReorderCollectionRulesAsync((int OldIndex, int NewIndex) move) =>
+        ReorderAsync(collectionRules, move);
+
+    private async Task ReorderAsync(
+        List<ForumPostingRuleSummaryReadModel> typeRules,
+        (int OldIndex, int NewIndex) move
+    )
+    {
+        if (!SortableListReordering.TryMoveItem(typeRules, move))
         {
             return;
         }
 
-        var ordered = rules.Select(candidate => candidate.ForumPostingRuleId).ToList();
+        var ordered = releaseRules
+            .Concat(collectionRules)
+            .Select(candidate => candidate.ForumPostingRuleId)
+            .ToList();
 
         await operationRunner.RunAsync(
             (ForumPostingRuleService service) =>

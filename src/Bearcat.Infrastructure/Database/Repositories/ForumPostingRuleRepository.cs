@@ -27,6 +27,7 @@ public class ForumPostingRuleRepository(
                 rule.DistributionSiteRegistrationId,
                 rule.SortOrder,
                 rule.Name,
+                rule.ConditionJson,
                 rule.TargetNodeId,
                 rule.TargetPathSnapshot,
                 rule.ThreadPrefixIds,
