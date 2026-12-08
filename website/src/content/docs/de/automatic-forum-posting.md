@@ -26,10 +26,13 @@ wie viele Regeln die jeweilige Seite hat.
 ![distribution-site-rules.png](../images/distribution-site-rules.png)
 
 Klicke auf die Zahl, um die Seite zu öffnen, oder nutze **Postingregeln** im Zeilenmenü.
+Oben steht der Schalter **Automatisches Posten**, darunter die Tabs **Regeln**, **Einstellungen** und **Probelauf**.
 
 ![posting-rules-page.png](../images/posting-rules-page.png)
 
 ## Einstellungen pro Seite
+
+Der Schalter für **Automatisches Posten** bleibt oben auf jedem Tab sichtbar. Alle anderen Einstellungen für die Seite findest du im Tab **Einstellungen**.
 
 **Automatisches Posten** ist standardmässig aus. Du kannst Regeln trotzdem in der Vorschau prüfen und **Posten** in der Postwarteschlange nutzen.
 Ist es aktiviert, läuft die Hintergrundaufgabe "Automatic forum posting" standardmässig alle 15 Minuten.
@@ -55,7 +58,7 @@ gleichzeitig. Pro Seite läuft immer nur ein Post auf einmal. Mit `1` werden die
 
 ## Hoster, Linkcrypter und Bildhoster
 
-Auf der Seite **Postingregeln** legst du unter den Einstellungen pro Seite fest, welche Hoster, Linkcrypter und Bildhoster
+Im Tab **Einstellungen** der Seite **Postingregeln** legst du fest, welche Hoster, Linkcrypter und Bildhoster
 im Post vorkommen dürfen. Diese Hosterregeln gelten für automatische Posts und manuelle Entwürfe.
 
 Für jede der drei Kategorien gibt es zwei Listen:
@@ -93,6 +96,9 @@ Klicke auf **Neue Postingregel**. Fülle die folgenden Felder aus:
 - **Aktiviert**: deaktivierte Regeln werden beim Abgleich übersprungen.
 
 ![add-or-edit-rule.png](../images/add-or-edit-rule.png)
+
+Willst du eine ähnliche Regel anlegen, wähle **Duplizieren** im Zeilenmenü. Der Dialog öffnet sich mit den
+Einstellungen der bestehenden Regel. Die Kopie ist zunächst deaktiviert und erscheint direkt darunter.
 
 ## Bedingungen
 
@@ -156,13 +162,16 @@ Genre gleich ist.
 
 ## Regeln sortieren
 
-Bearcat verwendet die erste passende Regel für den jeweiligen Typ: Release oder Collection.
-Beide Regeltypen stehen in derselben Liste. Ein Badge unter dem Vorlagennamen zeigt den Typ.
+Der Tab **Regeln** zeigt Releaseregeln und Collectionregeln in getrennten Listen.
+Bearcat verwendet jeweils die erste passende Regel.
 Ziehe Regeln am Griff links in die gewünschte Reihenfolge. Setze spezifische Regeln vor allgemeine.
+
+Unter jedem Regelnamen siehst du eine kurze Zusammenfassung der Bedingungen.
+**Regeln filtern** durchsucht Namen, Ziele, Vorlagen und Bedingungen. Solange ein Filter aktiv ist, ist das Sortieren deaktiviert.
 
 ## Probelauf
 
-Speichere deine Regeln. Wähle unter **Probelauf** unten auf der Seite **Releases** oder **Collections**
+Speichere deine Regeln. Öffne den Tab **Probelauf**, wähle **Releases** oder **Collections**
 und klicke auf **Vorschau**. Die Vorschau zeigt für aktuelle Einträge die passende Regel und das Ziel
 oder **Kein Treffer**. Dabei wird nichts gepostet.
 
