@@ -79,6 +79,11 @@ public partial class ReleaseSearchFilters : ComponentBase
             ))
             .ToList();
 
+    private IReadOnlyList<SelectOption<ReleaseFailureKind?>> FailureKindOptions =>
+        Enum.GetValues<ReleaseFailureKind>()
+            .Select(kind => new SelectOption<ReleaseFailureKind?>(kind, L.Localize(kind)))
+            .ToList();
+
     private Task ApplyAsync(ReleaseSearchQuery query) => OnQueryChanged.InvokeAsync(query);
 
     private Task ResetAllAsync() => OnQueryChanged.InvokeAsync(EmptyQuery);

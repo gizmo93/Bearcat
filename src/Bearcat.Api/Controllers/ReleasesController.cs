@@ -48,6 +48,7 @@ public class ReleasesController(
             ArchiveFileName: request.ArchiveFileName,
             UploadId: request.UploadId,
             InPostQueue: request.InPostQueue,
+            FailureKind: request.FailureKind,
             PageIndex: request.PageIndex,
             PageSize: request.PageSize
         );

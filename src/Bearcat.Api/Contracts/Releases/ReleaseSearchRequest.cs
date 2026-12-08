@@ -56,6 +56,11 @@ public record ReleaseSearchRequest
     /// </summary>
     public bool? InPostQueue { get; init; }
 
+    /// <summary>
+    /// ImageUploadFailed returns releases with a failed image upload. LinkCrypterContainerFailed returns releases with a release link crypter container whose creation or update failed.
+    /// </summary>
+    public ReleaseFailureKind? FailureKind { get; init; }
+
     public int PageIndex { get; init; }
 
     public int PageSize { get; init; } = 10;

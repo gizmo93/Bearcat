@@ -81,6 +81,11 @@ public static class LocalizationExtensions
 
     public static string Localize(
         this IStringLocalizer<UiResource> localizer,
+        ReleaseFailureKind failureKind
+    ) => localizer[$"ReleaseFailureKind.{failureKind}"];
+
+    public static string Localize(
+        this IStringLocalizer<UiResource> localizer,
         UploadSource uploadSource
     ) => localizer[$"UploadSource.{uploadSource}"];
 

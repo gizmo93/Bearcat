@@ -2321,7 +2321,7 @@ public class ReleaseReadRepository(
             || downloadLink.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static IQueryable<Release> ApplyReleaseSearch(
+    private IQueryable<Release> ApplyReleaseSearch(
         IQueryable<Release> releases,
         ReleaseSearchQuery query
     )
@@ -2410,6 +2410,34 @@ public class ReleaseReadRepository(
             releases = releases.Where(
                 query.InPostQueue.Value ? IsReadyForPostQueue : IsNotReadyForPostQueue
             );
+        }
+
+        if (query.FailureKind is ReleaseFailureKind.ImageUploadFailed)
+        {
+            releases = releases.Where(r =>
+                r.ImageUploadConfigs.Any(config =>
+                    config.ImageUploads.Any(upload => upload.UploadState == UploadState.Failed)
+                )
+            );
+        }
+
+        if (query.FailureKind is ReleaseFailureKind.LinkCrypterContainerFailed)
+        {
+            var failedContainers = dbRead.LinkCrypterContainers.Where(container =>
+                container.State == LinkCrypterContainerState.CreationFailed
+                || container.State == LinkCrypterContainerState.UpdateFailed
+            );
+
+            var releaseIdsWithFailedContainer = failedContainers
+                .Where(container => container.UploadId != null)
+                .Select(container => container.Upload!.UploadConfig.ReleaseId)
+                .Concat(
+                    failedContainers
+                        .Where(container => container.ReleaseId != null)
+                        .Select(container => container.ReleaseId!.Value)
+                );
+
+            releases = releases.Where(r => releaseIdsWithFailedContainer.Contains(r.Id));
         }
 
         var postedLocationUrl = SearchTextPatterns.TrimOrNullWhenEmpty(query.PostedLocationUrl);

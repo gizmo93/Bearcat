@@ -103,6 +103,9 @@ public partial class AllReleasesPage(
     [SupplyParameterFromQuery(Name = "upload")]
     public string? UploadId { get; set; }
 
+    [SupplyParameterFromQuery(Name = "failed")]
+    public string? FailureKind { get; set; }
+
     [SupplyParameterFromQuery(Name = "sort")]
     public string? SortOrder { get; set; }
 
