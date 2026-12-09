@@ -653,6 +653,173 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetPostQueueAsync_ReuploadWithReleaseContainerOfPreviousUpload_HidesRelease()
+    {
+        // Arrange
+        await AddPostQueueReleaseAsync(
+            "Bearcat.ReuploadPreviousContainer.2026-GRP",
+            [
+                new PostQueueConfigSpec(
+                    [
+                        new PostQueueUploadSpec(UploadState.Completed, 60),
+                        new PostQueueUploadSpec(UploadState.Completed, 5),
+                    ],
+                    LinkCrypters:
+                    [
+                        new PostQueueLinkCrypterSpec(
+                            HasContainer: true,
+                            ContainerHasLatestUpload: false
+                        ),
+                    ]
+                ),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetPostQueueAsync_ReuploadWithReleaseContainerOfLatestUpload_ShowsRelease()
+    {
+        // Arrange
+        var release = await AddPostQueueReleaseAsync(
+            "Bearcat.ReuploadLatestContainer.2026-GRP",
+            [
+                new PostQueueConfigSpec(
+                    [
+                        new PostQueueUploadSpec(UploadState.Completed, 60),
+                        new PostQueueUploadSpec(UploadState.Completed, 5),
+                    ],
+                    LinkCrypters:
+                    [
+                        new PostQueueLinkCrypterSpec(
+                            HasContainer: true,
+                            ContainerHasLatestUpload: true
+                        ),
+                    ]
+                ),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(1);
+        result.ShouldHaveSingleItem().ReleaseId.ShouldBe(release.Id);
+    }
+
+    [Test]
+    public async Task GetPostQueueAsync_ReuploadWithReleaseContainerUpdateFailedForLatestUpload_HidesRelease()
+    {
+        // Arrange
+        await AddPostQueueReleaseAsync(
+            "Bearcat.ReuploadUpdateFailed.2026-GRP",
+            [
+                new PostQueueConfigSpec(
+                    [
+                        new PostQueueUploadSpec(UploadState.Completed, 60),
+                        new PostQueueUploadSpec(UploadState.Completed, 5),
+                    ],
+                    LinkCrypters:
+                    [
+                        new PostQueueLinkCrypterSpec(
+                            HasContainer: true,
+                            ContainerState: LinkCrypterContainerState.UpdateFailed
+                        ),
+                    ]
+                ),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetPostQueueAsync_ReuploadWithAllHostersContainerOfPreviousUpload_HidesRelease()
+    {
+        // Arrange
+        await AddPostQueueReleaseAsync(
+            "Bearcat.ReuploadPreviousAllHosters.2026-GRP",
+            [
+                new PostQueueConfigSpec(
+                    [
+                        new PostQueueUploadSpec(UploadState.Completed, 60),
+                        new PostQueueUploadSpec(UploadState.Completed, 5),
+                    ],
+                    LinkCrypters:
+                    [
+                        new PostQueueLinkCrypterSpec(
+                            HasContainer: true,
+                            Scope: LinkCrypterContainerScope.ReleaseAllHosters,
+                            ContainerHasLatestUpload: false
+                        ),
+                    ]
+                ),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetPostQueueAsync_ReuploadWithAllHostersContainerOfLatestUpload_ShowsRelease()
+    {
+        // Arrange
+        var release = await AddPostQueueReleaseAsync(
+            "Bearcat.ReuploadLatestAllHosters.2026-GRP",
+            [
+                new PostQueueConfigSpec(
+                    [
+                        new PostQueueUploadSpec(UploadState.Completed, 60),
+                        new PostQueueUploadSpec(UploadState.Completed, 5),
+                    ],
+                    LinkCrypters:
+                    [
+                        new PostQueueLinkCrypterSpec(
+                            HasContainer: true,
+                            Scope: LinkCrypterContainerScope.ReleaseAllHosters,
+                            ContainerHasLatestUpload: true
+                        ),
+                    ]
+                ),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(1);
+        result.ShouldHaveSingleItem().ReleaseId.ShouldBe(release.Id);
+    }
+
+    [Test]
     public async Task GetPostQueueAsync_InactiveLinkCrypterWithoutContainer_IsIgnored_ShowsRelease()
     {
         // Arrange
@@ -1195,19 +1362,20 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
             };
             DbContext.AddRange(archiveConfig, hosterRegistration, uploadConfig);
 
-            foreach (var uploadSpec in configSpec.Uploads)
-            {
-                AddUploadToConfig(name, uploadConfig, uploadSpec);
-            }
+            var uploads = configSpec
+                .Uploads.Select(uploadSpec => AddUploadToConfig(name, uploadConfig, uploadSpec))
+                .ToList();
 
             var linkCrypterIndex = 0;
             foreach (var linkCrypterSpec in configSpec.LinkCrypters)
             {
                 linkCrypterIndex++;
                 AddLinkCrypterToConfig(
-                    $"{name} {configIndex}-{linkCrypterIndex}",
-                    uploadConfig,
-                    linkCrypterSpec
+                    name: $"{name} {configIndex}-{linkCrypterIndex}",
+                    release: release,
+                    uploadConfig: uploadConfig,
+                    uploads: uploads,
+                    spec: linkCrypterSpec
                 );
             }
         }
@@ -1242,7 +1410,9 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
 
     private void AddLinkCrypterToConfig(
         string name,
+        Release release,
         UploadConfig uploadConfig,
+        IReadOnlyList<Upload> uploads,
         PostQueueLinkCrypterSpec spec
     )
     {
@@ -1262,20 +1432,46 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
         };
         DbContext.AddRange(linkCrypterRegistration, uploadConfigLinkCrypter);
 
-        if (spec.HasContainer)
+        if (!spec.HasContainer)
         {
-            DbContext.Add(
-                new LinkCrypterContainer
+            return;
+        }
+
+        var uploadsByRecency = uploads
+            .OrderByDescending(upload => upload.UploadedAt ?? upload.CreatedAt)
+            .ToList();
+
+        var containerUpload = spec.ContainerHasLatestUpload
+            ? uploadsByRecency.First()
+            : uploadsByRecency.Last();
+
+        var container = new LinkCrypterContainer
+        {
+            Scope = spec.Scope,
+            LinkCrypterRegistration = linkCrypterRegistration,
+            ContainerUrl = $"https://filecrypt.example/{name}",
+            State = spec.ContainerState,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        if (spec.Scope == LinkCrypterContainerScope.ReleaseAllHosters)
+        {
+            container.Release = release;
+            container.SourceUploads.Add(
+                new LinkCrypterContainerSourceUpload
                 {
-                    Scope = spec.Scope,
-                    UploadConfigLinkCrypter = uploadConfigLinkCrypter,
-                    LinkCrypterRegistration = linkCrypterRegistration,
-                    ContainerUrl = $"https://filecrypt.example/{name}",
-                    State = LinkCrypterContainerState.Created,
-                    CreatedAt = DateTime.UtcNow,
+                    LinkCrypterContainer = container,
+                    Upload = containerUpload,
                 }
             );
         }
+        else
+        {
+            container.UploadConfigLinkCrypter = uploadConfigLinkCrypter;
+            container.Upload = containerUpload;
+        }
+
+        DbContext.Add(container);
     }
 
     private void AddImageUploadConfig(Release release, string name, PostQueueImageConfigSpec spec)
@@ -1311,7 +1507,11 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
         }
     }
 
-    private void AddUploadToConfig(string name, UploadConfig uploadConfig, PostQueueUploadSpec spec)
+    private Upload AddUploadToConfig(
+        string name,
+        UploadConfig uploadConfig,
+        PostQueueUploadSpec spec
+    )
     {
         var createdAt = DateTime.UtcNow.AddMinutes(-spec.CreatedMinutesAgo);
         var upload = new Upload
@@ -1366,6 +1566,8 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
         }
 
         DbContext.Add(upload);
+
+        return upload;
     }
 
     private sealed record PostQueueUploadSpec(
@@ -1387,7 +1589,9 @@ public class ReleaseReadRepositoryTest(DatabaseProvider databaseProvider)
     private sealed record PostQueueLinkCrypterSpec(
         bool HasContainer,
         LinkCrypterContainerScope Scope = LinkCrypterContainerScope.Release,
-        bool RegistrationActive = true
+        bool RegistrationActive = true,
+        bool ContainerHasLatestUpload = true,
+        LinkCrypterContainerState ContainerState = LinkCrypterContainerState.Created
     );
 
     private sealed record PostQueueImageConfigSpec(
