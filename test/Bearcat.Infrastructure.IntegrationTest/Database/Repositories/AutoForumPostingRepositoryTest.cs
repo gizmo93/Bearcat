@@ -1082,11 +1082,20 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
                     LinkCrypterRegistration = linkCrypterRegistration,
                 },
                 LinkCrypterRegistration = linkCrypterRegistration,
+                Upload = GetLatestLocalUpload(uploadConfig),
                 ContainerUrl = "https://crypter.example/container",
                 State = state,
                 CreatedAt = createdAt,
             }
         );
+    }
+
+    private Upload? GetLatestLocalUpload(UploadConfig uploadConfig)
+    {
+        return DbContext
+            .Uploads.Local.Where(upload => upload.UploadConfig == uploadConfig)
+            .OrderByDescending(upload => upload.UploadedAt ?? upload.CreatedAt)
+            .FirstOrDefault();
     }
 
     private ImageUploadConfig AddImageUploadConfig(
@@ -1138,17 +1147,23 @@ public class AutoForumPostingRepositoryTest(DatabaseProvider databaseProvider)
             }
         );
 
-        DbContext.LinkCrypterContainers.Add(
-            new LinkCrypterContainer
+        var container = new LinkCrypterContainer
+        {
+            Scope = LinkCrypterContainerScope.ReleaseAllHosters,
+            Release = uploadConfig.Release,
+            LinkCrypterRegistration = linkCrypterRegistration,
+            ContainerUrl = "https://crypter.example/all-hosters",
+            State = LinkCrypterContainerState.Created,
+            CreatedAt = createdAt,
+        };
+        container.SourceUploads.Add(
+            new LinkCrypterContainerSourceUpload
             {
-                Scope = LinkCrypterContainerScope.ReleaseAllHosters,
-                Release = uploadConfig.Release,
-                LinkCrypterRegistration = linkCrypterRegistration,
-                ContainerUrl = "https://crypter.example/all-hosters",
-                State = LinkCrypterContainerState.Created,
-                CreatedAt = createdAt,
+                LinkCrypterContainer = container,
+                Upload = GetLatestLocalUpload(uploadConfig)!,
             }
         );
+        DbContext.LinkCrypterContainers.Add(container);
     }
 
     private void AddCollectionSlotContainer(

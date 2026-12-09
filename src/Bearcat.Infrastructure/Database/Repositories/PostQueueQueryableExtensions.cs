@@ -21,7 +21,16 @@ internal static class PostQueueQueryableExtensions
                         lc.ContainerScope == LinkCrypterContainerScope.Release
                         && lc.LinkCrypterRegistration.IsActive
                     )
-                    .All(lc => lc.LinkCrypterContainers.Any())
+                    .All(lc =>
+                        lc.LinkCrypterContainers.Any(c =>
+                            c.State != LinkCrypterContainerState.UpdateFailed
+                            && c.UploadId
+                                == uc.Uploads.OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
+                                    .ThenByDescending(u => u.Id)
+                                    .Select(u => (int?)u.Id)
+                                    .FirstOrDefault()
+                        )
+                    )
                 && uc.LinkCrypters.Where(lc =>
                         lc.ContainerScope == LinkCrypterContainerScope.ReleaseAllHosters
                         && lc.LinkCrypterRegistration.IsActive
@@ -30,6 +39,13 @@ internal static class PostQueueQueryableExtensions
                         r.LinkCrypterContainers.Any(c =>
                             c.Scope == LinkCrypterContainerScope.ReleaseAllHosters
                             && c.LinkCrypterRegistrationId == lc.LinkCrypterRegistrationId
+                            && c.SourceUploads.Any(source =>
+                                source.UploadId
+                                == uc.Uploads.OrderByDescending(u => u.UploadedAt ?? u.CreatedAt)
+                                    .ThenByDescending(u => u.Id)
+                                    .Select(u => (int?)u.Id)
+                                    .FirstOrDefault()
+                            )
                         )
                     )
             )
@@ -62,6 +78,15 @@ internal static class PostQueueQueryableExtensions
                                 container.Scope == LinkCrypterContainerScope.ReleaseCollection
                                 && container.LinkCrypterRegistrationId
                                     == lc.LinkCrypterRegistrationId
+                                && container.SourceUploads.Any(source =>
+                                    source.UploadId
+                                    == uc.Uploads.OrderByDescending(u =>
+                                            u.UploadedAt ?? u.CreatedAt
+                                        )
+                                        .ThenByDescending(u => u.Id)
+                                        .Select(u => (int?)u.Id)
+                                        .FirstOrDefault()
+                                )
                             )
                         )
                 )

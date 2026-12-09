@@ -432,6 +432,70 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetPostQueueAsync_ReuploadWithSlotContainerOfPreviousUpload_HidesCollection()
+    {
+        // Arrange
+        await AddPostQueueCollectionAsync(
+            "ReuploadPreviousContainer.Collection",
+            [
+                new CollectionReleaseSpec([
+                    new CollectionConfigSpec(
+                        [
+                            new CollectionUploadSpec(UploadState.Completed, 60),
+                            new CollectionUploadSpec(UploadState.Completed, 5),
+                        ],
+                        LinkCrypters:
+                        [
+                            new CollectionLinkCrypterSpec(
+                                HasContainer: true,
+                                ContainerHasLatestUpload: false
+                            ),
+                        ]
+                    ),
+                ]),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(0);
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetPostQueueAsync_ReuploadWithSlotContainerOfLatestUpload_ShowsCollection()
+    {
+        // Arrange
+        var collection = await AddPostQueueCollectionAsync(
+            "ReuploadLatestContainer.Collection",
+            [
+                new CollectionReleaseSpec([
+                    new CollectionConfigSpec(
+                        [
+                            new CollectionUploadSpec(UploadState.Completed, 60),
+                            new CollectionUploadSpec(UploadState.Completed, 5),
+                        ],
+                        LinkCrypters: [new CollectionLinkCrypterSpec(HasContainer: true)]
+                    ),
+                ]),
+            ]
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetPostQueueAsync(CancellationToken.None);
+        var count = await repository.CountPostQueueAsync(CancellationToken.None);
+
+        // Assert
+        count.ShouldBe(1);
+        result.ShouldHaveSingleItem().ReleaseCollectionId.ShouldBe(collection.Id);
+    }
+
+    [Test]
     public async Task GetPostQueueAsync_InactiveSlotLinkCrypterWithoutContainer_IsIgnored_ShowsCollection()
     {
         // Arrange
@@ -618,20 +682,22 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
                 }
                 DbContext.AddRange(archiveConfig, hosterRegistration, uploadConfig);
 
-                foreach (var uploadSpec in configSpec.Uploads)
-                {
-                    AddCollectionUpload(name, uploadConfig, uploadSpec);
-                }
+                var uploads = configSpec
+                    .Uploads.Select(uploadSpec =>
+                        AddCollectionUpload(name, uploadConfig, uploadSpec)
+                    )
+                    .ToList();
 
                 var linkCrypterIndex = 0;
                 foreach (var linkCrypterSpec in configSpec.LinkCrypters)
                 {
                     linkCrypterIndex++;
                     AddCollectionLinkCrypter(
-                        $"{name} {releaseIndex}-{configIndex}-{linkCrypterIndex}",
-                        uploadConfig,
-                        uploadSlot,
-                        linkCrypterSpec
+                        name: $"{name} {releaseIndex}-{configIndex}-{linkCrypterIndex}",
+                        uploadConfig: uploadConfig,
+                        uploadSlot: uploadSlot,
+                        uploads: uploads,
+                        spec: linkCrypterSpec
                     );
                 }
             }
@@ -657,6 +723,7 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
         string name,
         UploadConfig uploadConfig,
         CollectionUploadSlot? uploadSlot,
+        IReadOnlyList<Upload> uploads,
         CollectionLinkCrypterSpec spec
     )
     {
@@ -676,20 +743,35 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
         };
         DbContext.AddRange(linkCrypterRegistration, uploadConfigLinkCrypter);
 
-        if (spec.HasContainer && uploadSlot is not null)
+        if (!spec.HasContainer || uploadSlot is null)
         {
-            DbContext.Add(
-                new LinkCrypterContainer
-                {
-                    Scope = LinkCrypterContainerScope.ReleaseCollection,
-                    CollectionUploadSlot = uploadSlot,
-                    LinkCrypterRegistration = linkCrypterRegistration,
-                    ContainerUrl = $"https://filecrypt.example/{name}",
-                    State = LinkCrypterContainerState.Created,
-                    CreatedAt = DateTime.UtcNow,
-                }
-            );
+            return;
         }
+
+        var uploadsByRecency = uploads
+            .OrderByDescending(upload => upload.UploadedAt ?? upload.CreatedAt)
+            .ToList();
+        var containerUpload = spec.ContainerHasLatestUpload
+            ? uploadsByRecency.First()
+            : uploadsByRecency.Last();
+
+        var container = new LinkCrypterContainer
+        {
+            Scope = LinkCrypterContainerScope.ReleaseCollection,
+            CollectionUploadSlot = uploadSlot,
+            LinkCrypterRegistration = linkCrypterRegistration,
+            ContainerUrl = $"https://filecrypt.example/{name}",
+            State = LinkCrypterContainerState.Created,
+            CreatedAt = DateTime.UtcNow,
+        };
+        container.SourceUploads.Add(
+            new LinkCrypterContainerSourceUpload
+            {
+                LinkCrypterContainer = container,
+                Upload = containerUpload,
+            }
+        );
+        DbContext.Add(container);
     }
 
     private void AddCollectionImageUploadConfig(
@@ -728,7 +810,7 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
         }
     }
 
-    private void AddCollectionUpload(
+    private Upload AddCollectionUpload(
         string name,
         UploadConfig uploadConfig,
         CollectionUploadSpec spec
@@ -787,6 +869,8 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
         }
 
         DbContext.Add(upload);
+
+        return upload;
     }
 
     private sealed record CollectionUploadSpec(
@@ -810,7 +894,8 @@ public class ReleaseCollectionPostQueueTest(DatabaseProvider databaseProvider)
 
     private sealed record CollectionLinkCrypterSpec(
         bool HasContainer,
-        bool RegistrationActive = true
+        bool RegistrationActive = true,
+        bool ContainerHasLatestUpload = true
     );
 
     private sealed record CollectionImageConfigSpec(bool HasUpload, bool HosterActive = true);
