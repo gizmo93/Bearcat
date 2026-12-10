@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Bearcat.Domain.UseCases.ManageReleaseCollections.ReadModels;
 
 namespace Bearcat.Website.Pages.ManageReleaseCollections.Overview;
 
@@ -13,7 +14,7 @@ public static partial class ReleaseCollectionEpisodeLabel
 
         var distinctSeasonCount = seasonAndEpisodeMatches
             .Where(match => match.Success)
-            .Select(match => int.Parse(match.Groups["season"].Value, CultureInfo.InvariantCulture))
+            .Select(match => ParseGroup(match, "season"))
             .Distinct()
             .Count();
 
@@ -25,6 +26,31 @@ public static partial class ReleaseCollectionEpisodeLabel
             )
             .ToList();
     }
+
+    public static IReadOnlyList<ReleaseCollectionReleaseReadModel> SortByEpisode(
+        IReadOnlyList<ReleaseCollectionReleaseReadModel> releases
+    )
+    {
+        var releasesWithMatch = releases
+            .Select(release => new
+            {
+                Release = release,
+                Match = SeasonAndEpisodeRegex().Match(release.Name),
+            })
+            .ToList();
+
+        return releasesWithMatch
+            .OrderBy(item => item.Match.Success ? 0 : 1)
+            .ThenBy(item => item.Match.Success ? ParseGroup(item.Match, "season") : 0)
+            .ThenBy(item => item.Match.Success ? ParseGroup(item.Match, "episode") : 0)
+            .ThenBy(item => item.Release.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Release.ReleaseId)
+            .Select(item => item.Release)
+            .ToList();
+    }
+
+    private static int ParseGroup(Match match, string groupName) =>
+        int.Parse(match.Groups[groupName].Value, CultureInfo.InvariantCulture);
 
     private static string CreateEpisodeLabel(Match match, bool isSeasonShown) =>
         isSeasonShown

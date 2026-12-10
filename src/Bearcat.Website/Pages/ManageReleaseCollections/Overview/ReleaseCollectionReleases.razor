@@ -32,7 +32,7 @@
                 <span></span>
             </div>
 
-            @foreach (var release in Releases)
+            @foreach (var release in releasesSortedByEpisode)
             {
                 var episodeLabel = episodeLabelsByReleaseId[release.ReleaseId];
                 var latestUploadAt = GetLatestUploadAt(release);

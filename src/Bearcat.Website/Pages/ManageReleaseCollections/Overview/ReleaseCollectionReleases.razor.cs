@@ -28,13 +28,18 @@ public partial class ReleaseCollectionReleases(
     [Parameter]
     public EventCallback OnReleasesChanged { get; set; }
 
+    private IReadOnlyList<ReleaseCollectionReleaseReadModel> releasesSortedByEpisode = [];
+
     private Dictionary<int, string?> episodeLabelsByReleaseId = [];
 
     protected override void OnParametersSet()
     {
+        releasesSortedByEpisode = ReleaseCollectionEpisodeLabel.SortByEpisode(Releases);
+
         var episodeLabels = ReleaseCollectionEpisodeLabel.GetEpisodeLabels(
             Releases.Select(release => release.Name).ToList()
         );
+
         episodeLabelsByReleaseId = Releases
             .Zip(episodeLabels)
             .ToDictionary(pair => pair.First.ReleaseId, pair => pair.Second);
