@@ -4664,6 +4664,14 @@ body:has([aria-modal="true"]) [role="menu"] {
     margin-block: -0.25rem;
 }
 
+.bearcat-menu-caret {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-left: -0.125rem;
+    opacity: 0.6;
+}
+
 .bearcat-release-bulk-action-bar {
     position: fixed;
     bottom: calc(20px + env(safe-area-inset-bottom, 0px));

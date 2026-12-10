@@ -31,6 +31,16 @@ public interface IUploadStateRepository
         CancellationToken cancellationToken
     );
 
+    Task<IReadOnlyList<UploadConfig>> GetUploadConfigsWithoutUploadsOfReleasesAsync(
+        IReadOnlyList<int> releaseIds,
+        CancellationToken cancellationToken
+    );
+
+    Task<IReadOnlyList<UploadConfig>> GetUploadConfigsWithoutUploadsOfReleaseCollectionsAsync(
+        IReadOnlyList<int> releaseCollectionIds,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyList<Upload>> GetUploadsDueForAutomaticReuploadAsync(
         DateTime localNow,
         int maximumUploadCount,

@@ -33,27 +33,48 @@
         <BulkActionMenuButton Label="@L["Change"]"
                               Icon="pencil"
                               Entries="ChangeMenuEntries" />
-        @if (!Selection.AreAllSearchHitsSelected)
-        {
-            <BbButton Variant="ButtonVariant.Ghost"
-                      Size="ButtonSize.Small"
-                      Class="shrink-0"
-                      AriaLabel="@L["ReuploadNotFullyOnlineHosters"]"
-                      title="@L["ReuploadNotFullyOnlineHosters"]"
-                      OnClick="CreateManualReuploadsAsync">
-                <LucideIcon Name="upload" class="h-4 w-4" />
-                <span class="hidden sm:inline">@L["Reupload"]</span>
-            </BbButton>
-            <BbButton Variant="ButtonVariant.Ghost"
-                      Size="ButtonSize.Small"
-                      Class="shrink-0"
-                      AriaLabel="@L["CheckOnlineStateNow"]"
-                      title="@L["CheckOnlineStateNow"]"
-                      OnClick="StartOnlineStateCheckAsync">
-                <LucideIcon Name="scan-search" class="h-4 w-4" />
-                <span class="hidden sm:inline">@L["CheckOnlineState"]</span>
-            </BbButton>
-        }
+        <BbDropdownMenu>
+            <BbDropdownMenuTrigger>
+                <BbButton Variant="ButtonVariant.Ghost"
+                          Size="ButtonSize.Small"
+                          Class="shrink-0"
+                          AriaLabel="@L["Uploads"]"
+                          title="@L["Uploads"]">
+                    <LucideIcon Name="upload" class="h-4 w-4" />
+                    <span class="hidden sm:inline">@L["Uploads"]</span>
+                    <LucideIcon Name="chevron-up" class="bearcat-menu-caret" />
+                </BbButton>
+            </BbDropdownMenuTrigger>
+            <BbDropdownMenuContent Side="PopoverSide.Top"
+                                   Align="PopoverAlign.Start"
+                                   Strategy="PositioningStrategy.Fixed">
+                <BbDropdownMenuItem Disabled="isStartingInitialUploads"
+                                    title="@L["StartUploadsNowDescription"]"
+                                    OnClick="StartInitialUploadsNowAsync">
+                    <Icon>
+                        <LucideIcon Name="play" class="h-4 w-4" />
+                    </Icon>
+                    <ChildContent>@L["StartNow"]</ChildContent>
+                </BbDropdownMenuItem>
+                @if (!Selection.AreAllSearchHitsSelected)
+                {
+                    <BbDropdownMenuItem title="@L["ReuploadNotFullyOnlineHosters"]"
+                                        OnClick="CreateManualReuploadsAsync">
+                        <Icon>
+                            <LucideIcon Name="rotate-ccw" class="h-4 w-4" />
+                        </Icon>
+                        <ChildContent>@L["Reupload"]</ChildContent>
+                    </BbDropdownMenuItem>
+                    <BbDropdownMenuItem title="@L["CheckOnlineStateNow"]"
+                                        OnClick="StartOnlineStateCheckAsync">
+                        <Icon>
+                            <LucideIcon Name="scan-search" class="h-4 w-4" />
+                        </Icon>
+                        <ChildContent>@L["CheckOnlineState"]</ChildContent>
+                    </BbDropdownMenuItem>
+                }
+            </BbDropdownMenuContent>
+        </BbDropdownMenu>
         <BbButton Variant="ButtonVariant.Ghost"
                   Size="ButtonSize.Small"
                   Class="shrink-0"

@@ -35,6 +35,16 @@
         <BbButton Variant="ButtonVariant.Ghost"
                   Size="ButtonSize.Small"
                   Class="shrink-0"
+                  Disabled="isStartingInitialUploads"
+                  AriaLabel="@L["StartUploadsNow"]"
+                  title="@L["StartUploadsNowDescription"]"
+                  OnClick="StartInitialUploadsNowAsync">
+            <LucideIcon Name="play" class="h-4 w-4" />
+            <span class="hidden sm:inline">@L["StartUploadsNow"]</span>
+        </BbButton>
+        <BbButton Variant="ButtonVariant.Ghost"
+                  Size="ButtonSize.Small"
+                  Class="shrink-0"
                   AriaLabel="@L["PostQueueRequeue"]"
                   title="@L["PostQueueRequeue"]"
                   OnClick="RequeueInPostQueueAsync">

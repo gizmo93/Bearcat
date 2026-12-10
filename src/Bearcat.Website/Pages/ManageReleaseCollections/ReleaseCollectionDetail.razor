@@ -122,6 +122,18 @@
             </div>
 
             <div class="bearcat-release-header-actions">
+                @if (releaseCollection.HasUploadConfigsWaitingForInitialUpload)
+                {
+                    <BbButton Variant="ButtonVariant.Outline"
+                              Size="ButtonSize.Small"
+                              Disabled="isStartingInitialUploads"
+                              title="@L["StartCollectionUploadsNowDescription"]"
+                              OnClick="StartInitialUploadsNowAsync">
+                        <LucideIcon Name="upload" class="h-4 w-4" />
+                        @L["StartUploadsNow"]
+                    </BbButton>
+                }
+
                 @ForumPostActions(isInStickyHeader: false)
 
                 <BbButton Variant="ButtonVariant.Outline"

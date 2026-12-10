@@ -425,6 +425,10 @@ public class ReleaseCollectionRepository(
                     )
                     .Distinct()
                     .Count(),
+                HasUploadConfigsWaitingForInitialUpload = release
+                    .UploadConfigs.AsQueryable()
+                    .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
+                    .Any(uc => !uc.Uploads.Any()),
             })
             .ToListAsync(cancellationToken);
 
@@ -496,7 +500,8 @@ public class ReleaseCollectionRepository(
                             release.Id
                         ),
                         LatestUploads: releaseLatestUploads
-                            ?? (IReadOnlyList<ReleaseLatestUploadReadModel>)[]
+                            ?? (IReadOnlyList<ReleaseLatestUploadReadModel>)[],
+                        HasUploadConfigsWaitingForInitialUpload: release.HasUploadConfigsWaitingForInitialUpload
                     );
                 })
                 .ToList(),

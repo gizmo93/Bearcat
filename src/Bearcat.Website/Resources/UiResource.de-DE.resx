@@ -2037,11 +2037,24 @@
   <data name="HosterAccountNotAssignedYet" xml:space="preserve"><value>{0} (Account noch nicht zugewiesen)</value></data>
   <data name="HosterAccountPoolStillInUse" xml:space="preserve"><value>"{0}" kann nicht gelöscht werden, weil noch {1} Uploadkonfigurationen und {2} Uploadkonfigurationsvorlagen ihn verwenden.</value></data>
   <data name="HosterRegistrationStillHoldsLastUploadsOfOtherUploadConfigs" xml:space="preserve"><value>{0} kann nicht gelöscht werden: Dort liegen noch {1} Uploads, deren Konfigurationen einen anderen Account oder Accountpool als Uploadziel verwenden. Deaktiviere den Account stattdessen und entferne ihn aus seinen Accountpools.</value></data>
+  <data name="StartNow" xml:space="preserve"><value>Jetzt starten</value></data>
   <data name="StartUploadsNow" xml:space="preserve"><value>Uploads jetzt starten</value></data>
   <data name="StartUploadsNowDescription" xml:space="preserve"><value>Erstellt die initialen Uploads sofort, statt auf den Cooldown für initiale Uploads zu warten.</value></data>
+  <data name="StartCollectionUploadsNowDescription" xml:space="preserve"><value>Erstellt die fehlenden initialen Uploads für alle Releases dieser Releasecollection sofort, statt auf den Cooldown für initiale Uploads zu warten.</value></data>
+  <data name="StartUploadsNowForSelectedReleasesConfirmation" xml:space="preserve"><value>Fehlende initiale Uploads für {0} ausgewählte(s) Release(s) jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
+  <data name="StartUploadsNowForAllSearchHitsReleasesConfirmation" xml:space="preserve"><value>Fehlende initiale Uploads für alle {0} Releases der aktuellen Suche jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
+  <data name="StartUploadsNowForAllReleasesConfirmation" xml:space="preserve"><value>Kein Filter aktiv. Fehlende initiale Uploads für alle {0} Releases jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
+  <data name="StartUploadsNowForSelectedReleaseCollectionsConfirmation" xml:space="preserve"><value>Fehlende initiale Uploads für alle Releases in {0} ausgewählte(n) Releasecollection(s) jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
+  <data name="StartUploadsNowForAllSearchHitsReleaseCollectionsConfirmation" xml:space="preserve"><value>Fehlende initiale Uploads für alle Releases in allen {0} Releasecollections der aktuellen Suche jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
+  <data name="StartUploadsNowForAllReleaseCollectionsConfirmation" xml:space="preserve"><value>Kein Filter aktiv. Fehlende initiale Uploads für alle Releases in allen {0} Releasecollections jetzt erstellen, statt auf den Cooldown für initiale Uploads zu warten?</value></data>
   <data name="InitialUploadsCreatedOne" xml:space="preserve"><value>Initialer Upload erstellt. Das Packen startet in Kürze.</value></data>
   <data name="InitialUploadsCreated" xml:space="preserve"><value>{0} initiale Uploads erstellt. Das Packen startet in Kürze.</value></data>
   <data name="InitialUploadsBlockedByQualityGate" xml:space="preserve"><value>Die Uploads wurden nicht gestartet, weil das Release sein Quality Gate nicht besteht.</value></data>
+  <data name="InitialUploadsBlockedByQualityGateMultipleReleases" xml:space="preserve"><value>Die Uploads wurden nicht gestartet, weil {0} Releases ihr Quality Gate nicht bestehen.</value></data>
+  <data name="InitialUploadsCreatedOneWithOneBlockedRelease" xml:space="preserve"><value>Initialer Upload erstellt. 1 Release wurde übersprungen, weil es sein Quality Gate nicht besteht.</value></data>
+  <data name="InitialUploadsCreatedOneWithBlockedReleases" xml:space="preserve"><value>Initialer Upload erstellt. {0} Releases wurden übersprungen, weil sie ihr Quality Gate nicht bestehen.</value></data>
+  <data name="InitialUploadsCreatedWithOneBlockedRelease" xml:space="preserve"><value>{0} initiale Uploads erstellt. 1 Release wurde übersprungen, weil es sein Quality Gate nicht besteht.</value></data>
+  <data name="InitialUploadsCreatedWithBlockedReleases" xml:space="preserve"><value>{0} initiale Uploads erstellt. {1} Releases wurden übersprungen, weil sie ihr Quality Gate nicht bestehen.</value></data>
   <data name="NoInitialUploadsPending" xml:space="preserve"><value>Alle Uploadkonfigurationen haben bereits einen Upload.</value></data>
     <data name="FirstStartSetup" xml:space="preserve"><value>Erste Einrichtung</value></data>
   <data name="FirstStartSetupIntro" xml:space="preserve"><value>Richte Bearcat Schritt für Schritt ein. Du kannst jeden Schritt überspringen und alles später ändern.</value></data>

@@ -9,6 +9,8 @@ using Bearcat.Domain.UseCases.BulkChangeReleaseCollections.PostQueueRequeue.Read
 using Bearcat.Domain.UseCases.ManageReleaseCollections;
 using Bearcat.Domain.UseCases.ManageReleaseCollections.Dto;
 using Bearcat.Domain.UseCases.ManageReleaseCollections.ReadModels;
+using Bearcat.Domain.UseCases.ManageReleaseCollections.Repositories;
+using Bearcat.Domain.UseCases.ManageUploads.UploadCreation;
 using Bearcat.Domain.ValueObjects;
 using Bearcat.Website.ScopedOperations;
 using Bearcat.Website.Shared;
@@ -46,6 +48,8 @@ public partial class ReleaseCollectionBulkActionBar(
 
     [Parameter]
     public EventCallback OnReleaseCollectionsUpdated { get; set; }
+
+    private bool isStartingInitialUploads;
 
     private IReadOnlyList<int> VisibleReleaseCollectionIds =>
         VisibleReleaseCollections
@@ -106,6 +110,78 @@ public partial class ReleaseCollectionBulkActionBar(
     {
         Selection.Clear();
         await OnSelectionChanged.InvokeAsync();
+    }
+
+    private async Task StartInitialUploadsNowAsync()
+    {
+        if (isStartingInitialUploads)
+        {
+            return;
+        }
+
+        isStartingInitialUploads = true;
+
+        try
+        {
+            var confirmResult = await dialogService.ConfirmAsync(
+                L["StartUploadsNow"],
+                GetStartInitialUploadsConfirmation(),
+                new ConfirmDialogOptions
+                {
+                    ConfirmText = L["StartUploadsNow"],
+                    CancelText = L["Cancel"],
+                }
+            );
+
+            if (!confirmResult.Confirmed)
+            {
+                return;
+            }
+
+            var result = Selection.AreAllSearchHitsSelected
+                ? await operationRunner.RunAsync<
+                    IReleaseCollectionReadRepository,
+                    UploadCreationService,
+                    InitialUploadCreationResult
+                >(
+                    async (releaseCollectionReadRepository, uploadCreationService) =>
+                    {
+                        var releaseCollectionIds =
+                            await releaseCollectionReadRepository.GetReleaseCollectionIdsOfSearchAsync(
+                                SearchQuery
+                            );
+                        return await uploadCreationService.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync(
+                            releaseCollectionIds
+                        );
+                    }
+                )
+                : await operationRunner.RunAsync(
+                    (UploadCreationService uploadCreationService) =>
+                        uploadCreationService.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync(
+                            Selection.SelectedIds
+                        )
+                );
+
+            InitialUploadCreationToasts.ShowResult(toastService, L, result);
+            Selection.Clear();
+            await OnReleaseCollectionsUpdated.InvokeAsync();
+        }
+        finally
+        {
+            isStartingInitialUploads = false;
+        }
+    }
+
+    private string GetStartInitialUploadsConfirmation()
+    {
+        if (!Selection.AreAllSearchHitsSelected)
+        {
+            return L["StartUploadsNowForSelectedReleaseCollectionsConfirmation", Selection.Count];
+        }
+
+        return HasActiveFilters
+            ? L["StartUploadsNowForAllSearchHitsReleaseCollectionsConfirmation", TotalCount]
+            : L["StartUploadsNowForAllReleaseCollectionsConfirmation", TotalCount];
     }
 
     private async Task DeleteSelectedReleaseCollectionsAsync()

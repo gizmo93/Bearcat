@@ -80,6 +80,72 @@ public class UploadCreationService(
         return result;
     }
 
+    public async Task<InitialUploadCreationResult> CreateMissingInitialUploadsForReleasesIgnoringCooldownAsync(
+        IReadOnlyList<int> releaseIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var uploadConfigsWithoutUploads =
+            await uploadStateRepository.GetUploadConfigsWithoutUploadsOfReleasesAsync(
+                releaseIds,
+                cancellationToken
+            );
+
+        return await CreateMissingInitialUploadsForUploadConfigsAsync(
+            uploadConfigsWithoutUploads,
+            cancellationToken
+        );
+    }
+
+    public async Task<InitialUploadCreationResult> CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync(
+        IReadOnlyList<int> releaseCollectionIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var uploadConfigsWithoutUploads =
+            await uploadStateRepository.GetUploadConfigsWithoutUploadsOfReleaseCollectionsAsync(
+                releaseCollectionIds,
+                cancellationToken
+            );
+
+        return await CreateMissingInitialUploadsForUploadConfigsAsync(
+            uploadConfigsWithoutUploads,
+            cancellationToken
+        );
+    }
+
+    private async Task<InitialUploadCreationResult> CreateMissingInitialUploadsForUploadConfigsAsync(
+        IReadOnlyList<UploadConfig> uploadConfigsWithoutUploads,
+        CancellationToken cancellationToken
+    )
+    {
+        var localNow = timeProvider.GetLocalNow();
+        var createdUploadCount = 0;
+        var blockedByQualityGateReleaseCount = 0;
+
+        foreach (var releaseUploadConfigs in uploadConfigsWithoutUploads.GroupBy(uc => uc.Release))
+        {
+            var result = CreateInitialUploadsForReleaseIfQualityGateIsSatisfied(
+                releaseUploadConfigs.Key,
+                releaseUploadConfigs.ToList(),
+                localNow
+            );
+            createdUploadCount += result.CreatedUploadCount;
+
+            if (result.IsBlockedByQualityGate)
+            {
+                blockedByQualityGateReleaseCount++;
+            }
+        }
+
+        await uploadStateRepository.SaveChangesAsync(cancellationToken);
+
+        return new InitialUploadCreationResult(
+            CreatedUploadCount: createdUploadCount,
+            BlockedByQualityGateReleaseCount: blockedByQualityGateReleaseCount
+        );
+    }
+
     public async Task CreateAutomaticReuploadsForOfflineUploadsAsync(
         DateTime localNow,
         CancellationToken cancellationToken

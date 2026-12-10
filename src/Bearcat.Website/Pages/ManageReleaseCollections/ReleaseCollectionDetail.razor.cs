@@ -7,6 +7,7 @@ using Bearcat.Domain.UseCases.ManageReleaseCollections.MetadataMatchCorrection;
 using Bearcat.Domain.UseCases.ManageReleaseCollections.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseCollections.Repositories;
 using Bearcat.Domain.UseCases.ManageReleases.MetadataMatchCorrection;
+using Bearcat.Domain.UseCases.ManageUploads.UploadCreation;
 using Bearcat.Domain.UseCases.PostToForums;
 using Bearcat.Domain.UseCases.PostToForums.Models;
 using Bearcat.Domain.ValueObjects;
@@ -62,6 +63,7 @@ public partial class ReleaseCollectionDetail(
     private bool isInitialized;
     private bool isResolvingMetadata;
     private bool isRefreshing;
+    private bool isStartingInitialUploads;
     private bool isDescriptionExpanded;
     private int? loadedReleaseCollectionId;
     private string? activeTab = ReleaseCollectionDetailTab.Overview;
@@ -435,6 +437,33 @@ public partial class ReleaseCollectionDetail(
             (ReleaseCollectionMetadataMatchCorrectionService service) =>
                 service.RemoveCorrectionAsync(ReleaseCollectionId)
         );
+    }
+
+    private async Task StartInitialUploadsNowAsync()
+    {
+        if (isStartingInitialUploads)
+        {
+            return;
+        }
+
+        isStartingInitialUploads = true;
+
+        try
+        {
+            var result = await operationRunner.RunAsync(
+                (UploadCreationService service) =>
+                    service.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync([
+                        ReleaseCollectionId,
+                    ])
+            );
+
+            InitialUploadCreationToasts.ShowResult(toastService, L, result);
+            await LoadReleaseCollectionAsync();
+        }
+        finally
+        {
+            isStartingInitialUploads = false;
+        }
     }
 
     private async Task ResolveMetadataAsync()

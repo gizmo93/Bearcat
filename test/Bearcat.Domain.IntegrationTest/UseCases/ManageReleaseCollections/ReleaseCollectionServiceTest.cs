@@ -156,6 +156,128 @@ public class ReleaseCollectionServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetDetailAsync_ReleasesWithDifferentUploadStates_ReportsHasUploadConfigsWaitingForInitialUpload()
+    {
+        // Arrange
+        var releaseGroup = new ReleaseGroup
+        {
+            Name = "Series",
+            EnableAutomaticReuploads = false,
+            NumberOfHoursUntilReupload = 24,
+        };
+        var collectionWithWaitingUpload = new ReleaseCollection
+        {
+            ReleaseGroup = releaseGroup,
+            Key = "waiting.s01",
+            Name = "Waiting S01",
+            CreatedAt = DateTime.UtcNow,
+        };
+        var collectionWithoutWaitingUpload = new ReleaseCollection
+        {
+            ReleaseGroup = releaseGroup,
+            Key = "done.s01",
+            Name = "Done S01",
+            CreatedAt = DateTime.UtcNow,
+        };
+        var activeHoster = new HosterRegistration
+        {
+            Name = "Active hoster",
+            SerializedConfig = "{}",
+            HosterClassName = "RapidgatorHoster",
+            IsActive = true,
+        };
+        var inactiveHoster = new HosterRegistration
+        {
+            Name = "Inactive hoster",
+            SerializedConfig = "{}",
+            HosterClassName = "RapidgatorHoster",
+            IsActive = false,
+        };
+
+        var waitingRelease = new Release
+        {
+            Name = "Waiting.S01E01",
+            ReleaseType = ReleaseType.Managed,
+            ReleaseFolderPath = "/tmp/waiting-e01",
+            ReleaseGroup = releaseGroup,
+            ReleaseCollection = collectionWithWaitingUpload,
+        };
+        var alreadyUploadedRelease = new Release
+        {
+            Name = "Waiting.S01E02",
+            ReleaseType = ReleaseType.Managed,
+            ReleaseFolderPath = "/tmp/waiting-e02",
+            ReleaseGroup = releaseGroup,
+            ReleaseCollection = collectionWithWaitingUpload,
+        };
+        var inactiveHosterRelease = new Release
+        {
+            Name = "Done.S01E01",
+            ReleaseType = ReleaseType.Managed,
+            ReleaseFolderPath = "/tmp/done-e01",
+            ReleaseGroup = releaseGroup,
+            ReleaseCollection = collectionWithoutWaitingUpload,
+        };
+
+        var waitingUploadConfig = new UploadConfig
+        {
+            UploadSource = UploadSource.VideoFiles,
+            Release = waitingRelease,
+            HosterRegistration = activeHoster,
+            Name = "Waiting upload",
+        };
+        var alreadyUploadedConfig = new UploadConfig
+        {
+            UploadSource = UploadSource.VideoFiles,
+            Release = alreadyUploadedRelease,
+            HosterRegistration = activeHoster,
+            Name = "Existing upload",
+            Uploads =
+            [
+                new Upload
+                {
+                    HosterRegistration = activeHoster,
+                    CreatedAt = DateTime.UtcNow,
+                    UploadState = UploadState.Pending,
+                    OnlineState = OnlineState.Unknown,
+                    ErrorMessages = [],
+                },
+            ],
+        };
+        var inactiveHosterConfig = new UploadConfig
+        {
+            UploadSource = UploadSource.VideoFiles,
+            Release = inactiveHosterRelease,
+            HosterRegistration = inactiveHoster,
+            Name = "Inactive hoster upload",
+        };
+
+        DbContext.AddRange(waitingUploadConfig, alreadyUploadedConfig, inactiveHosterConfig);
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var waitingDetail = await repository.GetDetailAsync(collectionWithWaitingUpload.Id);
+        var doneDetail = await repository.GetDetailAsync(collectionWithoutWaitingUpload.Id);
+
+        // Assert
+        waitingDetail.ShouldNotBeNull();
+        waitingDetail.HasUploadConfigsWaitingForInitialUpload.ShouldBeTrue();
+        waitingDetail
+            .Releases.Single(r => r.ReleaseId == waitingRelease.Id)
+            .HasUploadConfigsWaitingForInitialUpload.ShouldBeTrue();
+        waitingDetail
+            .Releases.Single(r => r.ReleaseId == alreadyUploadedRelease.Id)
+            .HasUploadConfigsWaitingForInitialUpload.ShouldBeFalse();
+
+        doneDetail.ShouldNotBeNull();
+        doneDetail.HasUploadConfigsWaitingForInitialUpload.ShouldBeFalse();
+        doneDetail
+            .Releases.Single(r => r.ReleaseId == inactiveHosterRelease.Id)
+            .HasUploadConfigsWaitingForInitialUpload.ShouldBeFalse();
+    }
+
+    [Test]
     public async Task UpdateMetadataAsync_CoverUrlChanged_UpdatesMetadataAndRemovesCompletedImageUploads()
     {
         // Arrange

@@ -7,6 +7,8 @@ namespace Bearcat.Infrastructure.Database.Repositories;
 
 public class UploadStateRepository(IBearcatWriteDbContext dbWrite) : IUploadStateRepository
 {
+    private const int MaximumIdsPerQuery = 1000;
+
     public async Task<IReadOnlyList<HosterRegistration>> GetActiveHosterRegistrationsAsync(
         CancellationToken cancellationToken
     )
@@ -285,6 +287,53 @@ public class UploadStateRepository(IBearcatWriteDbContext dbWrite) : IUploadStat
         return await BuildUploadConfigsWithoutUploadsQuery()
             .Where(u => u.ReleaseId == releaseId)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<UploadConfig>> GetUploadConfigsWithoutUploadsOfReleasesAsync(
+        IReadOnlyList<int> releaseIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var uploadConfigs = new List<UploadConfig>();
+
+        foreach (var releaseIdChunk in releaseIds.Distinct().Chunk(MaximumIdsPerQuery))
+        {
+            uploadConfigs.AddRange(
+                await BuildUploadConfigsWithoutUploadsQuery()
+                    .Where(u => releaseIdChunk.Contains(u.ReleaseId))
+                    .ToListAsync(cancellationToken)
+            );
+        }
+
+        return uploadConfigs;
+    }
+
+    public async Task<
+        IReadOnlyList<UploadConfig>
+    > GetUploadConfigsWithoutUploadsOfReleaseCollectionsAsync(
+        IReadOnlyList<int> releaseCollectionIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var uploadConfigs = new List<UploadConfig>();
+
+        foreach (
+            var releaseCollectionIdChunk in releaseCollectionIds
+                .Distinct()
+                .Chunk(MaximumIdsPerQuery)
+        )
+        {
+            uploadConfigs.AddRange(
+                await BuildUploadConfigsWithoutUploadsQuery()
+                    .Where(u =>
+                        u.Release.ReleaseCollectionId != null
+                        && releaseCollectionIdChunk.Contains(u.Release.ReleaseCollectionId.Value)
+                    )
+                    .ToListAsync(cancellationToken)
+            );
+        }
+
+        return uploadConfigs;
     }
 
     private IQueryable<UploadConfig> BuildUploadConfigsWithoutUploadsQuery()

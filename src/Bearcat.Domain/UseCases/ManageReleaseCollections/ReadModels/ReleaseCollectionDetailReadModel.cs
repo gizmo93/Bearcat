@@ -15,4 +15,8 @@ public record ReleaseCollectionDetailReadModel(
     IReadOnlyList<CollectionUploadSlotReadModel> UploadSlots,
     IReadOnlyList<ReleaseCollectionReleaseReadModel> Releases,
     ReleaseCollectionMetadataReadModel? Metadata
-);
+)
+{
+    public bool HasUploadConfigsWaitingForInitialUpload =>
+        Releases.Any(release => release.HasUploadConfigsWaitingForInitialUpload);
+}

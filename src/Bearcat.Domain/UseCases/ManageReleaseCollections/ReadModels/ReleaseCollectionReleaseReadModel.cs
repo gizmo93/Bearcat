@@ -10,7 +10,8 @@ public record ReleaseCollectionReleaseReadModel(
     int UploadConfigsCount,
     int OnlineUploadConfigsCount,
     DateTime? NotFullyOnlineSince,
-    IReadOnlyList<ReleaseLatestUploadReadModel> LatestUploads
+    IReadOnlyList<ReleaseLatestUploadReadModel> LatestUploads,
+    bool HasUploadConfigsWaitingForInitialUpload = false
 )
 {
     public OnlineState? OnlineState

@@ -186,6 +186,282 @@ public class UploadCreationServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task CreateMissingInitialUploadsForReleasesIgnoringCooldownAsync_MultipleReleasesWithinCooldown_CreatesMissingUploadsOnlyForGivenReleases()
+    {
+        // Arrange
+        var now = CreateTimeProvider().GetLocalNow();
+        var firstUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        var secondUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        var existingUpload = await AddCompletedUploadAsync(
+            OnlineState.Online,
+            checkedAt: LocalNow,
+            uploadedFileLinks: ["https://hoster.test/existing"]
+        );
+        var existingUploadReleaseId = await DbContext
+            .UploadConfigs.Where(uc => uc.Id == existingUpload.UploadConfigId)
+            .Select(uc => uc.ReleaseId)
+            .SingleAsync();
+        var otherUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await service.CreateMissingInitialUploadsForReleasesIgnoringCooldownAsync([
+            firstUploadConfig.ReleaseId,
+            secondUploadConfig.ReleaseId,
+            existingUploadReleaseId,
+        ]);
+
+        // Assert
+        result.ShouldBe(
+            new InitialUploadCreationResult(
+                CreatedUploadCount: 2,
+                BlockedByQualityGateReleaseCount: 0
+            )
+        );
+        DbContext.ChangeTracker.Clear();
+        var createdUploads = await DbContext
+            .Uploads.Include(u => u.Notifications)
+            .Where(u => u.Id != existingUpload.Id)
+            .ToListAsync();
+        createdUploads
+            .Select(u => u.UploadConfigId)
+            .ShouldBe([firstUploadConfig.Id, secondUploadConfig.Id], ignoreOrder: true);
+        createdUploads.ShouldNotContain(u => u.UploadConfigId == otherUploadConfig.Id);
+        createdUploads.ShouldAllBe(u => u.UploadState == UploadState.WaitingForArchive);
+        createdUploads.ShouldAllBe(u =>
+            u.Notifications.Single().Message == "Initial upload created for release"
+        );
+    }
+
+    [Test]
+    public async Task CreateMissingInitialUploadsForReleasesIgnoringCooldownAsync_MixedQualityGate_CreatesUploadsForPassingReleasesAndMarksFailingReleasesFailed()
+    {
+        // Arrange
+        var passingUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            qualityProfile: CreateRequireNfoProfile(),
+            hasNfo: true
+        );
+        var failingUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            qualityProfile: CreateRequireNfoProfile(),
+            hasNfo: false
+        );
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await service.CreateMissingInitialUploadsForReleasesIgnoringCooldownAsync([
+            passingUploadConfig.ReleaseId,
+            failingUploadConfig.ReleaseId,
+        ]);
+
+        // Assert
+        result.ShouldBe(
+            new InitialUploadCreationResult(
+                CreatedUploadCount: 1,
+                BlockedByQualityGateReleaseCount: 1
+            )
+        );
+        DbContext.ChangeTracker.Clear();
+        var createdUpload = await DbContext.Uploads.SingleAsync();
+        createdUpload.UploadConfigId.ShouldBe(passingUploadConfig.Id);
+        var passingRelease = await DbContext.Releases.SingleAsync(r =>
+            r.Id == passingUploadConfig.ReleaseId
+        );
+        passingRelease.QualityGateState.ShouldBe(QualityGateState.Passed);
+        var failingRelease = await DbContext.Releases.SingleAsync(r =>
+            r.Id == failingUploadConfig.ReleaseId
+        );
+        failingRelease.QualityGateState.ShouldBe(QualityGateState.Failed);
+    }
+
+    [Test]
+    public async Task CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync_MultipleCollectionsWithinCooldown_CreatesUploadsOnlyForReleasesInGivenCollections()
+    {
+        // Arrange
+        var now = CreateTimeProvider().GetLocalNow();
+        var targetUploadConfig1 = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        var targetUploadConfig2 = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        var otherCollectionUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+        var standaloneUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            releaseCreatedAt: now
+        );
+
+        var release1 = await DbContext.Releases.SingleAsync(r =>
+            r.Id == targetUploadConfig1.ReleaseId
+        );
+        var release2 = await DbContext.Releases.SingleAsync(r =>
+            r.Id == targetUploadConfig2.ReleaseId
+        );
+        var otherRelease = await DbContext.Releases.SingleAsync(r =>
+            r.Id == otherCollectionUploadConfig.ReleaseId
+        );
+
+        var targetCollection = new ReleaseCollection
+        {
+            ReleaseGroupId = release1.ReleaseGroupId,
+            Key = "target.s01",
+            Name = "Target S01",
+            CreatedAt = now,
+        };
+        var otherCollection = new ReleaseCollection
+        {
+            ReleaseGroupId = otherRelease.ReleaseGroupId,
+            Key = "other.s01",
+            Name = "Other S01",
+            CreatedAt = now,
+        };
+        DbContext.ReleaseCollections.AddRange(targetCollection, otherCollection);
+        await DbContext.SaveChangesAsync();
+
+        release1.ReleaseCollectionId = targetCollection.Id;
+        release2.ReleaseCollectionId = targetCollection.Id;
+        otherRelease.ReleaseCollectionId = otherCollection.Id;
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result =
+            await service.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync([
+                targetCollection.Id,
+            ]);
+
+        // Assert
+        result.ShouldBe(
+            new InitialUploadCreationResult(
+                CreatedUploadCount: 2,
+                BlockedByQualityGateReleaseCount: 0
+            )
+        );
+        DbContext.ChangeTracker.Clear();
+        var createdUploads = await DbContext.Uploads.ToListAsync();
+        createdUploads
+            .Select(u => u.UploadConfigId)
+            .ShouldBe([targetUploadConfig1.Id, targetUploadConfig2.Id], ignoreOrder: true);
+        createdUploads.ShouldNotContain(u => u.UploadConfigId == otherCollectionUploadConfig.Id);
+        createdUploads.ShouldNotContain(u => u.UploadConfigId == standaloneUploadConfig.Id);
+    }
+
+    [Test]
+    public async Task CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync_MixedQualityGateInCollection_CreatesUploadsForPassingReleasesAndReportsBlockedReleases()
+    {
+        // Arrange
+        var passingUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            qualityProfile: CreateRequireNfoProfile(),
+            hasNfo: true
+        );
+        var failingUploadConfig = await AddUploadConfigAsync(
+            enableAutomaticReuploads: false,
+            qualityProfile: CreateRequireNfoProfile(),
+            hasNfo: false
+        );
+
+        var passingRelease = await DbContext.Releases.SingleAsync(r =>
+            r.Id == passingUploadConfig.ReleaseId
+        );
+        var failingRelease = await DbContext.Releases.SingleAsync(r =>
+            r.Id == failingUploadConfig.ReleaseId
+        );
+        var collection = new ReleaseCollection
+        {
+            ReleaseGroupId = passingRelease.ReleaseGroupId,
+            Key = "mixed.s01",
+            Name = "Mixed S01",
+            CreatedAt = LocalNow,
+        };
+        DbContext.ReleaseCollections.Add(collection);
+        await DbContext.SaveChangesAsync();
+
+        passingRelease.ReleaseCollectionId = collection.Id;
+        failingRelease.ReleaseCollectionId = collection.Id;
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result =
+            await service.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync([
+                collection.Id,
+            ]);
+
+        // Assert
+        result.ShouldBe(
+            new InitialUploadCreationResult(
+                CreatedUploadCount: 1,
+                BlockedByQualityGateReleaseCount: 1
+            )
+        );
+        DbContext.ChangeTracker.Clear();
+        var createdUpload = await DbContext.Uploads.SingleAsync();
+        createdUpload.UploadConfigId.ShouldBe(passingUploadConfig.Id);
+        (
+            await DbContext.Releases.SingleAsync(r => r.Id == failingUploadConfig.ReleaseId)
+        ).QualityGateState.ShouldBe(QualityGateState.Failed);
+    }
+
+    [Test]
+    public async Task CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync_CollectionWithoutPendingUploads_ReturnsZeroCounts()
+    {
+        // Arrange
+        var existingUpload = await AddCompletedUploadAsync(
+            OnlineState.Online,
+            checkedAt: LocalNow,
+            uploadedFileLinks: ["https://hoster.test/existing"]
+        );
+        var release = await DbContext
+            .UploadConfigs.Where(uc => uc.Id == existingUpload.UploadConfigId)
+            .Select(uc => uc.Release)
+            .SingleAsync();
+        var collection = new ReleaseCollection
+        {
+            ReleaseGroupId = release.ReleaseGroupId,
+            Key = "complete.s01",
+            Name = "Complete S01",
+            CreatedAt = LocalNow,
+        };
+        DbContext.ReleaseCollections.Add(collection);
+        await DbContext.SaveChangesAsync();
+
+        release.ReleaseCollectionId = collection.Id;
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result =
+            await service.CreateMissingInitialUploadsForReleaseCollectionsIgnoringCooldownAsync([
+                collection.Id,
+            ]);
+
+        // Assert
+        result.ShouldBe(
+            new InitialUploadCreationResult(
+                CreatedUploadCount: 0,
+                BlockedByQualityGateReleaseCount: 0
+            )
+        );
+        (await DbContext.Uploads.CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
     public async Task CreateAutomaticReuploadsForOfflineUploadsAsync_AutomaticReuploadIsDue_CreatesWaitingForArchiveUpload()
     {
         // Arrange
