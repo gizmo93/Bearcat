@@ -59,7 +59,18 @@
                                title="@release.Name">
                                 @release.Name
                             </a>
-                            <p class="truncate text-xs text-muted-foreground">@L.Localize(release.ReleaseType)</p>
+                            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                <span class="truncate">@L.Localize(release.ReleaseType)</span>
+                                @if (release.DownloadCount > 0)
+                                {
+                                    <span class="inline-flex items-center gap-1 rounded bg-muted px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-muted-foreground tabular-nums"
+                                          title="@L["ReleaseDownloads"]">
+                                        <LucideIcon Name="download" class="h-3 w-3 shrink-0" />
+                                        <span class="sr-only">@L["ReleaseDownloads"]:</span>
+                                        @release.DownloadCount.ToString("N0", CultureInfo.CurrentCulture)
+                                    </span>
+                                }
+                            </div>
                         </div>
 
                         <div class="bearcat-collection-release-online-cell" title="@GetNotFullyOnlineSinceTitle(release)">

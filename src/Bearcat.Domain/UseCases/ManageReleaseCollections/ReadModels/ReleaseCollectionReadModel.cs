@@ -12,5 +12,6 @@ public record ReleaseCollectionReadModel(
     int ReleaseCount,
     DateTime CreatedAt,
     OnlineState OnlineState,
-    string? PrimaryLanguageCode
+    string? PrimaryLanguageCode,
+    long DownloadCount
 );

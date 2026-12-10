@@ -26,6 +26,7 @@ public partial class ReleaseCollectionsPage(
         ReleaseCollectionSearchSortOrder.NameDescending,
         ReleaseCollectionSearchSortOrder.CreatedAtDescending,
         ReleaseCollectionSearchSortOrder.CreatedAtAscending,
+        ReleaseCollectionSearchSortOrder.DownloadCountDescending,
     ];
 
     private readonly SearchResultSelection selection = new();

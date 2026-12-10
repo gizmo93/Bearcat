@@ -10,9 +10,20 @@
         <a class="bearcat-release-result-name" href="@DetailUrl">
             <HighlightedSearchTermText Text="@ReleaseCollection.Name" SearchTerm="@SearchTerm" />
         </a>
-        <p class="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]" title="@L["ReleaseCollectionKey"]">
-            <HighlightedSearchTermText Text="@ReleaseCollection.Key" SearchTerm="@SearchTerm" />
-        </p>
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span class="min-w-0 [overflow-wrap:anywhere]" title="@L["ReleaseCollectionKey"]">
+                <HighlightedSearchTermText Text="@ReleaseCollection.Key" SearchTerm="@SearchTerm" />
+            </span>
+            @if (ReleaseCollection.DownloadCount > 0)
+            {
+                <span class="inline-flex items-center gap-1 rounded bg-muted px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-muted-foreground tabular-nums"
+                      title="@L["ReleaseCollectionDownloads"]">
+                    <LucideIcon Name="download" class="h-3 w-3 shrink-0" />
+                    <span class="sr-only">@L["ReleaseCollectionDownloads"]:</span>
+                    @ReleaseCollection.DownloadCount.ToString("N0", CultureInfo.CurrentCulture)
+                </span>
+            }
+        </div>
     </div>
 
     <div class="bearcat-release-result-details">

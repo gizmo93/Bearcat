@@ -11,7 +11,8 @@ public record ReleaseCollectionReleaseReadModel(
     int OnlineUploadConfigsCount,
     DateTime? NotFullyOnlineSince,
     IReadOnlyList<ReleaseLatestUploadReadModel> LatestUploads,
-    bool HasUploadConfigsWaitingForInitialUpload = false
+    bool HasUploadConfigsWaitingForInitialUpload = false,
+    long DownloadCount = 0
 )
 {
     public OnlineState? OnlineState

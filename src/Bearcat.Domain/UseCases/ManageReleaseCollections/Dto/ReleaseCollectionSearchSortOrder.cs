@@ -6,4 +6,5 @@ public enum ReleaseCollectionSearchSortOrder
     NameDescending = 2,
     CreatedAtDescending = 3,
     CreatedAtAscending = 4,
+    DownloadCountDescending = 5,
 }

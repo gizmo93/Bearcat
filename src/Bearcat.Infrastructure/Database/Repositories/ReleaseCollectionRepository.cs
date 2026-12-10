@@ -86,7 +86,8 @@ public class ReleaseCollectionRepository(
                 collection.Releases.Count,
                 collection.CreatedAt,
                 collection.OnlineState,
-                collection.PrimaryLanguageCode
+                collection.PrimaryLanguageCode,
+                collection.Releases.Sum(release => (long?)release.DownloadCount) ?? 0
             ))
             .ToListAsync(cancellationToken);
 
@@ -207,6 +208,12 @@ public class ReleaseCollectionRepository(
                 .ThenByDescending(collection => collection.Id),
             ReleaseCollectionSearchSortOrder.CreatedAtAscending => collections
                 .OrderBy(collection => collection.CreatedAt)
+                .ThenBy(collection => collection.Id),
+            ReleaseCollectionSearchSortOrder.DownloadCountDescending => collections
+                .OrderByDescending(collection =>
+                    collection.Releases.Sum(release => (long?)release.DownloadCount) ?? 0
+                )
+                .ThenBy(collection => collection.Name)
                 .ThenBy(collection => collection.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(sortOrder), sortOrder, null),
         };
@@ -429,6 +436,7 @@ public class ReleaseCollectionRepository(
                     .UploadConfigs.AsQueryable()
                     .Where(UploadTargetExpressions.UploadConfigHasActiveHosterRegistration)
                     .Any(uc => !uc.Uploads.Any()),
+                release.DownloadCount,
             })
             .ToListAsync(cancellationToken);
 
@@ -501,7 +509,8 @@ public class ReleaseCollectionRepository(
                         ),
                         LatestUploads: releaseLatestUploads
                             ?? (IReadOnlyList<ReleaseLatestUploadReadModel>)[],
-                        HasUploadConfigsWaitingForInitialUpload: release.HasUploadConfigsWaitingForInitialUpload
+                        HasUploadConfigsWaitingForInitialUpload: release.HasUploadConfigsWaitingForInitialUpload,
+                        DownloadCount: release.DownloadCount
                     );
                 })
                 .ToList(),

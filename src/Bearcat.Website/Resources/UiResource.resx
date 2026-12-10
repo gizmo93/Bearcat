@@ -725,6 +725,8 @@
   <data name="SortByReleaseDownloadCountDescription" xml:space="preserve"><value>Starts uploads of releases with more downloads first, using the counts reported by hosters. With "Initial uploads before reuploads", this applies within each group. With "Oldest first", initial uploads usually start after reuploads that already have downloads. Because hosters count downloads differently, these numbers are only approximate.</value></data>
   <data name="ReleaseDownloads" xml:space="preserve"><value>Release downloads</value></data>
   <data name="ReleaseDownloadsDescription" xml:space="preserve"><value>Adds up the highest file download count from each upload. Because hosters count downloads differently, this number is only approximate. "{0}" uses it for the upload start order.</value></data>
+  <data name="ReleaseCollectionDownloads" xml:space="preserve"><value>Collection downloads</value></data>
+  <data name="ReleaseCollectionDownloadsDescription" xml:space="preserve"><value>Adds up the download counts of all releases in this collection. Because hosters count downloads differently, this number is only approximate.</value></data>
   <data name="UploadsWithoutDownloads" xml:space="preserve"><value>Uploads without downloads: {0}</value></data>
   <data name="MaxParallelUploadsOverride" xml:space="preserve"><value>Maximum parallel uploads</value></data>
   <data name="MaxParallelUploadsOverridePlaceholder" xml:space="preserve"><value>Hoster default</value></data>
@@ -2315,6 +2317,7 @@
   <data name="ReleaseCollectionSearchSortOrder.NameDescending" xml:space="preserve"><value>Name Z to A</value></data>
   <data name="ReleaseCollectionSearchSortOrder.CreatedAtDescending" xml:space="preserve"><value>Recently added</value></data>
   <data name="ReleaseCollectionSearchSortOrder.CreatedAtAscending" xml:space="preserve"><value>Oldest first</value></data>
+  <data name="ReleaseCollectionSearchSortOrder.DownloadCountDescending" xml:space="preserve"><value>Most downloads</value></data>
   <data name="FfmpegDescription" xml:space="preserve"><value>Creates screenshots and screenshot grids from video files.</value></data>
   <data name="FfmpegSource.ConfiguredPath" xml:space="preserve"><value>Configured path (Media:FfmpegPath)</value></data>
   <data name="FfmpegSource.Installed" xml:space="preserve"><value>Downloaded into the data directory</value></data>

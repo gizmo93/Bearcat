@@ -725,6 +725,8 @@
   <data name="SortByReleaseDownloadCountDescription" xml:space="preserve"><value>Startet Uploads von Releases mit mehr Downloads zuerst, anhand der Angaben der Hoster. Bei „Initiale Uploads vor Reuploads“ gilt das innerhalb jeder Gruppe. Bei „Älteste zuerst“ landen initiale Uploads meist hinter Reuploads mit Downloads, weil sie selbst noch keine haben. Hoster zählen unterschiedlich, die Zahlen sind also nur ungefähr.</value></data>
   <data name="ReleaseDownloads" xml:space="preserve"><value>Releasedownloads</value></data>
   <data name="ReleaseDownloadsDescription" xml:space="preserve"><value>Addiert pro Upload die höchste Downloadzahl einer Datei. Da Hoster unterschiedlich zählen, ist der Wert nur ungefähr. „{0}“ nutzt ihn für die Startreihenfolge der Uploads.</value></data>
+  <data name="ReleaseCollectionDownloads" xml:space="preserve"><value>Collectiondownloads</value></data>
+  <data name="ReleaseCollectionDownloadsDescription" xml:space="preserve"><value>Addiert die Downloadzahlen aller Releases dieser Collection. Da Hoster unterschiedlich zählen, ist der Wert nur ungefähr.</value></data>
   <data name="UploadsWithoutDownloads" xml:space="preserve"><value>Uploads ohne Downloads: {0}</value></data>
   <data name="MaxParallelUploadsOverride" xml:space="preserve"><value>Maximale parallele Uploads</value></data>
   <data name="MaxParallelUploadsOverridePlaceholder" xml:space="preserve"><value>Hosterstandard</value></data>
@@ -2315,6 +2317,7 @@
   <data name="ReleaseCollectionSearchSortOrder.NameDescending" xml:space="preserve"><value>Name Z bis A</value></data>
   <data name="ReleaseCollectionSearchSortOrder.CreatedAtDescending" xml:space="preserve"><value>Zuletzt hinzugefügt</value></data>
   <data name="ReleaseCollectionSearchSortOrder.CreatedAtAscending" xml:space="preserve"><value>Älteste zuerst</value></data>
+  <data name="ReleaseCollectionSearchSortOrder.DownloadCountDescending" xml:space="preserve"><value>Meiste Downloads</value></data>
   <data name="FfmpegDescription" xml:space="preserve"><value>Erstellt Screenshots und Screenshotraster aus Videodateien.</value></data>
   <data name="FfmpegSource.ConfiguredPath" xml:space="preserve"><value>Konfigurierter Pfad (Media:FfmpegPath)</value></data>
   <data name="FfmpegSource.Installed" xml:space="preserve"><value>In das Datenverzeichnis heruntergeladen</value></data>

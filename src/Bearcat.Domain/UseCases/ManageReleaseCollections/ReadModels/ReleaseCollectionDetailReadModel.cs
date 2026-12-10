@@ -19,4 +19,6 @@ public record ReleaseCollectionDetailReadModel(
 {
     public bool HasUploadConfigsWaitingForInitialUpload =>
         Releases.Any(release => release.HasUploadConfigsWaitingForInitialUpload);
+
+    public long DownloadCount => Releases.Sum(release => release.DownloadCount);
 }

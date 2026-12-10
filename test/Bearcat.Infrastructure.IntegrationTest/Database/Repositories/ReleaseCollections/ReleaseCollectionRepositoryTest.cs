@@ -232,6 +232,89 @@ public class ReleaseCollectionRepositoryTest(DatabaseProvider databaseProvider)
         result.Items.Select(item => item.Name).ShouldBe(expectedNames);
     }
 
+    [Test]
+    public async Task SearchAsync_DownloadCountDescendingSortOrder_ComputesSumOfReleaseDownloadCountsAndOrdersByDownloadCountThenName()
+    {
+        // Arrange
+        var releaseGroup = await AddReleaseGroupAsync("Series");
+        var hosterRegistration = await AddHosterRegistrationAsync("Hoster");
+
+        var zeroReleases = AddCollection(releaseGroup, "Alpha", "alpha");
+        var zeroDownloads = AddCollection(releaseGroup, "Echo", "echo");
+        var tiedSecondByName = AddCollection(releaseGroup, "Delta", "delta");
+        var tiedFirstByName = AddCollection(releaseGroup, "Charlie", "charlie");
+        var highestDownloads = AddCollection(releaseGroup, "Bravo", "bravo");
+
+        var echoRelease = AddRelease(releaseGroup, "Echo.S01E01", zeroDownloads);
+        var deltaRelease1 = AddRelease(releaseGroup, "Delta.S01E01", tiedSecondByName);
+        var deltaRelease2 = AddRelease(releaseGroup, "Delta.S01E02", tiedSecondByName);
+        var charlieRelease = AddRelease(releaseGroup, "Charlie.S01E01", tiedFirstByName);
+        var bravoRelease1 = AddRelease(releaseGroup, "Bravo.S01E01", highestDownloads);
+        var bravoRelease2 = AddRelease(releaseGroup, "Bravo.S01E02", highestDownloads);
+        await DbContext.SaveChangesAsync();
+
+        await AddUploadWithFilesAsync(echoRelease, hosterRegistration, "Echo upload", [null]);
+        await AddUploadWithFilesAsync(deltaRelease1, hosterRegistration, "Delta 1 upload", [10, 4]);
+        await AddUploadWithFilesAsync(deltaRelease2, hosterRegistration, "Delta 2 upload", [5]);
+        await AddUploadWithFilesAsync(charlieRelease, hosterRegistration, "Charlie upload", [15]);
+        await AddUploadWithFilesAsync(
+            bravoRelease1,
+            hosterRegistration,
+            "Bravo 1 upload 1",
+            [12, 8]
+        );
+        await AddUploadWithFilesAsync(bravoRelease1, hosterRegistration, "Bravo 1 upload 2", [3]);
+        await AddUploadWithFilesAsync(bravoRelease2, hosterRegistration, "Bravo 2 upload", [7]);
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.SearchAsync(
+            new ReleaseCollectionSearchQuery(
+                SortOrder: ReleaseCollectionSearchSortOrder.DownloadCountDescending
+            ),
+            CancellationToken.None
+        );
+
+        // Assert
+        result
+            .Items.Select(item => (item.ReleaseCollectionId, item.Name, item.DownloadCount))
+            .ShouldBe([
+                (highestDownloads.Id, "Bravo", 22L),
+                (tiedFirstByName.Id, "Charlie", 15L),
+                (tiedSecondByName.Id, "Delta", 15L),
+                (zeroReleases.Id, "Alpha", 0L),
+                (zeroDownloads.Id, "Echo", 0L),
+            ]);
+    }
+
+    [Test]
+    public async Task GetDetailAsync_ReleasesWithDownloads_ReturnsReleaseDownloadCountsAndCollectionTotal()
+    {
+        // Arrange
+        var releaseGroup = await AddReleaseGroupAsync("Series");
+        var hosterRegistration = await AddHosterRegistrationAsync("Hoster");
+        var collection = AddCollection(releaseGroup, "Hostage S01", "hostage.s01");
+        var e01 = AddRelease(releaseGroup, "Hostage.S01E01", collection);
+        var e02 = AddRelease(releaseGroup, "Hostage.S01E02", collection);
+        var e03 = AddRelease(releaseGroup, "Hostage.S01E03", collection);
+        await DbContext.SaveChangesAsync();
+
+        await AddUploadWithFilesAsync(e01, hosterRegistration, "E01 rapidgator", [14, 9]);
+        await AddUploadWithFilesAsync(e01, hosterRegistration, "E01 ddownload", [6]);
+        await AddUploadWithFilesAsync(e02, hosterRegistration, "E02 rapidgator", [11]);
+        DbContext.ChangeTracker.Clear();
+
+        // Act
+        var result = await repository.GetDetailAsync(collection.Id, CancellationToken.None);
+
+        // Assert
+        result.ShouldNotBeNull();
+        result
+            .Releases.Select(release => (release.ReleaseId, release.DownloadCount))
+            .ShouldBe([(e01.Id, 20L), (e02.Id, 11L), (e03.Id, 0L)]);
+        result.DownloadCount.ShouldBe(31L);
+    }
+
     [TestCase(" DE ", "German S01")]
     [TestCase("", "Without language S01")]
     public async Task SearchAsync_PrimaryLanguageCodeFilter_ReturnsCollectionsWithThatLanguageOrWithoutLanguageForEmptyCode(
@@ -831,6 +914,80 @@ public class ReleaseCollectionRepositoryTest(DatabaseProvider databaseProvider)
             E01EarliestNotFullyOnlineSince: e01EarliestNotFullyOnlineSince,
             E02NotFullyOnlineSince: e02NotFullyOnlineSince
         );
+    }
+
+    private async Task<HosterRegistration> AddHosterRegistrationAsync(string name)
+    {
+        var hosterRegistration = new HosterRegistration
+        {
+            Name = name,
+            SerializedConfig = "{}",
+            HosterClassName = "TestHoster",
+            IsActive = true,
+        };
+
+        DbContext.HosterRegistrations.Add(hosterRegistration);
+        await DbContext.SaveChangesAsync();
+
+        return hosterRegistration;
+    }
+
+    private async Task AddUploadWithFilesAsync(
+        Release release,
+        HosterRegistration hosterRegistration,
+        string uploadConfigName,
+        IReadOnlyList<int?> fileDownloadCounts
+    )
+    {
+        var uploadConfig = AddUploadConfig(release, uploadConfigName, null, hosterRegistration);
+        var archive = new Archive
+        {
+            ArchiveConfig = uploadConfig.ArchiveConfig!,
+            ArchiveFolderPath = "/tmp/archives",
+            CreatedAt = LastSecondOfDay,
+            ArchiveState = ArchiveState.Created,
+            ArchiveFileSizeMb = 512,
+            ArchiveFiles = [],
+            Uploads = [],
+            Notifications = [],
+        };
+        var upload = new Upload
+        {
+            UploadConfig = uploadConfig,
+            HosterRegistration = hosterRegistration,
+            Archive = archive,
+            CreatedAt = LastSecondOfDay,
+            UploadedAt = LastSecondOfDay,
+            UploadState = UploadState.Completed,
+            OnlineState = OnlineState.Online,
+            UploadedFiles = [],
+            LinkCrypterContainers = [],
+            Notifications = [],
+        };
+
+        DbContext.AddRange(archive, upload);
+
+        for (var index = 0; index < fileDownloadCounts.Count; index++)
+        {
+            var archiveFile = new ArchiveFile
+            {
+                Archive = archive,
+                FullFileName = $"{release.Name}.part{index + 1}.rar",
+                UploadedFiles = [],
+            };
+            var uploadedFile = new UploadedFile
+            {
+                Upload = upload,
+                ArchiveFile = archiveFile,
+                HosterFileLink = $"https://hoster.test/{release.Id}/{index + 1}",
+                OnlineState = OnlineState.Online,
+                CreatedAt = LastSecondOfDay,
+                DownloadCount = fileDownloadCounts[index],
+            };
+            DbContext.AddRange(archiveFile, uploadedFile);
+        }
+
+        await DbContext.SaveChangesAsync();
     }
 
     private async Task<Upload> AddUploadAsync(
