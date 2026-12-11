@@ -15,6 +15,7 @@ public static class MediaStreamDisplayNames
         ["Matroska"] = "MKV",
         ["MPEG-4"] = "MP4",
         ["Blu-ray Playlist"] = "Blu-ray",
+        ["ISO 9660 / DVD Video"] = "DVD",
     };
 
     private static readonly Dictionary<string, string> AudioCodecShortNames = new(

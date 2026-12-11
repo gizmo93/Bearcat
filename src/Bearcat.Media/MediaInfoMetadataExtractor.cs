@@ -27,28 +27,36 @@ public class MediaInfoMetadataExtractor(
             return null;
         }
 
-        if (IsDiscImageFile(filePath))
-        {
-            try
-            {
-                return await ExtractFromBluRayDiscImageAsync(filePath, cancellationToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                logger.LogError(
-                    exception,
-                    "Failed to extract media metadata from disc image {DiscImagePath}",
-                    filePath
-                );
-                return null;
-            }
-        }
-
-        return await RunMediaInfoAsync(
+        var probe = await RunMediaInfoAsync(
             workingDirectoryPath: Path.GetDirectoryName(filePath)!,
             filePathArgument: Path.GetFileName(filePath),
             cancellationToken: cancellationToken
         );
+
+        if (!IsDiscImageFile(filePath) || ContainsVideoStream(probe))
+        {
+            return probe;
+        }
+
+        try
+        {
+            return await ExtractFromBluRayDiscImageAsync(filePath, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(
+                exception,
+                "Failed to extract media metadata from disc image {DiscImagePath}",
+                filePath
+            );
+            return null;
+        }
+    }
+
+    private static bool ContainsVideoStream(MediaProbeResult? probe)
+    {
+        return probe is not null
+            && MediaInfoOutputParser.Parse(probe.Json)?.VideoStream is not null;
     }
 
     private static bool IsDiscImageFile(string filePath)
@@ -72,7 +80,7 @@ public class MediaInfoMetadataExtractor(
         if (!files.Any(file => IsFileInFolderWithExtension(file, PlaylistFolderPrefix, ".mpls")))
         {
             logger.LogInformation(
-                "Disc image {DiscImagePath} contains no Blu-ray playlists",
+                "Disc image {DiscImagePath} contains neither DVD video nor Blu-ray playlists",
                 discImagePath
             );
             return null;
