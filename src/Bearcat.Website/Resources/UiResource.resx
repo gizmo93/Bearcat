@@ -2344,6 +2344,7 @@
   <data name="ScreenshotsDisabledHint" xml:space="preserve"><value>Screenshots are off for this release. Turn them on in the release settings.</value></data>
   <data name="ScreenshotsNeedManagedReleaseHint" xml:space="preserve"><value>Screenshots need a managed release with its release folder.</value></data>
   <data name="ScreenshotsNoVideoFileHint" xml:space="preserve"><value>No video file was found in the release folder.</value></data>
+  <data name="ScreenshotsDiscImageHint" xml:space="preserve"><value>Screenshots cannot be created from disc images (.iso).</value></data>
   <data name="ScreenshotsWaitingHint" xml:space="preserve"><value>Screenshots are created in the background shortly.</value></data>
   <data name="ScreenshotCreationFailed" xml:space="preserve"><value>Screenshots could not be created</value></data>
   <data name="ScreenshotNumber" xml:space="preserve"><value>Screenshot {0}</value></data>

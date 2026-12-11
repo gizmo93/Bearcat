@@ -301,6 +301,32 @@ public class ReleaseScreenshotGenerationServiceTest(DatabaseProvider databasePro
     }
 
     [Test]
+    public async Task ProcessPendingAsync_MainVideoIsDiscImage_StoresErrorMessageWithoutCreatingScreenshots()
+    {
+        // Arrange
+        var release = await AddReleaseAsync(
+            transferCharacteristics: "BT.709",
+            hdrFormat: null,
+            mainVideoFileName: "movie.iso"
+        );
+
+        // Act
+        await service.ProcessPendingAsync(CancellationToken.None);
+
+        // Assert
+        await using var assertContext = CreateDbContext();
+        var storedRelease = await assertContext
+            .Releases.Include(r => r.Screenshots)
+            .SingleAsync(r => r.Id == release.Id);
+        storedRelease.ScreenshotGenerationErrorMessage.ShouldBe(
+            $"Screenshots cannot be created from the disc image {Path.Combine(releaseFolderPath, "movie.iso")}."
+        );
+        storedRelease.ScreenshotsGeneratedAt.ShouldBeNull();
+        storedRelease.Screenshots.ShouldBeEmpty();
+        videoScreenshotCreatorMock.VerifyNoOtherCalls();
+    }
+
+    [Test]
     public async Task ProcessPendingAsync_MediaMetadataNotExtracted_ExtractsMetadataBeforeCreatingScreenshots()
     {
         // Arrange
@@ -436,10 +462,11 @@ public class ReleaseScreenshotGenerationServiceTest(DatabaseProvider databasePro
         string? transferCharacteristics,
         string? hdrFormat,
         bool uploadScreenshots = true,
-        bool uploadScreenshotGrid = true
+        bool uploadScreenshotGrid = true,
+        string mainVideoFileName = "movie.mkv"
     )
     {
-        await File.WriteAllTextAsync(Path.Combine(releaseFolderPath, "movie.mkv"), "video");
+        await File.WriteAllTextAsync(Path.Combine(releaseFolderPath, mainVideoFileName), "video");
 
         var release = new Release
         {
@@ -470,7 +497,7 @@ public class ReleaseScreenshotGenerationServiceTest(DatabaseProvider databasePro
                 },
                 new ReleaseMediaFile
                 {
-                    RelativePath = "movie.mkv",
+                    RelativePath = mainVideoFileName,
                     SizeBytes = 8_000_000_000,
                     MediaInfoJson = CreateMediaInfoJson(transferCharacteristics, hdrFormat),
                     MediaInfoText = "General",

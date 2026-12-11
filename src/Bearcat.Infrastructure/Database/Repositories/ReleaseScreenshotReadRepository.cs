@@ -1,4 +1,5 @@
 using Bearcat.Abstractions.ImageHoster.Results;
+using Bearcat.Domain.UseCases.ManageReleases;
 using Bearcat.Domain.UseCases.ManageReleaseScreenshots.ReadModels;
 using Bearcat.Domain.UseCases.ManageReleaseScreenshots.Repositories;
 using Bearcat.Domain.ValueObjects;
@@ -23,6 +24,10 @@ public class ReleaseScreenshotReadRepository(IBearcatReadDbContext dbRead)
                 release.CreateScreenshots,
                 release.CreateScreenshotGrid,
                 HasMediaFiles = release.MediaFiles.Any(),
+                MainMediaFileRelativePath = release
+                    .MediaFiles.OrderByDescending(mediaFile => mediaFile.SizeBytes)
+                    .Select(mediaFile => mediaFile.RelativePath)
+                    .FirstOrDefault(),
                 release.MediaMetadataExtractedAt,
                 release.ScreenshotsGeneratedAt,
                 release.ScreenshotGenerationErrorMessage,
@@ -85,6 +90,9 @@ public class ReleaseScreenshotReadRepository(IBearcatReadDbContext dbRead)
             CreateScreenshots: release.CreateScreenshots,
             CreateScreenshotGrid: release.CreateScreenshotGrid,
             HasMediaFiles: release.HasMediaFiles,
+            MainMediaFileIsDiscImage: release.MainMediaFileRelativePath
+                is { } mainMediaFileRelativePath
+                && MediaFileTypes.IsDiscImageFile(mainMediaFileRelativePath),
             MediaMetadataExtractedAt: release.MediaMetadataExtractedAt,
             ScreenshotsGeneratedAt: release.ScreenshotsGeneratedAt,
             ScreenshotGenerationErrorMessage: release.ScreenshotGenerationErrorMessage,

@@ -8,6 +8,7 @@ public record ReleaseScreenshotOverviewReadModel(
     bool CreateScreenshots,
     bool CreateScreenshotGrid,
     bool HasMediaFiles,
+    bool MainMediaFileIsDiscImage,
     DateTime? MediaMetadataExtractedAt,
     DateTime? ScreenshotsGeneratedAt,
     string? ScreenshotGenerationErrorMessage,
