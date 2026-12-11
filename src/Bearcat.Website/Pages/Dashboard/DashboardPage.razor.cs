@@ -1,27 +1,24 @@
-using System.Globalization;
-using Bearcat.Domain.UseCases.Dashboard.ReadModels;
 using Bearcat.Domain.UseCases.Dashboard.Repositories;
-using Bearcat.Website.Localization;
+using Bearcat.Domain.UseCases.ManageArchiveStorageFolders;
 using Bearcat.Website.ScopedOperations;
 using BlazorBlueprint.Components;
+using TimeProvider = Bearcat.Domain.Shared.TimeProvider;
 
 namespace Bearcat.Website.Pages.Dashboard;
 
-public partial class DashboardPage(IScopedOperationRunner operationRunner)
+public partial class DashboardPage(
+    IScopedOperationRunner operationRunner,
+    TimeProvider timeProvider
+)
 {
-    private const int ChartColorCount = 20;
-    private const string DateKey = "Date";
-
-    private readonly List<ChartSeries> chartSeries = [];
-    private IReadOnlyList<object> chartRows = [];
-    private readonly List<ReleaseStatusChartRow> releaseStatusRows = [];
-    private ChartConfig chartConfig = ChartConfig.Create();
-    private DateRange? dateRange = GetCurrentWeekDateRange();
-    private int totalReleaseCount;
+    private DashboardDataSnapshot data = DashboardDataSnapshot.Empty;
+    private DashboardDateRangePreset? activePreset = DashboardDateRangePreset.Last30Days;
+    private DateRange? dateRange;
     private bool isLoading;
 
     protected override async Task OnInitializedAsync()
     {
+        dateRange = BuildPresetRange(DashboardDateRangePreset.Last30Days);
         await LoadAsync();
     }
 
@@ -30,9 +27,22 @@ public partial class DashboardPage(IScopedOperationRunner operationRunner)
         await LoadAsync();
     }
 
+    private async Task OnPresetChangedAsync(DashboardDateRangePreset? preset)
+    {
+        if (preset is null || preset == activePreset)
+        {
+            return;
+        }
+
+        activePreset = preset;
+        dateRange = BuildPresetRange(preset.Value);
+        await LoadAsync();
+    }
+
     private async Task OnDateRangeChangedAsync(DateRange? value)
     {
         dateRange = value;
+        activePreset = value is null ? DashboardDateRangePreset.AllTime : null;
         await LoadAsync();
     }
 
@@ -42,30 +52,61 @@ public partial class DashboardPage(IScopedOperationRunner operationRunner)
 
         try
         {
-            var uploadedFrom = dateRange is null
-                ? (DateOnly?)null
-                : DateOnly.FromDateTime(dateRange.Start);
-            var uploadedTo = dateRange is null
-                ? (DateOnly?)null
-                : DateOnly.FromDateTime(dateRange.End);
+            var from = dateRange is null ? (DateOnly?)null : DateOnly.FromDateTime(dateRange.Start);
+            var to = dateRange is null ? (DateOnly?)null : DateOnly.FromDateTime(dateRange.End);
 
-            var (uploads, releaseSummary) = await operationRunner.RunAsync(
-                async (IDashboardReadRepository repository) =>
+            data = await operationRunner.RunAsync(
+                async (
+                    IDashboardReadRepository repository,
+                    ArchiveStorageFolderService storageFolderService
+                ) =>
                 {
-                    var uploadSummary = await repository.GetUploadsPerDayAsync(
-                        uploadedFrom,
-                        uploadedTo,
-                        CancellationToken.None
+                    var uploadsPerDay = await repository.GetUploadsPerDayAsync(from, to);
+                    var uploadVolumePerDay = await repository.GetUploadVolumePerDayAsync(from, to);
+                    var currentOnlineVolumeByHoster =
+                        await repository.GetCurrentOnlineVolumeByHosterAsync(
+                            CancellationToken.None
+                        );
+                    var uploadOutcomesPerDay = await repository.GetUploadOutcomesPerDayAsync(
+                        from,
+                        to
                     );
-                    var onlineStateSummary = await repository.GetReleaseOnlineStateSummaryAsync(
-                        CancellationToken.None
+                    var releasesCreatedPerDay = await repository.GetReleasesCreatedPerDayAsync(
+                        from,
+                        to
                     );
-                    return (uploadSummary, onlineStateSummary);
+                    var releaseOnlineStateSummary =
+                        await repository.GetReleaseOnlineStateSummaryAsync();
+                    var releaseDistribution = await repository.GetReleaseDistributionAsync();
+                    var hosterHealth = await repository.GetHosterHealthAsync();
+                    var postingActivityPerDay = await repository.GetPostingActivityPerDayAsync(
+                        from,
+                        to
+                    );
+                    var topReleases = await repository.GetTopReleasesByDownloadsAsync();
+                    var recentPostingActivities =
+                        await repository.GetRecentPostingActivitiesAsync();
+                    var attention = await repository.GetAttentionSummaryAsync();
+                    var storageFolders =
+                        await storageFolderService.GetAllWithAvailableFreeSpaceAsync();
+
+                    return new DashboardDataSnapshot(
+                        uploadsPerDay,
+                        uploadVolumePerDay,
+                        currentOnlineVolumeByHoster,
+                        uploadOutcomesPerDay,
+                        releasesCreatedPerDay,
+                        releaseOnlineStateSummary,
+                        releaseDistribution,
+                        hosterHealth,
+                        postingActivityPerDay,
+                        topReleases,
+                        recentPostingActivities,
+                        attention,
+                        storageFolders
+                    );
                 }
             );
-
-            UpdateChart(uploads);
-            UpdateReleaseStatusChart(releaseSummary);
         }
         finally
         {
@@ -73,93 +114,17 @@ public partial class DashboardPage(IScopedOperationRunner operationRunner)
         }
     }
 
-    private static DateRange GetCurrentWeekDateRange()
+    private DateRange? BuildPresetRange(DashboardDateRangePreset preset)
     {
-        var today = DateTime.Today;
-        var daysSinceMonday = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
-        var start = today.AddDays(-daysSinceMonday);
-        var end = start.AddDays(6);
+        var today = timeProvider.GetLocalNow().Date;
 
-        return new DateRange(start, end);
-    }
-
-    private void UpdateChart(IReadOnlyList<UploadDayReadModel> uploads)
-    {
-        chartSeries.Clear();
-
-        var hosterNames = uploads
-            .Select(upload => upload.HosterName)
-            .Distinct(StringComparer.CurrentCulture)
-            .Order(StringComparer.CurrentCulture)
-            .ToList();
-
-        for (var index = 0; index < hosterNames.Count; index++)
+        return preset switch
         {
-            chartSeries.Add(new ChartSeries($"Hoster{index}", hosterNames[index]));
-        }
-
-        var seriesKeyByHoster = chartSeries.ToDictionary(
-            series => series.Name,
-            series => series.DataKey,
-            StringComparer.CurrentCulture
-        );
-
-        var columns = new Dictionary<string, Type>(StringComparer.Ordinal)
-        {
-            [DateKey] = typeof(string),
+            DashboardDateRangePreset.Last7Days => new DateRange(today.AddDays(-6), today),
+            DashboardDateRangePreset.Last30Days => new DateRange(today.AddDays(-29), today),
+            DashboardDateRangePreset.Last90Days => new DateRange(today.AddDays(-89), today),
+            DashboardDateRangePreset.AllTime => null,
+            _ => null,
         };
-
-        foreach (var series in chartSeries)
-        {
-            columns[series.DataKey] = typeof(int);
-        }
-
-        var data = new DynamicChartData(columns);
-
-        foreach (var dayGroup in uploads.GroupBy(upload => upload.Day).OrderBy(group => group.Key))
-        {
-            var row = data.AddRow();
-            row.Set(DateKey, dayGroup.Key.ToString("d", CultureInfo.CurrentCulture));
-
-            foreach (var upload in dayGroup)
-            {
-                row.Add(seriesKeyByHoster[upload.HosterName], upload.UploadCount);
-            }
-        }
-
-        chartRows = data.Rows;
-
-        chartConfig = ChartConfig.Create(
-            chartSeries
-                .Select(
-                    (series, index) =>
-                        (
-                            series.DataKey,
-                            new ChartSeriesConfig
-                            {
-                                Label = series.Name,
-                                Color = $"var(--chart-{index % ChartColorCount + 1})",
-                            }
-                        )
-                )
-                .ToArray()
-        );
     }
-
-    private void UpdateReleaseStatusChart(ReleaseOnlineStateSummaryReadModel releaseSummary)
-    {
-        totalReleaseCount = releaseSummary.TotalReleaseCount;
-        releaseStatusRows.Clear();
-
-        foreach (var count in releaseSummary.Counts.Where(count => count.ReleaseCount > 0))
-        {
-            releaseStatusRows.Add(
-                new ReleaseStatusChartRow(L.Localize(count.OnlineState), count.ReleaseCount)
-            );
-        }
-    }
-
-    private sealed record ChartSeries(string DataKey, string Name);
-
-    private sealed record ReleaseStatusChartRow(string Name, int Value);
 }

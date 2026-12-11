@@ -189,31 +189,1249 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         ]);
     }
 
-    private static HosterRegistration CreateHosterRegistration(string name)
+    [Test]
+    public async Task GetUploadVolumePerDayAsync_SumsBytesPerDayAndRespectsDateFilters()
+    {
+        // Arrange
+        var hoster = CreateHosterRegistration("Alpha");
+        var release = AddRelease("Bearcat.Release.Volume");
+        var uploadConfig = AddUploadConfig(release, hoster);
+
+        var day1Upload1 = AddUpload(
+            uploadConfig,
+            new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(day1Upload1, "https://example.test/1", sizeBytes: 1_000_000);
+        AddUploadedFile(day1Upload1, "https://example.test/2", sizeBytes: 2_500_000);
+        AddUploadedFile(day1Upload1, "https://example.test/null-size", sizeBytes: null);
+
+        var day1Upload2 = AddUpload(
+            uploadConfig,
+            new DateTime(2026, 9, 3, 23, 59, 59, DateTimeKind.Utc)
+        );
+        AddUploadedFile(day1Upload2, "https://example.test/3", sizeBytes: 500_000);
+
+        var day2Upload = AddUpload(
+            uploadConfig,
+            new DateTime(2026, 9, 4, 0, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(day2Upload, "https://example.test/4", sizeBytes: 5_000_000_000L);
+
+        var day3Upload = AddUpload(
+            uploadConfig,
+            new DateTime(2026, 9, 5, 12, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(day3Upload, "https://example.test/5", sizeBytes: 750_000);
+
+        var pendingUpload = AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Pending
+        );
+        AddUploadedFile(pendingUpload, "https://example.test/pending", sizeBytes: 9_999_999);
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var allDays = await repository.GetUploadVolumePerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+        var filteredDays = await repository.GetUploadVolumePerDayAsync(
+            uploadedFrom: new DateOnly(2026, 9, 4),
+            uploadedTo: new DateOnly(2026, 9, 4),
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        allDays.ShouldBe([
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 3), 4_000_000L),
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 4), 5_000_000_000L),
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 5), 750_000L),
+        ]);
+        filteredDays.ShouldBe([
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 4), 5_000_000_000L),
+        ]);
+    }
+
+    [Test]
+    public async Task GetUploadVolumePerDayAsync_EmptyDatabase_ReturnsEmptyList()
+    {
+        // Act
+        var result = await repository.GetUploadVolumePerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_EmptyDatabase_ReturnsEmptyList()
+    {
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_SumsOnlineFilesPerHosterOrderedByBytesDescThenNameAsc()
+    {
+        // Arrange
+        var zetaHoster = CreateHosterRegistration("Zeta");
+        var betaHoster = CreateHosterRegistration("Beta");
+        var alphaHoster = CreateHosterRegistration("Alpha");
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolume");
+        var zetaConfig = AddUploadConfig(release, zetaHoster);
+        var betaConfig = AddUploadConfig(release, betaHoster);
+        var alphaConfig = AddUploadConfig(release, alphaHoster);
+
+        // Zeta: 300 GB + 200 GB (Online upload) + 120 GB (Online file in PartiallyOnline upload) = 620 GB
+        var zetaOnlineUpload = AddUpload(
+            zetaConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            zetaOnlineUpload,
+            "https://zeta.test/1",
+            sizeBytes: 300_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            zetaOnlineUpload,
+            "https://zeta.test/2",
+            sizeBytes: 200_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var zetaPartialUpload = AddUpload(
+            zetaConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.PartiallyOnline
+        );
+        AddUploadedFile(
+            zetaPartialUpload,
+            "https://zeta.test/partial-online",
+            sizeBytes: 120_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            zetaPartialUpload,
+            "https://zeta.test/partial-offline",
+            sizeBytes: 80_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        // Beta: 200 GB (ties with Alpha -> Alpha ordered before Beta by HosterName)
+        var betaOnlineUpload = AddUpload(
+            betaConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            betaOnlineUpload,
+            "https://beta.test/1",
+            sizeBytes: 200_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        // Alpha: 200 GB Online + 50 GB Offline in PartiallyOnline upload
+        var alphaPartialUpload = AddUpload(
+            alphaConfig,
+            uploadedAt: new DateTime(2026, 11, 4, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.PartiallyOnline
+        );
+        AddUploadedFile(
+            alphaPartialUpload,
+            "https://alpha.test/online",
+            sizeBytes: 200_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            alphaPartialUpload,
+            "https://alpha.test/offline",
+            sizeBytes: 50_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(zetaHoster.Id, "Zeta", 620_000_000_000L),
+            new HosterOnlineVolumeReadModel(alphaHoster.Id, "Alpha", 200_000_000_000L),
+            new HosterOnlineVolumeReadModel(betaHoster.Id, "Beta", 200_000_000_000L),
+        ]);
+    }
+
+    [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_ExcludesOfflineUnknownNullNonCompletedAndZeroByteEntries()
+    {
+        // Arrange
+        var includedHoster = CreateHosterRegistration("Included");
+        var zeroOnlyHoster = CreateHosterRegistration("ZeroOnly");
+        var offlineOnlyHoster = CreateHosterRegistration("OfflineOnly");
+        var noUploadsHoster = CreateHosterRegistration("NoUploads");
+        DbContext.HosterRegistrations.Add(noUploadsHoster);
+
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolumeExclusions");
+        var includedConfig = AddUploadConfig(release, includedHoster);
+        var zeroOnlyConfig = AddUploadConfig(release, zeroOnlyHoster);
+        var offlineOnlyConfig = AddUploadConfig(release, offlineOnlyHoster);
+
+        var completedOnline = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/online",
+            sizeBytes: 100_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/unknown-file",
+            sizeBytes: 500_000_000_000L,
+            onlineState: OnlineState.Unknown
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/offline-file",
+            sizeBytes: 600_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/null-size",
+            sizeBytes: null,
+            onlineState: OnlineState.Online
+        );
+
+        var completedOfflineUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 11, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            completedOfflineUpload,
+            "https://included.test/offline-upload-file",
+            sizeBytes: 700_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var completedUnknownUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 11, 30, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Unknown
+        );
+        AddUploadedFile(
+            completedUnknownUpload,
+            "https://included.test/unknown-upload-file",
+            sizeBytes: 800_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var failedUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Failed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            failedUpload,
+            "https://included.test/failed",
+            sizeBytes: 300_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var pendingUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Pending,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            pendingUpload,
+            "https://included.test/pending",
+            sizeBytes: 400_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var canceledUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 14, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Canceled,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            canceledUpload,
+            "https://included.test/canceled",
+            sizeBytes: 450_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var zeroByteUpload = AddUpload(
+            zeroOnlyConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            zeroByteUpload,
+            "https://zero.test/empty",
+            sizeBytes: 0L,
+            onlineState: OnlineState.Online
+        );
+
+        var offlineOnlyUpload = AddUpload(
+            offlineOnlyConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            offlineOnlyUpload,
+            "https://offline.test/1",
+            sizeBytes: 250_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(includedHoster.Id, "Included", 100_000_000_000L),
+        ]);
+    }
+
+    [Test]
+    public async Task GetUploadOutcomesPerDayAsync_GroupsOutcomesUsingUploadedAtFallbackAndRespectsFilters()
+    {
+        // Arrange
+        var hoster = CreateHosterRegistration("Alpha");
+        var release = AddRelease("Bearcat.Release.Outcomes");
+        var uploadConfig = AddUploadConfig(release, hoster);
+
+        // Day 1: 2 Completed (UploadedAt), 1 Failed (UploadedAt null -> CreatedAt), 1 Canceled (UploadedAt null -> CreatedAt)
+        AddUpload(
+            uploadConfig,
+            uploadedAt: new DateTime(2026, 9, 3, 14, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            createdAt: new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: new DateTime(2026, 9, 3, 20, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Failed,
+            createdAt: new DateTime(2026, 9, 3, 8, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Canceled,
+            createdAt: new DateTime(2026, 9, 3, 23, 59, 59, DateTimeKind.Utc)
+        );
+
+        // Non-terminal states should be ignored
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Pending,
+            createdAt: new DateTime(2026, 9, 3, 12, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Uploading,
+            createdAt: new DateTime(2026, 9, 4, 12, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.WaitingForArchive,
+            createdAt: new DateTime(2026, 9, 4, 12, 0, 0, DateTimeKind.Utc)
+        );
+
+        // Day 2: 1 Failed, 2 Canceled
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Failed,
+            createdAt: new DateTime(2026, 9, 4, 0, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Canceled,
+            createdAt: new DateTime(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUpload(
+            uploadConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Canceled,
+            createdAt: new DateTime(2026, 9, 4, 15, 0, 0, DateTimeKind.Utc)
+        );
+
+        // Day 3: 1 Completed
+        AddUpload(
+            uploadConfig,
+            uploadedAt: new DateTime(2026, 9, 5, 0, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var allDays = await repository.GetUploadOutcomesPerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+        var filteredDays = await repository.GetUploadOutcomesPerDayAsync(
+            from: new DateOnly(2026, 9, 4),
+            to: new DateOnly(2026, 9, 4),
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        allDays.ShouldBe([
+            new UploadOutcomeDayReadModel(new DateOnly(2026, 9, 3), 2, 1, 1),
+            new UploadOutcomeDayReadModel(new DateOnly(2026, 9, 4), 0, 1, 2),
+            new UploadOutcomeDayReadModel(new DateOnly(2026, 9, 5), 1, 0, 0),
+        ]);
+        filteredDays.ShouldBe([new UploadOutcomeDayReadModel(new DateOnly(2026, 9, 4), 0, 1, 2)]);
+    }
+
+    [Test]
+    public async Task GetHosterHealthAsync_AggregatesOnlineStatesAndFailuresOrderedByTotalCompletedThenName()
+    {
+        // Arrange
+        var zetaHoster = CreateHosterRegistration("Zeta");
+        var alphaHoster = CreateHosterRegistration(
+            "Alpha",
+            isActive: true,
+            requiresCaptchaVerification: true
+        );
+        var betaHoster = CreateHosterRegistration(
+            "Beta",
+            isActive: false,
+            hasUnreadableSecrets: true
+        );
+        var emptyHoster = CreateHosterRegistration("Gamma");
+        DbContext.HosterRegistrations.AddRange(zetaHoster, alphaHoster, betaHoster, emptyHoster);
+
+        var release = AddRelease("Bearcat.Release.HosterHealth");
+
+        // Zeta: 4 upload configs with completed uploads (2 Online, 1 PartiallyOnline, 1 Offline), 1 Failed, 1 Pending-only (ignored)
+        var zetaOnlineConfig1 = AddUploadConfig(release, zetaHoster);
+        var zetaOnlineConfig2 = AddUploadConfig(release, zetaHoster);
+        var zetaPartialConfig = AddUploadConfig(release, zetaHoster);
+        var zetaOfflineConfig = AddUploadConfig(release, zetaHoster);
+        var zetaPendingOnlyConfig = AddUploadConfig(release, zetaHoster);
+        AddUpload(zetaOnlineConfig1, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(zetaOnlineConfig2, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(
+            zetaPartialConfig,
+            DateTime.UtcNow,
+            UploadState.Completed,
+            OnlineState.PartiallyOnline
+        );
+        AddUpload(zetaOfflineConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+        AddUpload(zetaOfflineConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+        AddUpload(
+            zetaPendingOnlyConfig,
+            uploadedAt: null,
+            UploadState.Pending,
+            OnlineState.Unknown
+        );
+
+        // Alpha: 2 upload configs with completed uploads (1 Online, 1 Unknown), 2 Failed
+        var alphaOnlineConfig = AddUploadConfig(release, alphaHoster);
+        var alphaUnknownConfig = AddUploadConfig(release, alphaHoster);
+        AddUpload(alphaOnlineConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(alphaUnknownConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Unknown);
+        AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+        AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+
+        // Beta: 2 upload configs with completed uploads (2 Offline), 0 Failed (tie with Alpha -> Alpha before Beta)
+        var betaOfflineConfig1 = AddUploadConfig(release, betaHoster);
+        var betaOfflineConfig2 = AddUploadConfig(release, betaHoster);
+        AddUpload(betaOfflineConfig1, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+        AddUpload(betaOfflineConfig2, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetHosterHealthAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterHealthReadModel(zetaHoster.Id, "Zeta", true, false, false, 2, 1, 1, 0, 1),
+            new HosterHealthReadModel(alphaHoster.Id, "Alpha", true, true, false, 1, 0, 0, 1, 2),
+            new HosterHealthReadModel(betaHoster.Id, "Beta", false, false, true, 0, 0, 2, 0, 0),
+            new HosterHealthReadModel(emptyHoster.Id, "Gamma", true, false, false, 0, 0, 0, 0, 0),
+        ]);
+    }
+
+    [Test]
+    public async Task GetHosterHealthAsync_CountsEffectiveOnlineStatePerUploadConfigIncludingReuploadsAndAccountPools()
+    {
+        // Arrange
+        var directHoster = CreateHosterRegistration("Direct");
+        var poolHosterA = CreateHosterRegistration("PoolA");
+        var poolHosterB = CreateHosterRegistration("PoolB");
+        DbContext.HosterRegistrations.AddRange(directHoster, poolHosterA, poolHosterB);
+
+        var pool = new HosterAccountPool
+        {
+            Name = "Main Pool",
+            HosterClassName = "PoolHoster",
+            Members =
+            [
+                new HosterAccountPoolMember { HosterRegistration = poolHosterA, Priority = 1 },
+                new HosterAccountPoolMember { HosterRegistration = poolHosterB, Priority = 2 },
+            ],
+        };
+        DbContext.HosterAccountPools.Add(pool);
+
+        var release = AddRelease("Bearcat.Release.HosterHealthReuploads");
+
+        // 2 old Offline uploads + 1 newer Online reupload -> 1 Online, 0 Offline
+        var reuploadedOnlineConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online
+        );
+
+        // 1 Offline upload + 1 PartiallyOnline upload -> 1 PartiallyOnline, 0 Offline
+        var partialConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            partialConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            partialConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.PartiallyOnline
+        );
+
+        // 2 Offline uploads with no online/partially-online replacement -> 1 Offline (not 2)
+        var doubleOfflineConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            doubleOfflineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            doubleOfflineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+
+        // Pool UploadConfig: old Offline upload on PoolA, Online reupload on PoolB -> 1 Online on PoolB, 0 Offline on PoolA
+        var poolConfig = AddPoolUploadConfig(release, pool);
+        AddUpload(
+            poolConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline,
+            hosterRegistration: poolHosterA
+        );
+        AddUpload(
+            poolConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online,
+            hosterRegistration: poolHosterB
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetHosterHealthAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterHealthReadModel(directHoster.Id, "Direct", true, false, false, 1, 1, 1, 0, 0),
+            new HosterHealthReadModel(poolHosterB.Id, "PoolB", true, false, false, 1, 0, 0, 0, 0),
+            new HosterHealthReadModel(poolHosterA.Id, "PoolA", true, false, false, 0, 0, 0, 0, 0),
+        ]);
+    }
+
+    [Test]
+    public async Task GetReleaseDistributionAsync_EmptyDatabase_ReturnsZeroCounts()
+    {
+        // Act
+        var result = await repository.GetReleaseDistributionAsync(CancellationToken.None);
+
+        // Assert
+        result.TotalCollectionCount.ShouldBe(0);
+        result.ByContentType.ShouldBeEmpty();
+        result.ByReleaseGroup.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task GetReleaseDistributionAsync_CountsCollectionsContentTypesAndReleaseGroups()
+    {
+        // Arrange
+        var groupAlpha = AddReleaseGroup("AlphaGroup");
+        var groupBeta = AddReleaseGroup("BetaGroup");
+        var groupGamma = AddReleaseGroup("GammaGroup");
+
+        AddRelease("Movie.1", releaseGroup: groupBeta, contentType: ReleaseContentType.Movie);
+        AddRelease("Movie.2", releaseGroup: groupBeta, contentType: ReleaseContentType.Movie);
+        AddRelease("Movie.3", releaseGroup: groupBeta, contentType: ReleaseContentType.Movie);
+        AddRelease(
+            "Episode.1",
+            releaseGroup: groupAlpha,
+            contentType: ReleaseContentType.TvShowEpisode
+        );
+        AddRelease(
+            "Episode.2",
+            releaseGroup: groupGamma,
+            contentType: ReleaseContentType.TvShowEpisode
+        );
+        AddRelease("Game.1", releaseGroup: groupAlpha, contentType: ReleaseContentType.Game);
+        AddRelease("Game.2", releaseGroup: groupGamma, contentType: ReleaseContentType.Game);
+
+        DbContext.ReleaseCollections.AddRange(
+            new ReleaseCollection
+            {
+                Key = "show-1",
+                Name = "Show 1",
+                ReleaseContentType = ReleaseContentType.TvShowEpisode,
+                ReleaseGroup = groupAlpha,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new ReleaseCollection
+            {
+                Key = "show-2",
+                Name = "Show 2",
+                ReleaseContentType = ReleaseContentType.TvShowEpisode,
+                ReleaseGroup = groupBeta,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetReleaseDistributionAsync(CancellationToken.None);
+
+        // Assert
+        result.TotalCollectionCount.ShouldBe(2);
+        result.ByContentType.ShouldBe([
+            new ReleaseContentTypeCountReadModel(ReleaseContentType.Movie, 3),
+            new ReleaseContentTypeCountReadModel(ReleaseContentType.TvShowEpisode, 2),
+            new ReleaseContentTypeCountReadModel(ReleaseContentType.Game, 2),
+        ]);
+        result.ByReleaseGroup.ShouldBe([
+            new ReleaseGroupCountReadModel(groupBeta.Id, "BetaGroup", 3),
+            new ReleaseGroupCountReadModel(groupAlpha.Id, "AlphaGroup", 2),
+            new ReleaseGroupCountReadModel(groupGamma.Id, "GammaGroup", 2),
+        ]);
+    }
+
+    [Test]
+    public async Task GetReleasesCreatedPerDayAsync_GroupsByCreatedDateAndRespectsFilters()
+    {
+        // Arrange
+        var group = AddReleaseGroup("Main");
+        AddRelease(
+            "Release.1",
+            releaseGroup: group,
+            createdAt: new DateTime(2026, 9, 2, 23, 59, 59, DateTimeKind.Utc)
+        );
+        AddRelease(
+            "Release.2",
+            releaseGroup: group,
+            createdAt: new DateTime(2026, 9, 3, 0, 0, 0, DateTimeKind.Utc)
+        );
+        AddRelease(
+            "Release.3",
+            releaseGroup: group,
+            createdAt: new DateTime(2026, 9, 3, 18, 30, 0, DateTimeKind.Utc)
+        );
+        AddRelease(
+            "Release.4",
+            releaseGroup: group,
+            createdAt: new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc)
+        );
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var allDays = await repository.GetReleasesCreatedPerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+        var filteredDays = await repository.GetReleasesCreatedPerDayAsync(
+            from: new DateOnly(2026, 9, 3),
+            to: new DateOnly(2026, 9, 4),
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        allDays.ShouldBe([
+            new ReleaseCreatedDayReadModel(new DateOnly(2026, 9, 2), 1),
+            new ReleaseCreatedDayReadModel(new DateOnly(2026, 9, 3), 2),
+            new ReleaseCreatedDayReadModel(new DateOnly(2026, 9, 5), 1),
+        ]);
+        filteredDays.ShouldBe([new ReleaseCreatedDayReadModel(new DateOnly(2026, 9, 3), 2)]);
+    }
+
+    [Test]
+    public async Task GetTopReleasesByDownloadsAsync_ExcludesZeroDownloadsOrdersByDownloadsThenCreatedAtAndRespectsLimit()
+    {
+        // Arrange
+        var hoster = CreateHosterRegistration("Alpha");
+        var group = AddReleaseGroup("Main");
+
+        var zeroDownloadsRelease = AddRelease(
+            "Zero.Downloads",
+            releaseGroup: group,
+            contentType: ReleaseContentType.Movie,
+            createdAt: new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc)
+        );
+        var zeroConfig = AddUploadConfig(zeroDownloadsRelease, hoster);
+        var zeroUpload = AddUpload(zeroConfig, DateTime.UtcNow, onlineState: OnlineState.Online);
+        AddUploadedFile(zeroUpload, "https://example.test/zero", downloadCount: 0);
+
+        var olderTieRelease = AddRelease(
+            "Older.Tie",
+            releaseGroup: group,
+            contentType: ReleaseContentType.Movie,
+            createdAt: new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc)
+        );
+        var olderTieConfig = AddUploadConfig(olderTieRelease, hoster);
+        var olderTieUpload = AddUpload(
+            olderTieConfig,
+            DateTime.UtcNow,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(olderTieUpload, "https://example.test/older-tie", downloadCount: 50);
+
+        var newerTieRelease = AddRelease(
+            "Newer.Tie",
+            releaseGroup: group,
+            contentType: ReleaseContentType.TvShowEpisode,
+            createdAt: new DateTime(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc)
+        );
+        var newerTieConfig = AddUploadConfig(newerTieRelease, hoster);
+        var newerTieUpload = AddUpload(
+            newerTieConfig,
+            DateTime.UtcNow,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(newerTieUpload, "https://example.test/newer-tie", downloadCount: 50);
+
+        var topRelease = AddRelease(
+            "Top.Release",
+            releaseGroup: group,
+            contentType: ReleaseContentType.Game,
+            createdAt: new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc)
+        );
+        var topConfig = AddUploadConfig(topRelease, hoster);
+        var topUpload1 = AddUpload(topConfig, DateTime.UtcNow, onlineState: OnlineState.Online);
+        var topUpload2 = AddUpload(topConfig, DateTime.UtcNow, onlineState: OnlineState.Online);
+        AddUploadedFile(topUpload1, "https://example.test/top-1", downloadCount: 100);
+        AddUploadedFile(topUpload2, "https://example.test/top-2", downloadCount: 40);
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var topTwo = await repository.GetTopReleasesByDownloadsAsync(
+            limit: 2,
+            cancellationToken: CancellationToken.None
+        );
+        var allTop = await repository.GetTopReleasesByDownloadsAsync(
+            limit: 8,
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        topTwo.ShouldBe([
+            new TopReleaseReadModel(
+                topRelease.Id,
+                "Top.Release",
+                ReleaseContentType.Game,
+                OnlineState.Online,
+                140,
+                topRelease.CreatedAt
+            ),
+            new TopReleaseReadModel(
+                newerTieRelease.Id,
+                "Newer.Tie",
+                ReleaseContentType.TvShowEpisode,
+                OnlineState.Offline,
+                50,
+                newerTieRelease.CreatedAt
+            ),
+        ]);
+        allTop.Count.ShouldBe(3);
+        allTop[2].ReleaseId.ShouldBe(olderTieRelease.Id);
+    }
+
+    [Test]
+    public async Task GetPostingActivityPerDayAsync_AggregatesKindsCombinesFailuresAndRespectsFilters()
+    {
+        // Arrange
+        DbContext.ForumPostingActivities.AddRange(
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 9, 0, 0, DateTimeKind.Utc),
+                "Release.1",
+                ForumPostingActivityKind.Posted
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc),
+                "Release.2",
+                ForumPostingActivityKind.Posted
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 11, 0, 0, DateTimeKind.Utc),
+                "Release.3",
+                ForumPostingActivityKind.Updated
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 12, 0, 0, DateTimeKind.Utc),
+                "Release.4",
+                ForumPostingActivityKind.PostFailed
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 13, 0, 0, DateTimeKind.Utc),
+                "Release.5",
+                ForumPostingActivityKind.UpdateFailed
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 3, 14, 0, 0, DateTimeKind.Utc),
+                "Release.6",
+                ForumPostingActivityKind.ThreadSelectionNeeded
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 4, 15, 0, 0, DateTimeKind.Utc),
+                "Release.ManualOnly",
+                ForumPostingActivityKind.LocationAddedManually
+            ),
+            CreatePostingActivity(
+                new DateTime(2026, 9, 5, 8, 0, 0, DateTimeKind.Utc),
+                "Release.7",
+                ForumPostingActivityKind.Updated
+            )
+        );
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var allDays = await repository.GetPostingActivityPerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+        var filteredDays = await repository.GetPostingActivityPerDayAsync(
+            from: new DateOnly(2026, 9, 4),
+            to: new DateOnly(2026, 9, 5),
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        allDays.ShouldBe([
+            new PostingActivityDayReadModel(new DateOnly(2026, 9, 3), 2, 1, 2, 1),
+            new PostingActivityDayReadModel(new DateOnly(2026, 9, 5), 0, 1, 0, 0),
+        ]);
+        filteredDays.ShouldBe([
+            new PostingActivityDayReadModel(new DateOnly(2026, 9, 5), 0, 1, 0, 0),
+        ]);
+    }
+
+    [Test]
+    public async Task GetRecentPostingActivitiesAsync_ReturnsLatestOrderedByOccurredAtDescThenIdDesc()
+    {
+        // Arrange
+        var release = AddRelease("Bearcat.Release.RecentPosting");
+        var collection = new ReleaseCollection
+        {
+            Key = "recent-collection",
+            Name = "Recent Collection",
+            ReleaseContentType = ReleaseContentType.TvShowEpisode,
+            ReleaseGroup = release.ReleaseGroup,
+            CreatedAt = DateTime.UtcNow,
+        };
+        DbContext.ReleaseCollections.Add(collection);
+        await DbContext.SaveChangesAsync();
+
+        var older = CreatePostingActivity(
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            "Older.Release",
+            ForumPostingActivityKind.Posted,
+            releaseId: release.Id,
+            siteName: "ForumA",
+            url: "https://forum.example/1"
+        );
+        var sameTimeFirst = CreatePostingActivity(
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            "SameTime.First",
+            ForumPostingActivityKind.PostFailed,
+            releaseId: release.Id,
+            siteName: "ForumA",
+            errorMessage: "Timeout"
+        );
+        var sameTimeSecond = CreatePostingActivity(
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            "SameTime.Second",
+            ForumPostingActivityKind.Updated,
+            releaseCollectionId: collection.Id,
+            siteName: "ForumB",
+            url: "https://forum.example/2"
+        );
+
+        DbContext.ForumPostingActivities.Add(older);
+        await DbContext.SaveChangesAsync();
+        DbContext.ForumPostingActivities.Add(sameTimeFirst);
+        await DbContext.SaveChangesAsync();
+        DbContext.ForumPostingActivities.Add(sameTimeSecond);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetRecentPostingActivitiesAsync(
+            limit: 2,
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        result.ShouldBe([
+            new RecentPostingActivityReadModel(
+                sameTimeSecond.Id,
+                sameTimeSecond.OccurredAt,
+                null,
+                collection.Id,
+                "SameTime.Second",
+                "ForumB",
+                ForumPostingActivityKind.Updated,
+                "https://forum.example/2",
+                null
+            ),
+            new RecentPostingActivityReadModel(
+                sameTimeFirst.Id,
+                sameTimeFirst.OccurredAt,
+                release.Id,
+                null,
+                "SameTime.First",
+                "ForumA",
+                ForumPostingActivityKind.PostFailed,
+                null,
+                "Timeout"
+            ),
+        ]);
+    }
+
+    [Test]
+    public async Task GetAttentionSummaryAsync_EmptyDatabase_ReturnsAllZeros()
+    {
+        // Act
+        var result = await repository.GetAttentionSummaryAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(
+            new DashboardAttentionSummaryReadModel(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0L)
+        );
+    }
+
+    [Test]
+    public async Task GetAttentionSummaryAsync_PopulatedDatabase_ReturnsAccurateCountsAndByteTotals()
+    {
+        // Arrange
+        var activeCaptchaHoster = CreateHosterRegistration(
+            "CaptchaActive",
+            isActive: true,
+            requiresCaptchaVerification: true
+        );
+        var inactiveCaptchaHoster = CreateHosterRegistration(
+            "CaptchaInactive",
+            isActive: false,
+            requiresCaptchaVerification: true
+        );
+        var unreadableSecretsHoster = CreateHosterRegistration(
+            "UnreadableSecrets",
+            isActive: true,
+            hasUnreadableSecrets: true
+        );
+        var healthyHoster = CreateHosterRegistration("Healthy");
+        DbContext.HosterRegistrations.AddRange(
+            activeCaptchaHoster,
+            inactiveCaptchaHoster,
+            unreadableSecretsHoster,
+            healthyHoster
+        );
+
+        var failedQualityRelease = AddRelease(
+            "Release.FailedQuality",
+            qualityGateState: QualityGateState.Failed
+        );
+        var passedQualityRelease = AddRelease(
+            "Release.PassedQuality",
+            qualityGateState: QualityGateState.Passed
+        );
+
+        var uploadConfig = AddUploadConfig(failedQualityRelease, healthyHoster);
+        AddUpload(uploadConfig, uploadedAt: null, uploadState: UploadState.Failed);
+        AddUpload(uploadConfig, uploadedAt: null, uploadState: UploadState.Failed);
+        AddUpload(uploadConfig, uploadedAt: DateTime.UtcNow, uploadState: UploadState.Completed);
+
+        // Archives: 1 CreationFailed, 2 MissingFiles (excluded), 1 Created (excluded)
+        DbContext.Archives.AddRange(
+            new Archive
+            {
+                ArchiveConfig = uploadConfig.ArchiveConfig!,
+                ArchiveFolderPath = "/tmp/archive-1",
+                CreatedAt = DateTime.UtcNow,
+                ArchiveState = ArchiveState.CreationFailed,
+                ArchiveFileSizeMb = 512,
+            },
+            new Archive
+            {
+                ArchiveConfig = uploadConfig.ArchiveConfig!,
+                ArchiveFolderPath = "/tmp/archive-2",
+                CreatedAt = DateTime.UtcNow,
+                ArchiveState = ArchiveState.MissingFiles,
+                ArchiveFileSizeMb = 512,
+            },
+            new Archive
+            {
+                ArchiveConfig = uploadConfig.ArchiveConfig!,
+                ArchiveFolderPath = "/tmp/archive-3",
+                CreatedAt = DateTime.UtcNow,
+                ArchiveState = ArchiveState.MissingFiles,
+                ArchiveFileSizeMb = 512,
+            },
+            new Archive
+            {
+                ArchiveConfig = uploadConfig.ArchiveConfig!,
+                ArchiveFolderPath = "/tmp/archive-4",
+                CreatedAt = DateTime.UtcNow,
+                ArchiveState = ArchiveState.Created,
+                ArchiveFileSizeMb = 512,
+            }
+        );
+
+        // LinkCrypterContainers: 1 Created, 1 CreationFailed, 1 UpdateFailed
+        var crypter = new LinkCrypterRegistration
+        {
+            Name = "CrypterA",
+            LinkCrypterClassName = "CrypterAClass",
+            SerializedConfig = "{}",
+            IsActive = true,
+        };
+        DbContext.LinkCrypterContainers.AddRange(
+            new LinkCrypterContainer
+            {
+                Scope = LinkCrypterContainerScope.Release,
+                LinkCrypterRegistration = crypter,
+                ContainerUrl = "https://crypter.example/1",
+                State = LinkCrypterContainerState.Created,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new LinkCrypterContainer
+            {
+                Scope = LinkCrypterContainerScope.Release,
+                LinkCrypterRegistration = crypter,
+                ContainerUrl = string.Empty,
+                State = LinkCrypterContainerState.CreationFailed,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new LinkCrypterContainer
+            {
+                Scope = LinkCrypterContainerScope.Release,
+                LinkCrypterRegistration = crypter,
+                ContainerUrl = "https://crypter.example/3",
+                State = LinkCrypterContainerState.UpdateFailed,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+
+        // ForumPostingFailures: 2 active failures
+        var site = new DistributionSiteRegistration
+        {
+            Name = "SiteA",
+            DistributionSiteClassName = "SiteAClass",
+            SerializedConfig = "{}",
+            IsActive = true,
+        };
+        DbContext.ForumPostingFailures.AddRange(
+            new ForumPostingFailure
+            {
+                Release = failedQualityRelease,
+                DistributionSiteRegistration = site,
+                FailedAttemptCount = 3,
+                LastErrorMessage = "Post failed",
+                State = ForumPostingFailureState.RetryScheduled,
+            },
+            new ForumPostingFailure
+            {
+                Release = passedQualityRelease,
+                DistributionSiteRegistration = site,
+                FailedAttemptCount = 5,
+                LastErrorMessage = "Gave up",
+                State = ForumPostingFailureState.GaveUp,
+            }
+        );
+
+        // BackgroundTaskStates: 3 total, 2 enabled, 1 failed
+        DbContext.BackgroundTaskStates.AddRange(
+            new BackgroundTaskState
+            {
+                Key = "task-1",
+                DisplayName = "Task 1",
+                IsEnabled = true,
+                DefaultInterval = TimeSpan.FromMinutes(5),
+                LastExecutionStatus = BackgroundTaskExecutionStatus.Error,
+                UpdatedAt = DateTime.UtcNow,
+            },
+            new BackgroundTaskState
+            {
+                Key = "task-2",
+                DisplayName = "Task 2",
+                IsEnabled = true,
+                DefaultInterval = TimeSpan.FromMinutes(10),
+                LastExecutionStatus = BackgroundTaskExecutionStatus.Success,
+                UpdatedAt = DateTime.UtcNow,
+            },
+            new BackgroundTaskState
+            {
+                Key = "task-3",
+                DisplayName = "Task 3",
+                IsEnabled = false,
+                DefaultInterval = TimeSpan.FromMinutes(15),
+                LastExecutionStatus = BackgroundTaskExecutionStatus.Canceled,
+                UpdatedAt = DateTime.UtcNow,
+            }
+        );
+
+        // RemoteSourceDownloads: 1 Failed, 1 Downloaded (1_500_000_000 bytes), 1 ReleaseCreated (2_500_000_000 bytes), 1 Downloading (ignored)
+        DbContext.RemoteSourceDownloads.AddRange(
+            CreateRemoteSourceDownload("/remote/1", RemoteSourceDownloadState.Failed, 500_000),
+            CreateRemoteSourceDownload(
+                "/remote/2",
+                RemoteSourceDownloadState.Downloaded,
+                1_500_000_000L
+            ),
+            CreateRemoteSourceDownload(
+                "/remote/3",
+                RemoteSourceDownloadState.ReleaseCreated,
+                2_500_000_000L
+            ),
+            CreateRemoteSourceDownload("/remote/4", RemoteSourceDownloadState.Downloading, 999_999)
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetAttentionSummaryAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe(
+            new DashboardAttentionSummaryReadModel(
+                FailedUploadCount: 2,
+                FailedArchiveCount: 1,
+                FailedLinkCrypterContainerCount: 2,
+                TotalLinkCrypterContainerCount: 3,
+                ActiveForumPostingFailureCount: 2,
+                FailedQualityGateReleaseCount: 1,
+                CaptchaRequiredHosterCount: 1,
+                UnreadableSecretsHosterCount: 1,
+                FailedBackgroundTaskCount: 1,
+                EnabledBackgroundTaskCount: 2,
+                TotalBackgroundTaskCount: 3,
+                FailedRemoteSourceDownloadCount: 1,
+                CompletedRemoteSourceDownloadCount: 2,
+                CompletedRemoteSourceDownloadTotalBytes: 4_000_000_000L
+            )
+        );
+    }
+
+    private static HosterRegistration CreateHosterRegistration(
+        string name,
+        bool isActive = true,
+        bool requiresCaptchaVerification = false,
+        bool hasUnreadableSecrets = false
+    )
     {
         return new HosterRegistration
         {
             Name = name,
             SerializedConfig = "{}",
             HosterClassName = $"{name}Hoster",
-            IsActive = true,
+            IsActive = isActive,
+            RequiresCaptchaVerification = requiresCaptchaVerification,
+            HasUnreadableSecrets = hasUnreadableSecrets,
         };
     }
 
-    private Release AddRelease(string name)
+    private ReleaseGroup AddReleaseGroup(string name)
+    {
+        var group = new ReleaseGroup
+        {
+            Name = name,
+            EnableAutomaticReuploads = false,
+            NumberOfHoursUntilReupload = 24,
+        };
+        DbContext.ReleaseGroups.Add(group);
+
+        return group;
+    }
+
+    private Release AddRelease(
+        string name,
+        ReleaseGroup? releaseGroup = null,
+        ReleaseContentType contentType = ReleaseContentType.Movie,
+        DateTime? createdAt = null,
+        QualityGateState qualityGateState = QualityGateState.NotEvaluated
+    )
     {
         var release = new Release
         {
             Name = name,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = createdAt ?? DateTime.UtcNow,
             ReleaseType = ReleaseType.Managed,
+            ReleaseContentType = contentType,
             ReleaseFolderPath = $"/tmp/{name}",
-            ReleaseGroup = new ReleaseGroup
-            {
-                Name = $"{name} group",
-                EnableAutomaticReuploads = false,
-                NumberOfHoursUntilReupload = 24,
-            },
+            QualityGateState = qualityGateState,
+            ReleaseGroup = releaseGroup
+                ?? new ReleaseGroup
+                {
+                    Name = $"{name} group",
+                    EnableAutomaticReuploads = false,
+                    NumberOfHoursUntilReupload = 24,
+                },
         };
 
         DbContext.Releases.Add(release);
@@ -244,23 +1462,123 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         return uploadConfig;
     }
 
-    private void AddUpload(
+    private UploadConfig AddPoolUploadConfig(Release release, HosterAccountPool hosterAccountPool)
+    {
+        var uploadConfig = new UploadConfig
+        {
+            UploadSource = UploadSource.ArchiveFiles,
+            Release = release,
+            ArchiveConfig = new ArchiveConfig
+            {
+                Release = release,
+                Name = "Main archive",
+                ArchiveFilesBasePath = "/tmp/archive",
+                ArchiverName = "zip",
+                ArchiveFileSizeMb = 512,
+            },
+            HosterAccountPool = hosterAccountPool,
+            Name = $"{hosterAccountPool.Name} upload",
+        };
+
+        DbContext.UploadConfigs.Add(uploadConfig);
+
+        return uploadConfig;
+    }
+
+    private Upload AddUpload(
         UploadConfig uploadConfig,
         DateTime? uploadedAt,
         UploadState uploadState = UploadState.Completed,
-        OnlineState onlineState = OnlineState.Unknown
+        OnlineState onlineState = OnlineState.Unknown,
+        DateTime? createdAt = null,
+        DateTime? notFullyOnlineSince = null,
+        DateTime? fullyOfflineSince = null,
+        HosterRegistration? hosterRegistration = null
     )
     {
-        DbContext.Uploads.Add(
-            new Upload
+        var upload = new Upload
+        {
+            UploadConfig = uploadConfig,
+            HosterRegistration = hosterRegistration ?? uploadConfig.HosterRegistration,
+            CreatedAt = createdAt ?? uploadedAt ?? DateTime.UtcNow,
+            UploadedAt = uploadedAt,
+            UploadState = uploadState,
+            OnlineState = onlineState,
+            NotFullyOnlineSince = notFullyOnlineSince,
+            FullyOfflineSince = fullyOfflineSince,
+        };
+
+        DbContext.Uploads.Add(upload);
+
+        return upload;
+    }
+
+    private void AddUploadedFile(
+        Upload upload,
+        string hosterFileLink,
+        long? sizeBytes = null,
+        int? downloadCount = null,
+        OnlineState? onlineState = null,
+        DateTime? checkedAt = null
+    )
+    {
+        DbContext.UploadedFiles.Add(
+            new UploadedFile
             {
-                UploadConfig = uploadConfig,
-                HosterRegistration = uploadConfig.HosterRegistration,
-                CreatedAt = uploadedAt ?? DateTime.UtcNow,
-                UploadedAt = uploadedAt,
-                UploadState = uploadState,
-                OnlineState = onlineState,
+                Upload = upload,
+                VideoFileRelativePath = "video.mkv",
+                HosterFileLink = hosterFileLink,
+                SizeBytes = sizeBytes,
+                DownloadCount = downloadCount,
+                OnlineState = onlineState ?? upload.OnlineState,
+                CheckedAt = checkedAt,
+                CreatedAt = upload.CreatedAt,
             }
         );
+    }
+
+    private static ForumPostingActivity CreatePostingActivity(
+        DateTime occurredAt,
+        string entityName,
+        ForumPostingActivityKind kind,
+        int? releaseId = null,
+        int? releaseCollectionId = null,
+        string? siteName = null,
+        string? url = null,
+        string? errorMessage = null
+    )
+    {
+        return new ForumPostingActivity
+        {
+            OccurredAt = occurredAt,
+            ReleaseId = releaseId,
+            ReleaseCollectionId = releaseCollectionId,
+            EntityName = entityName,
+            DistributionSiteRegistrationName = siteName,
+            Kind = kind,
+            Trigger = ForumPostingActivityTrigger.BackgroundTask,
+            Url = url,
+            ErrorMessage = errorMessage,
+        };
+    }
+
+    private static RemoteSourceDownload CreateRemoteSourceDownload(
+        string remoteFolderPath,
+        RemoteSourceDownloadState state,
+        long totalBytes
+    )
+    {
+        return new RemoteSourceDownload
+        {
+            SourceName = "Seedbox",
+            RemoteFolderPath = remoteFolderPath,
+            FolderName = Path.GetFileName(remoteFolderPath),
+            LocalFolderPath = $"/tmp{remoteFolderPath}",
+            State = state,
+            FileCount = 1,
+            TotalBytes = totalBytes,
+            LastChangedAt = DateTime.UtcNow,
+            DiscoveredAt = DateTime.UtcNow,
+        };
     }
 }

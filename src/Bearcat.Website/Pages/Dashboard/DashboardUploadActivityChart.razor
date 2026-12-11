@@ -1,0 +1,164 @@
+<BbChartContainer Class="bearcat-dashboard-chart bearcat-dashboard-upload-chart">
+    <div class="bearcat-dashboard-card-header">
+        <div class="min-w-0 flex flex-col gap-1">
+            <h2 class="text-base font-semibold tracking-tight">@L["DashboardUploadActivity"]</h2>
+            <p class="text-xs text-muted-foreground">@Subtitle</p>
+        </div>
+
+        <BbToggleGroup TValue="UploadActivityChartMode"
+                       @bind-Value="mode"
+                       Type="ToggleGroupType.Single"
+                       Required="true"
+                       Variant="ToggleVariant.Outline"
+                       Size="ToggleSize.Small"
+                       Class="flex-wrap justify-start max-w-full"
+                       aria-label="@L["DashboardUploadActivityModeLabel"]">
+            <BbToggleGroupItem Value="UploadActivityChartMode.ByHoster"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeByHoster"]
+            </BbToggleGroupItem>
+            <BbToggleGroupItem Value="UploadActivityChartMode.Volume"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeVolumeGb"]
+            </BbToggleGroupItem>
+            <BbToggleGroupItem Value="UploadActivityChartMode.Outcomes"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeOutcomes"]
+            </BbToggleGroupItem>
+            <BbToggleGroupItem Value="UploadActivityChartMode.NewReleases"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeNewReleases"]
+            </BbToggleGroupItem>
+        </BbToggleGroup>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
+            @L["Loading"]
+        </div>
+    }
+    else if (mode == UploadActivityChartMode.ByHoster)
+    {
+        @if (hosterChartRows.Count == 0 || hosterChartSeries.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["NoUploadsFound"]
+            </div>
+        }
+        else
+        {
+            <BbBarChart @key="UploadActivityChartMode.ByHoster"
+                        Data="@hosterChartRows"
+                        Config="@hosterChartConfig"
+                        Height="340px"
+                        OnDataPointClick="OnHosterBarClick">
+                <BbXAxis DataKey="@DateKey" />
+                <BbYAxis />
+                <BbChartTooltip />
+                <BbChartLegend />
+                @foreach (var series in hosterChartSeries)
+                {
+                    <BbBar DataKey="@series.DataKey" Name="@series.Name" Stacked="true" />
+                }
+            </BbBarChart>
+        }
+    }
+    else if (mode == UploadActivityChartMode.Volume)
+    {
+        @if (volumeChartRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["DashboardNoVolumeDataFound"]
+            </div>
+        }
+        else
+        {
+            <BbAreaChart @key="UploadActivityChartMode.Volume"
+                         Data="@volumeChartRows"
+                         Height="340px">
+                <BbGrid Top="36" Right="24" />
+                <BbXAxis DataKey="Date" />
+                <BbYAxis Name="GB" />
+                <BbChartTooltip />
+                <BbArea DataKey="VolumeGb"
+                        Name="@L["DashboardUploadVolumeSeries"]"
+                        Color="var(--chart-1)"
+                        Curve="CurveType.Smooth">
+                    <BbFill>
+                        <BbLinearGradient>
+                            <BbGradientStop Offset="0" Color="var(--chart-1)" Opacity="0.45" />
+                            <BbGradientStop Offset="1" Color="var(--chart-1)" Opacity="0.04" />
+                        </BbLinearGradient>
+                    </BbFill>
+                </BbArea>
+            </BbAreaChart>
+        }
+    }
+    else if (mode == UploadActivityChartMode.Outcomes)
+    {
+        @if (outcomeChartRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["NoUploadsFound"]
+            </div>
+        }
+        else
+        {
+            <BbBarChart @key="UploadActivityChartMode.Outcomes"
+                        Data="@outcomeChartRows"
+                        Height="340px"
+                        OnDataPointClick="OnOutcomeBarClick">
+                <BbXAxis DataKey="Date" />
+                <BbYAxis />
+                <BbChartTooltip />
+                <BbChartLegend />
+                <BbBar DataKey="CompletedCount"
+                       Name="@L.Localize(UploadState.Completed)"
+                       Color="var(--chart-2)"
+                       Stacked="true" />
+                <BbBar DataKey="FailedCount"
+                       Name="@L.Localize(UploadState.Failed)"
+                       Color="var(--destructive)"
+                       Stacked="true" />
+                <BbBar DataKey="CanceledCount"
+                       Name="@L.Localize(UploadState.Canceled)"
+                       Color="var(--chart-3)"
+                       Stacked="true" />
+            </BbBarChart>
+        }
+    }
+    else
+    {
+        @if (newReleaseChartRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["DashboardNoNewReleasesFound"]
+            </div>
+        }
+        else
+        {
+            <BbAreaChart @key="UploadActivityChartMode.NewReleases"
+                         Data="@newReleaseChartRows"
+                         Height="340px"
+                         OnDataPointClick="OnNewReleasePointClick">
+                <BbGrid Top="10" Right="24" />
+                <BbXAxis DataKey="Date" />
+                <BbYAxis />
+                <BbChartTooltip />
+                <BbArea DataKey="ReleaseCount"
+                        Name="@L["DashboardNewReleasesSeries"]"
+                        Color="var(--chart-4)"
+                        Curve="CurveType.Smooth">
+                    <BbFill>
+                        <BbLinearGradient>
+                            <BbGradientStop Offset="0" Color="var(--chart-4)" Opacity="0.45" />
+                            <BbGradientStop Offset="1" Color="var(--chart-4)" Opacity="0.04" />
+                        </BbLinearGradient>
+                    </BbFill>
+                </BbArea>
+            </BbAreaChart>
+        }
+    }
+</BbChartContainer>

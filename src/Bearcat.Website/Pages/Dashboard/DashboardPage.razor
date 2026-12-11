@@ -2,15 +2,49 @@
 
 <PageTitle>@L["Dashboard"] - Bearcat</PageTitle>
 
-<section class="bearcat-dashboard-page space-y-4">
+<section class="bearcat-dashboard-page space-y-5">
     <div class="bearcat-page-header">
-        <div>
-            <h1 class="text-3xl font-semibold tracking-tight">@L["Dashboard"]</h1>
-        </div>
+        <h1 class="text-3xl font-semibold tracking-tight">@L["Dashboard"]</h1>
 
-        <div class="bearcat-dashboard-actions">
+        <div class="bearcat-dashboard-controls">
+            <BbToggleGroup TValue="DashboardDateRangePreset?"
+                           Value="@activePreset"
+                           ValueChanged="OnPresetChangedAsync"
+                           Type="ToggleGroupType.Single"
+                           Variant="ToggleVariant.Outline"
+                           Size="ToggleSize.Small"
+                           Disabled="isLoading"
+                           Class="flex-wrap justify-start max-w-full"
+                           aria-label="@L["DashboardChartRangeModeLabel"]">
+                <BbToggleGroupItem Value="@((DashboardDateRangePreset?)DashboardDateRangePreset.Last7Days)"
+                                   Class="whitespace-nowrap">
+                    @L["DashboardRange7Days"]
+                </BbToggleGroupItem>
+                <BbToggleGroupItem Value="@((DashboardDateRangePreset?)DashboardDateRangePreset.Last30Days)"
+                                   Class="whitespace-nowrap">
+                    @L["DashboardRange30Days"]
+                </BbToggleGroupItem>
+                <BbToggleGroupItem Value="@((DashboardDateRangePreset?)DashboardDateRangePreset.Last90Days)"
+                                   Class="whitespace-nowrap">
+                    @L["DashboardRange90Days"]
+                </BbToggleGroupItem>
+                <BbToggleGroupItem Value="@((DashboardDateRangePreset?)DashboardDateRangePreset.AllTime)"
+                                   Class="whitespace-nowrap">
+                    @L["DashboardRangeAll"]
+                </BbToggleGroupItem>
+            </BbToggleGroup>
+
+            <BbDateRangePicker Value="@dateRange"
+                               ValueChanged="OnDateRangeChangedAsync"
+                               DateFormat="d"
+                               FirstDayOfWeek="DayOfWeek.Monday"
+                               Placeholder="@L["DashboardDateRangePlaceholderAll"]"
+                               AriaLabel="@L["DashboardDateRangePickerLabel"]"
+                               Disabled="isLoading"
+                               Class="bearcat-dashboard-date-range" />
+
             <BbButton Variant="ButtonVariant.Outline"
-                      Class="bearcat-page-action bearcat-dashboard-refresh"
+                      Class="bearcat-dashboard-refresh"
                       OnClick="RefreshAsync"
                       Disabled="isLoading"
                       AriaLabel="@L["Refresh"]">
@@ -20,83 +54,25 @@
         </div>
     </div>
 
-    <div class="bearcat-dashboard-chart-grid">
-        <BbChartContainer Class="bearcat-dashboard-chart bearcat-dashboard-upload-chart">
-            <div class="bearcat-dashboard-card-header">
-                <div class="flex flex-col gap-1">
-                    <h2 class="text-lg font-semibold tracking-tight">@L["UploadsPerDay"]</h2>
-                    <p class="text-sm text-muted-foreground">@L["UploadsPerDayByHoster"]</p>
-                </div>
+    <DashboardKpiStrip Data="data" IsAllTime="@(dateRange is null)" />
 
-                <div class="bearcat-dashboard-filter">
-                    <span>@L["DateRange"]</span>
-                    <BbDateRangePicker Value="@dateRange"
-                                       ValueChanged="OnDateRangeChangedAsync"
-                                       DateFormat="d"
-                                       FirstDayOfWeek="DayOfWeek.Monday"
-                                       Class="bearcat-dashboard-date-range" />
-                </div>
-            </div>
+    <div class="bearcat-dashboard-primary-grid">
+        <DashboardUploadActivityChart Data="data" IsLoading="isLoading" />
+        <DashboardLibraryDistributionChart Data="data" IsLoading="isLoading" />
+    </div>
 
-            @if (isLoading)
-            {
-                <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                    <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
-                    @L["Loading"]
-                </div>
-            }
-            else if (chartRows.Count == 0 || chartSeries.Count == 0)
-            {
-                <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                    @L["NoUploadsFound"]
-                </div>
-            }
-            else
-            {
-                <BbBarChart Data="@chartRows" Config="@chartConfig" Height="420px">
-                    <BbXAxis DataKey="@DateKey" />
-                    <BbYAxis />
-                    <BbChartTooltip />
-                    <BbChartLegend />
-                    @foreach (var series in chartSeries)
-                    {
-                        <BbBar DataKey="@series.DataKey" Name="@series.Name" Stacked="true" />
-                    }
-                </BbBarChart>
-            }
-        </BbChartContainer>
+    <div class="bearcat-dashboard-secondary-grid">
+        <DashboardHosterHealthChart HosterHealth="data.HosterHealth"
+                                    OnlineVolumeByHoster="data.CurrentOnlineVolumeByHoster"
+                                    IsLoading="isLoading" />
+        <DashboardPostingActivityChart PostingActivity="data.PostingActivityPerDay" IsLoading="isLoading" />
+    </div>
 
-        <BbChartContainer Class="bearcat-dashboard-chart bearcat-dashboard-release-status-chart">
-            <div class="mb-4 flex flex-col gap-1">
-                <h2 class="text-lg font-semibold tracking-tight">@L["ReleaseOnlineStateDistribution"]</h2>
-            </div>
-
-            @if (isLoading)
-            {
-                <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                    <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
-                    @L["Loading"]
-                </div>
-            }
-            else if (releaseStatusRows.Count == 0)
-            {
-                <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                    @L["NoReleasesFound"]
-                </div>
-            }
-            else
-            {
-                <BbPieChart Data="@releaseStatusRows" Height="360px">
-                    <BbChartTooltip />
-                    <BbChartLegend />
-                    <BbPie DataKey="Value"
-                           NameKey="Name"
-                           InnerRadius="58"
-                           OuterRadius="78">
-                        <BbCenterLabel Value="@totalReleaseCount.ToString("N0")" Title="@L["TotalReleases"]" />
-                    </BbPie>
-                </BbPieChart>
-            }
-        </BbChartContainer>
+    <div class="bearcat-dashboard-insights-grid">
+        <DashboardTopReleasesCard Releases="data.TopReleases" IsLoading="isLoading" />
+        <DashboardRecentPostingActivityCard Activities="data.RecentPostingActivities" IsLoading="isLoading" />
+        <DashboardStorageAndSystemCard StorageFolders="data.StorageFolders"
+                                       Attention="data.Attention"
+                                       IsLoading="isLoading" />
     </div>
 </section>

@@ -1,0 +1,173 @@
+<div class="bearcat-dashboard-kpi-grid">
+    <BbCard Class="bearcat-dashboard-kpi-card">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <LucideIcon Name="shield-check" class="h-4 w-4 text-primary" />
+                <span>@L["DashboardOnlineHealth"]</span>
+            </div>
+            <a href="@OnlineHealthHref"
+               class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+               title="@L["DashboardClickToInspect"]"
+               aria-label="@L["DashboardOnlineHealth"]">
+                <LucideIcon Name="arrow-up-right" class="h-4 w-4" />
+            </a>
+        </div>
+
+        <div class="mt-2 flex flex-wrap items-baseline gap-2">
+            <span class="text-2xl font-semibold tracking-tight tabular-nums">@OnlinePercentageLabel</span>
+            @if (TotalReleases > 0)
+            {
+                <span class="text-xs text-muted-foreground tabular-nums">
+                    @TotalReleases.ToString("N0") @L["Releases"]
+                </span>
+            }
+            @if (CurrentOnlineVolumeBytes > 0)
+            {
+                <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
+                    <BbTooltipTrigger Class="inline-flex">
+                        <BbBadge Variant="BadgeVariant.Secondary" Class="cursor-help text-xs font-medium tabular-nums">
+                            @L["DashboardOnlineVolumeBadge", TransferFormatting.FormatBytes(CurrentOnlineVolumeBytes)]
+                        </BbBadge>
+                    </BbTooltipTrigger>
+                    <BbTooltipContent Class="min-w-44 text-xs">
+                        <p class="mb-1.5 font-medium">@L["DashboardOnlineVolumeByHosterTitle"]</p>
+                        <div class="flex flex-col gap-1">
+                            @foreach (var entry in CurrentOnlineVolumeByHoster)
+                            {
+                                <div class="flex items-center justify-between gap-4">
+                                    <span class="truncate">@entry.HosterName</span>
+                                    <span class="shrink-0 font-medium tabular-nums">@TransferFormatting.FormatBytes(entry.OnlineBytes)</span>
+                                </div>
+                            }
+                        </div>
+                    </BbTooltipContent>
+                </BbTooltip>
+            }
+        </div>
+
+        <BbProgress Value="@OnlinePercentage"
+                    Class="mt-2.5 h-1.5"
+                    IndicatorClass="@OnlineProgressIndicatorClass" />
+
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+            <span class="whitespace-nowrap">@OnlineCount.ToString("N0") @L.Localize(OnlineState.Online)</span>
+            <span class="@($"whitespace-nowrap {(PartiallyOnlineCount > 0 ? "font-medium text-amber-600 dark:text-amber-400" : string.Empty)}")">
+                @PartiallyOnlineCount.ToString("N0") @L.Localize(OnlineState.PartiallyOnline)
+            </span>
+            <span class="@($"whitespace-nowrap {(OfflineCount > 0 ? "font-medium text-destructive" : string.Empty)}")">
+                @OfflineCount.ToString("N0") @L.Localize(OnlineState.Offline)
+            </span>
+        </div>
+    </BbCard>
+
+    <BbCard Class="bearcat-dashboard-kpi-card">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <LucideIcon Name="upload" class="h-4 w-4 text-primary" />
+                <span>@(IsAllTime ? L["DashboardUploadsAllTime"] : L["DashboardUploadsInRange"])</span>
+            </div>
+            <a href="@UploadsHref"
+               class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+               title="@L["DashboardClickToInspect"]"
+               aria-label="@L["DashboardUploadsInRange"]">
+                <LucideIcon Name="arrow-up-right" class="h-4 w-4" />
+            </a>
+        </div>
+
+        <div class="mt-2 flex flex-wrap items-baseline gap-2">
+            <span class="text-2xl font-semibold tracking-tight tabular-nums">@CompletedUploadCount.ToString("N0")</span>
+            <BbBadge Variant="BadgeVariant.Secondary" Class="text-xs font-medium tabular-nums">
+                @TransferFormatting.FormatBytes(TotalUploadVolumeBytes)
+            </BbBadge>
+        </div>
+
+        <p class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+            @if (UploadSuccessRateLabel is not null)
+            {
+                <span>@L["DashboardSuccessRate", UploadSuccessRateLabel]</span>
+                <span>·</span>
+            }
+            <span class="@(FailedUploadInRangeCount > 0 ? "font-medium text-destructive" : string.Empty)">
+                @L["DashboardFailedCount", FailedUploadInRangeCount.ToString("N0")]
+            </span>
+        </p>
+    </BbCard>
+
+    <BbCard Class="bearcat-dashboard-kpi-card">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <LucideIcon Name="send" class="h-4 w-4 text-primary" />
+                <span>@L["DashboardForumPostingsInRange"]</span>
+            </div>
+            <a href="/posting-activity"
+               class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+               title="@L["DashboardClickToInspect"]"
+               aria-label="@L["DashboardForumPostingsInRange"]">
+                <LucideIcon Name="arrow-up-right" class="h-4 w-4" />
+            </a>
+        </div>
+
+        <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-semibold tracking-tight tabular-nums">@SuccessfulPostingCount.ToString("N0")</span>
+        </div>
+
+        <p class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+            <span>@PostedCount.ToString("N0") @L.Localize(ForumPostingActivityKind.Posted)</span>
+            <span>·</span>
+            <span>@UpdatedCount.ToString("N0") @L.Localize(ForumPostingActivityKind.Updated)</span>
+            @if (FailedPostingCount > 0)
+            {
+                <span>·</span>
+                <span class="font-medium text-destructive">
+                    @L["DashboardFailedCount", FailedPostingCount.ToString("N0")]
+                </span>
+            }
+        </p>
+    </BbCard>
+
+    <BbCard Class="bearcat-dashboard-kpi-card">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                @if (TotalIssueCount == 0)
+                {
+                    <LucideIcon Name="circle-check" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                }
+                else
+                {
+                    <LucideIcon Name="triangle-alert" class="h-4 w-4 text-destructive" />
+                }
+                <span>@L["DashboardOperationalAttention"]</span>
+            </div>
+        </div>
+
+        @if (TotalIssueCount == 0)
+        {
+            <div class="mt-2 flex items-center gap-2">
+                <span class="text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                    @L["DashboardAllClear"]
+                </span>
+            </div>
+
+            <p class="mt-3 text-xs text-muted-foreground tabular-nums">
+                @L["DashboardReleasesAndCollectionsSummary", TotalReleases.ToString("N0"), Data.ReleaseDistribution.TotalCollectionCount.ToString("N0")]
+            </p>
+        }
+        else
+        {
+            <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-2xl font-semibold tracking-tight text-destructive tabular-nums">
+                    @TotalIssueCount.ToString("N0")
+                </span>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                @foreach (var item in AttentionItems)
+                {
+                    <a href="@item.Href" class="bearcat-dashboard-attention-pill whitespace-nowrap">
+                        @item.Label
+                    </a>
+                }
+            </div>
+        }
+    </BbCard>
+</div>

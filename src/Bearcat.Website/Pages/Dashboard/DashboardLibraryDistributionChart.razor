@@ -1,0 +1,112 @@
+<BbChartContainer Class="bearcat-dashboard-chart bearcat-dashboard-release-status-chart">
+    <div class="bearcat-dashboard-card-header">
+        <div class="min-w-0 flex flex-col gap-1">
+            <h2 class="text-base font-semibold tracking-tight">@L["DashboardLibraryDistribution"]</h2>
+        </div>
+
+        <BbToggleGroup TValue="LibraryDistributionChartMode"
+                       @bind-Value="mode"
+                       Type="ToggleGroupType.Single"
+                       Required="true"
+                       Variant="ToggleVariant.Outline"
+                       Size="ToggleSize.Small"
+                       Class="flex-wrap justify-start max-w-full"
+                       aria-label="@L["DashboardLibraryDistributionModeLabel"]">
+            <BbToggleGroupItem Value="LibraryDistributionChartMode.OnlineState"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeOnlineState"]
+            </BbToggleGroupItem>
+            <BbToggleGroupItem Value="LibraryDistributionChartMode.ContentType"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeContentType"]
+            </BbToggleGroupItem>
+            <BbToggleGroupItem Value="LibraryDistributionChartMode.ReleaseGroups"
+                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                @L["DashboardModeGroups"]
+            </BbToggleGroupItem>
+        </BbToggleGroup>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
+            @L["Loading"]
+        </div>
+    }
+    else if (mode == LibraryDistributionChartMode.OnlineState)
+    {
+        @if (onlineStateRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["NoReleasesFound"]
+            </div>
+        }
+        else
+        {
+            <BbPieChart @key="LibraryDistributionChartMode.OnlineState"
+                        Data="@onlineStateRows"
+                        Height="340px"
+                        OnDataPointClick="OnOnlineStateSliceClick">
+                <BbChartTooltip />
+                <BbChartLegend />
+                <BbPie DataKey="Value"
+                       NameKey="Name"
+                       InnerRadius="56"
+                       OuterRadius="78">
+                    <BbCenterLabel Value="@TotalReleaseCount.ToString("N0")" Title="@L["TotalReleases"]" />
+                </BbPie>
+            </BbPieChart>
+        }
+    }
+    else if (mode == LibraryDistributionChartMode.ContentType)
+    {
+        @if (contentTypeRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["NoReleasesFound"]
+            </div>
+        }
+        else
+        {
+            <BbPieChart @key="LibraryDistributionChartMode.ContentType"
+                        Data="@contentTypeRows"
+                        Height="340px"
+                        OnDataPointClick="OnContentTypeSliceClick">
+                <BbChartTooltip />
+                <BbChartLegend />
+                <BbPie DataKey="Value"
+                       NameKey="Name"
+                       InnerRadius="56"
+                       OuterRadius="78">
+                    <BbCenterLabel Value="@TotalReleaseCount.ToString("N0")" Title="@L["TotalReleases"]" />
+                </BbPie>
+            </BbPieChart>
+        }
+    }
+    else
+    {
+        @if (releaseGroupRows.Count == 0)
+        {
+            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
+                @L["NoReleasesFound"]
+            </div>
+        }
+        else
+        {
+            <BbPieChart @key="LibraryDistributionChartMode.ReleaseGroups"
+                        Data="@releaseGroupRows"
+                        Height="340px"
+                        OnDataPointClick="OnReleaseGroupSliceClick">
+                <BbChartTooltip />
+                <BbChartLegend />
+                <BbPie DataKey="Value"
+                       NameKey="Name"
+                       InnerRadius="56"
+                       OuterRadius="78">
+                    <BbCenterLabel Value="@TotalReleaseCount.ToString("N0")" Title="@L["TotalReleases"]" />
+                </BbPie>
+            </BbPieChart>
+        }
+    }
+</BbChartContainer>

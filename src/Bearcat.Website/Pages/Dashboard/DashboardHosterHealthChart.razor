@@ -1,0 +1,130 @@
+<BbChartContainer Class="bearcat-dashboard-chart">
+    <div class="bearcat-dashboard-card-header gap-3">
+        <div class="min-w-0 flex flex-col gap-1">
+            <h2 class="text-base font-semibold tracking-tight">@L["DashboardHosterHealth"]</h2>
+            <p class="text-xs text-muted-foreground">@Subtitle</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            @if (CaptchaCount > 0 || UnreadableSecretsCount > 0 || TotalFailedUploadCount > 0)
+            {
+                <div class="flex flex-wrap items-center gap-1.5">
+                    @if (CaptchaCount > 0)
+                    {
+                        <a href="/hoster-registrations" class="bearcat-dashboard-attention-pill whitespace-nowrap shrink-0">
+                            <LucideIcon Name="shield-alert" class="h-3 w-3 shrink-0" />
+                            @L["DashboardHosterCaptchaBadge", CaptchaCount.ToString("N0")]
+                        </a>
+                    }
+                    @if (UnreadableSecretsCount > 0)
+                    {
+                        <a href="/hoster-registrations" class="bearcat-dashboard-attention-pill whitespace-nowrap shrink-0">
+                            <LucideIcon Name="key-round" class="h-3 w-3 shrink-0" />
+                            @L["DashboardHosterSecretsBadge", UnreadableSecretsCount.ToString("N0")]
+                        </a>
+                    }
+                    @if (TotalFailedUploadCount > 0)
+                    {
+                        <a href="@FailedUploadsHref" class="bearcat-dashboard-attention-pill whitespace-nowrap shrink-0">
+                            <LucideIcon Name="triangle-alert" class="h-3 w-3 shrink-0" />
+                            @L["DashboardHosterFailedBadge", TotalFailedUploadCount.ToString("N0")]
+                        </a>
+                    }
+                </div>
+            }
+
+            <BbToggleGroup TValue="HosterStatusChartMode"
+                           @bind-Value="mode"
+                           Type="ToggleGroupType.Single"
+                           Required="true"
+                           Variant="ToggleVariant.Outline"
+                           Size="ToggleSize.Small"
+                           Class="flex-wrap justify-start max-w-full"
+                           aria-label="@L["DashboardHosterStatusModeLabel"]">
+                <BbToggleGroupItem Value="HosterStatusChartMode.Uploads"
+                                   Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                    @L["DashboardModeHosterUploads"]
+                </BbToggleGroupItem>
+                <BbToggleGroupItem Value="HosterStatusChartMode.OnlineVolume"
+                                   Class="h-8 px-2.5 text-xs whitespace-nowrap">
+                    @L["DashboardModeHosterOnlineVolume"]
+                </BbToggleGroupItem>
+            </BbToggleGroup>
+        </div>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="flex h-64 items-center justify-center text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
+            @L["Loading"]
+        </div>
+    }
+    else if (mode == HosterStatusChartMode.Uploads)
+    {
+        @if (hosterRows.Count == 0)
+        {
+            <div class="flex h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                <span>@L["DashboardNoHosterUploadsFound"]</span>
+                <a href="/hoster-registrations" class="text-xs font-medium text-primary hover:underline">
+                    @L["DashboardManage"]
+                </a>
+            </div>
+        }
+        else
+        {
+            <BbBarChart @key="HosterStatusChartMode.Uploads"
+                        Data="@hosterRows"
+                        Horizontal="true"
+                        Height="@UploadsChartHeight"
+                        OnDataPointClick="OnHosterBarClick">
+                <BbXAxis DataKey="HosterName" />
+                <BbYAxis />
+                <BbChartTooltip />
+                <BbChartLegend />
+                <BbBar DataKey="OnlineCount"
+                       Name="@L.Localize(OnlineState.Online)"
+                       Color="var(--chart-2)"
+                       Stacked="true" />
+                <BbBar DataKey="PartiallyOnlineCount"
+                       Name="@L.Localize(OnlineState.PartiallyOnline)"
+                       Color="var(--chart-3)"
+                       Stacked="true" />
+                <BbBar DataKey="OfflineCount"
+                       Name="@L.Localize(OnlineState.Offline)"
+                       Color="var(--destructive)"
+                       Stacked="true" />
+                <BbBar DataKey="UnknownCount"
+                       Name="@L.Localize(OnlineState.Unknown)"
+                       Color="var(--muted-foreground)"
+                       Stacked="true" />
+            </BbBarChart>
+        }
+    }
+    else
+    {
+        @if (onlineVolumeRows.Count == 0)
+        {
+            <div class="flex h-64 items-center justify-center text-sm text-muted-foreground">
+                @L["DashboardNoOnlineVolumeDataFound"]
+            </div>
+        }
+        else
+        {
+            <BbBarChart @key="@($"hoster-online-volume-{OnlineVolumeUnit}")"
+                        Data="@onlineVolumeRows"
+                        Horizontal="true"
+                        Height="@OnlineVolumeChartHeight"
+                        OnDataPointClick="OnOnlineVolumeBarClick">
+                <BbGrid Top="16" Right="32" />
+                <BbXAxis DataKey="HosterName" />
+                <BbYAxis Name="@OnlineVolumeUnit" />
+                <BbChartTooltip />
+                <BbBar DataKey="Volume"
+                       Name="@OnlineVolumeSeriesName"
+                       Color="var(--chart-2)"
+                       BorderRadius="4" />
+            </BbBarChart>
+        }
+    }
+</BbChartContainer>
