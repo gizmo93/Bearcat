@@ -12,8 +12,6 @@ Bearcat stores three kinds of information for a release:
   resolution, duration, audio tracks, and subtitle tracks. Bearcat also detects external subtitle files
   (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`) in the release folder.
   DVD and Blu-ray images (`.iso`) are read directly without mounting them.
-  For Blu-ray images, Bearcat uses 7-Zip and requires version 23.01 or newer
-  (p7zip 17 and older do not work).
 
 For example, Bearcat combines scene information from xREL with the title, description, and
 higher-resolution cover from TMDB.

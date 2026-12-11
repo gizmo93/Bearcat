@@ -6,6 +6,7 @@
         <PackageVersion Include="EntityFrameworkCore.Exceptions.Common" Version="10.0.2" />
         <PackageVersion Include="EntityFrameworkCore.Exceptions.PostgreSQL" Version="10.0.2" />
         <PackageVersion Include="EntityFrameworkCore.Exceptions.Sqlite" Version="10.0.2" />
+        <PackageVersion Include="LTRData.DiscUtils.Udf" Version="1.0.92" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />

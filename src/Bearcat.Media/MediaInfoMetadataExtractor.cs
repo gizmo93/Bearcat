@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Bearcat.Abstractions.Media;
 using Bearcat.Media.BluRay;
+using DiscUtils.Udf;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -8,14 +9,16 @@ namespace Bearcat.Media;
 
 public class MediaInfoMetadataExtractor(
     ILogger<MediaInfoMetadataExtractor> logger,
-    IConfiguration configuration,
-    SevenZipDiscImageReader discImageReader
+    IConfiguration configuration
 ) : IMediaMetadataExtractor
 {
     private const string DiscImageExtension = ".iso";
-    private const string PlaylistFolderPrefix = "BDMV/PLAYLIST/";
-    private const string StreamFolderPrefix = "BDMV/STREAM/";
-    private const long ExtractedClipStartSizeBytes = 100L * 1024 * 1024;
+    private const string PlaylistDirectoryPath = @"BDMV\PLAYLIST";
+    private const string ClipInfoDirectoryPath = @"BDMV\CLIPINF";
+    private const string StreamDirectoryPath = @"BDMV\STREAM";
+    private const long ClipHeadSizeBytes = 100L * 1024 * 1024;
+    private const long ClipTailSizeBytes = 100L * 1024 * 1024;
+    private const int CopyBufferSizeBytes = 1024 * 1024;
 
     public async Task<MediaProbeResult?> ExtractAsync(
         string filePath,
@@ -70,29 +73,41 @@ public class MediaInfoMetadataExtractor(
         CancellationToken cancellationToken
     )
     {
-        var files = await discImageReader.ListFilesAsync(discImagePath, cancellationToken);
+        await using var discImageStream = new FileStream(
+            discImagePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read
+        );
 
-        if (files is null)
+        if (!UdfReader.Detect(discImageStream))
         {
+            LogMissingDiscVideoContent(discImagePath);
             return null;
         }
 
-        if (!files.Any(file => IsFileInFolderWithExtension(file, PlaylistFolderPrefix, ".mpls")))
+        using var discReader = new UdfReader(discImageStream);
+
+        if (!discReader.DirectoryExists(PlaylistDirectoryPath))
         {
-            logger.LogInformation(
-                "Disc image {DiscImagePath} contains neither DVD video nor Blu-ray playlists",
-                discImagePath
-            );
+            LogMissingDiscVideoContent(discImagePath);
             return null;
         }
 
-        var clipSizesByName = files
-            .Where(file => IsFileInFolderWithExtension(file, StreamFolderPrefix, ".m2ts"))
+        var clipSizesByName = discReader
+            .GetFiles(StreamDirectoryPath, "*.m2ts")
             .ToDictionary(
-                file => Path.GetFileNameWithoutExtension(file.Path),
-                file => file.SizeBytes,
+                clipPath => Path.GetFileNameWithoutExtension(clipPath),
+                clipPath => discReader.GetFileLength(clipPath),
                 StringComparer.OrdinalIgnoreCase
             );
+
+        var playlists = await ParsePlaylistsAsync(discReader, cancellationToken);
+
+        var mainPlaylist = BluRayMainPlaylistSelector.SelectMainPlaylist(
+            playlists,
+            clipSizesByName
+        );
 
         var temporaryDirectoryPath = Path.Combine(
             Path.GetTempPath(),
@@ -101,38 +116,37 @@ public class MediaInfoMetadataExtractor(
 
         try
         {
-            Directory.CreateDirectory(temporaryDirectoryPath);
-
-            var extracted = await discImageReader.ExtractFilesAsync(
-                discImagePath: discImagePath,
-                targetDirectoryPath: temporaryDirectoryPath,
-                entryPathPatterns: ["BDMV/PLAYLIST/*.mpls", "BDMV/CLIPINF/*.clpi"],
+            await CopyDiscFilesAsync(
+                discReader: discReader,
+                discDirectoryPath: PlaylistDirectoryPath,
+                searchPattern: "*.mpls",
+                targetDirectoryPath: Path.Combine(temporaryDirectoryPath, "BDMV", "PLAYLIST"),
                 cancellationToken: cancellationToken
             );
 
-            if (!extracted)
-            {
-                return null;
-            }
-
-            var playlists = await ParsePlaylistsAsync(temporaryDirectoryPath, cancellationToken);
-
-            var mainPlaylist = BluRayMainPlaylistSelector.SelectMainPlaylist(
-                playlists,
-                clipSizesByName
-            );
-
-            var clipsExtracted = await ExtractClipStartsWithRealSizeAsync(
-                discImagePath: discImagePath,
-                temporaryDirectoryPath: temporaryDirectoryPath,
-                clipNames: mainPlaylist.ClipNames,
-                clipSizesByName: clipSizesByName,
+            await CopyDiscFilesAsync(
+                discReader: discReader,
+                discDirectoryPath: ClipInfoDirectoryPath,
+                searchPattern: "*.clpi",
+                targetDirectoryPath: Path.Combine(temporaryDirectoryPath, "BDMV", "CLIPINF"),
                 cancellationToken: cancellationToken
             );
 
-            if (!clipsExtracted)
+            var streamDirectoryPath = Path.Combine(temporaryDirectoryPath, "BDMV", "STREAM");
+            Directory.CreateDirectory(streamDirectoryPath);
+
+            var clipNames = mainPlaylist
+                .ClipNames.Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var clipName in clipNames)
             {
-                return null;
+                await CopyClipHeadAndTailIntoSparseFileAsync(
+                    discReader: discReader,
+                    discClipPath: StreamDirectoryPath + @"\" + clipName + ".m2ts",
+                    targetFilePath: Path.Combine(streamDirectoryPath, clipName + ".m2ts"),
+                    cancellationToken: cancellationToken
+                );
             }
 
             return await RunMediaInfoAsync(
@@ -150,77 +164,132 @@ public class MediaInfoMetadataExtractor(
         }
     }
 
-    private static bool IsFileInFolderWithExtension(
-        DiscImageEntry file,
-        string folderPrefix,
-        string extension
-    )
+    private void LogMissingDiscVideoContent(string discImagePath)
     {
-        return file.Path.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase)
-            && file.Path.EndsWith(extension, StringComparison.OrdinalIgnoreCase);
+        logger.LogInformation(
+            "Disc image {DiscImagePath} contains neither DVD video nor Blu-ray playlists",
+            discImagePath
+        );
     }
 
     private static async Task<List<BluRayPlaylist>> ParsePlaylistsAsync(
-        string temporaryDirectoryPath,
+        UdfReader discReader,
         CancellationToken cancellationToken
     )
     {
         var playlists = new List<BluRayPlaylist>();
-        var playlistDirectoryPath = Path.Combine(temporaryDirectoryPath, "BDMV", "PLAYLIST");
 
-        foreach (var playlistFilePath in Directory.GetFiles(playlistDirectoryPath, "*.mpls"))
+        foreach (var playlistPath in discReader.GetFiles(PlaylistDirectoryPath, "*.mpls"))
         {
-            var content = await File.ReadAllBytesAsync(playlistFilePath, cancellationToken);
-            playlists.Add(BluRayPlaylistParser.Parse(Path.GetFileName(playlistFilePath), content));
+            await using var playlistStream = discReader.OpenFile(
+                playlistPath,
+                FileMode.Open,
+                FileAccess.Read
+            );
+
+            var content = new byte[playlistStream.Length];
+            await playlistStream.ReadExactlyAsync(content, cancellationToken);
+            playlists.Add(BluRayPlaylistParser.Parse(Path.GetFileName(playlistPath), content));
         }
 
         return playlists;
     }
 
-    private async Task<bool> ExtractClipStartsWithRealSizeAsync(
-        string discImagePath,
-        string temporaryDirectoryPath,
-        IReadOnlyList<string> clipNames,
-        IReadOnlyDictionary<string, long> clipSizesByName,
+    private static async Task CopyDiscFilesAsync(
+        UdfReader discReader,
+        string discDirectoryPath,
+        string searchPattern,
+        string targetDirectoryPath,
         CancellationToken cancellationToken
     )
     {
-        var streamDirectoryPath = Path.Combine(temporaryDirectoryPath, "BDMV", "STREAM");
-        Directory.CreateDirectory(streamDirectoryPath);
+        Directory.CreateDirectory(targetDirectoryPath);
 
-        foreach (var clipName in clipNames)
+        foreach (var discFilePath in discReader.GetFiles(discDirectoryPath, searchPattern))
         {
-            var clipFileName = clipName + ".m2ts";
-            var clipFilePath = Path.Combine(streamDirectoryPath, clipFileName);
-
-            var extracted = await discImageReader.ExtractFileStartAsync(
-                discImagePath: discImagePath,
-                entryPath: StreamFolderPrefix + clipFileName,
-                targetFilePath: clipFilePath,
-                maximumSizeBytes: ExtractedClipStartSizeBytes,
-                cancellationToken: cancellationToken
-            );
-
-            if (!extracted)
-            {
-                return false;
-            }
-
-            await using var clipStream = new FileStream(
-                clipFilePath,
+            await using var sourceStream = discReader.OpenFile(
+                discFilePath,
                 FileMode.Open,
-                FileAccess.Write
+                FileAccess.Read
             );
 
-            if (OperatingSystem.IsWindows())
-            {
-                WindowsSparseFile.MarkAsSparse(clipStream.SafeFileHandle);
-            }
+            await using var targetStream = File.Create(
+                Path.Combine(targetDirectoryPath, Path.GetFileName(discFilePath))
+            );
 
-            clipStream.SetLength(clipSizesByName[clipName]);
+            await sourceStream.CopyToAsync(targetStream, cancellationToken);
+        }
+    }
+
+    private static async Task CopyClipHeadAndTailIntoSparseFileAsync(
+        UdfReader discReader,
+        string discClipPath,
+        string targetFilePath,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var sourceStream = discReader.OpenFile(
+            discClipPath,
+            FileMode.Open,
+            FileAccess.Read
+        );
+
+        await using var targetStream = new FileStream(
+            targetFilePath,
+            FileMode.CreateNew,
+            FileAccess.Write
+        );
+
+        if (OperatingSystem.IsWindows())
+        {
+            WindowsSparseFile.MarkAsSparse(targetStream.SafeFileHandle);
         }
 
-        return true;
+        var clipSizeBytes = sourceStream.Length;
+        targetStream.SetLength(clipSizeBytes);
+
+        await CopyByteRangeAsync(
+            sourceStream: sourceStream,
+            targetStream: targetStream,
+            offsetBytes: 0,
+            lengthBytes: Math.Min(ClipHeadSizeBytes, clipSizeBytes),
+            cancellationToken: cancellationToken
+        );
+
+        if (clipSizeBytes > ClipHeadSizeBytes)
+        {
+            var tailOffsetBytes = Math.Max(ClipHeadSizeBytes, clipSizeBytes - ClipTailSizeBytes);
+
+            await CopyByteRangeAsync(
+                sourceStream: sourceStream,
+                targetStream: targetStream,
+                offsetBytes: tailOffsetBytes,
+                lengthBytes: clipSizeBytes - tailOffsetBytes,
+                cancellationToken: cancellationToken
+            );
+        }
+    }
+
+    private static async Task CopyByteRangeAsync(
+        Stream sourceStream,
+        Stream targetStream,
+        long offsetBytes,
+        long lengthBytes,
+        CancellationToken cancellationToken
+    )
+    {
+        var buffer = new byte[CopyBufferSizeBytes];
+        sourceStream.Position = offsetBytes;
+        targetStream.Position = offsetBytes;
+        var remainingBytes = lengthBytes;
+
+        while (remainingBytes > 0)
+        {
+            var chunk = buffer.AsMemory(0, (int)Math.Min(buffer.Length, remainingBytes));
+            await sourceStream.ReadExactlyAsync(chunk, cancellationToken);
+            await targetStream.WriteAsync(chunk, cancellationToken);
+            remainingBytes -= chunk.Length;
+        }
     }
 
     private async Task<MediaProbeResult?> RunMediaInfoAsync(

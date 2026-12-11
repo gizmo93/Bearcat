@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using Bearcat.Abstractions.Media;
-using Bearcat.Media.BluRay;
 using Bearcat.Media.Ffmpeg;
 using Bearcat.Media.Screenshots;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +12,6 @@ public static class ServiceProviderConfig
     {
         public void AddMedia()
         {
-            services.AddSingleton<SevenZipDiscImageReader>();
             services.AddScoped<IMediaMetadataExtractor, MediaInfoMetadataExtractor>();
 
             services.AddHttpClient(FfmpegInstaller.HttpClientName, client =>
