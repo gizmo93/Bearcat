@@ -11,9 +11,9 @@ Bearcat speichert drei Arten von Informationen zu einem Release:
 - **Mediendaten** werden mit MediaInfo aus den lokalen Videodateien gelesen. Sie enthalten Codecs,
   Auflösung, Laufzeit, Audiospuren und Untertitelspuren. Externe Untertiteldateien im Releaseordner
   (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`) erkennt Bearcat ebenfalls.
-  Bearcat liest auch DVD- und Blu-ray-Images (`.iso`). Bei Blu-ray-Images liest es die Hauptplaylist
-  mit 7-Zip, ohne das Image einzuhängen.
-  Dafür braucht es 7-Zip 23.01 oder neuer; p7zip 17 und älter kann Blu-ray-Images nicht lesen.
+  DVD- und Blu-ray-Images (`.iso`) werden direkt ausgelesen, ohne sie zu mounten.
+  Für Blu-ray-Images nutzt Bearcat 7-Zip und braucht mindestens Version 23.01
+  (mit p7zip 17 oder älter funktioniert das nicht).
 
 Zum Beispiel kombiniert Bearcat Sceneinfos von xREL mit Titel, Beschreibung und einem höher
 aufgelösten Cover von TMDB.
