@@ -117,7 +117,11 @@ public class MediaMetadataService(
     {
         var mediaFiles = new List<ReleaseMediaFile>();
 
-        foreach (var filePath in filePaths.Where(MediaFileTypes.IsVideoFile))
+        var probedFilePaths = filePaths.Where(filePath =>
+            MediaFileTypes.IsVideoFile(filePath) || MediaFileTypes.IsDiscImageFile(filePath)
+        );
+
+        foreach (var filePath in probedFilePaths)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -140,7 +144,9 @@ public class MediaMetadataService(
                 new ReleaseMediaFile
                 {
                     RelativePath = Path.GetRelativePath(releaseFolderPath, filePath),
-                    SizeBytes = metadata.SizeBytes ?? 0,
+                    SizeBytes = MediaFileTypes.IsDiscImageFile(filePath)
+                        ? fileSystemService.GetFileSizeBytes(filePath)
+                        : metadata.SizeBytes ?? 0,
                     MediaInfoJson = probe.Json,
                     MediaInfoText = probe.Text,
                 }
