@@ -283,13 +283,13 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         var betaHoster = CreateHosterRegistration("Beta");
         var alphaHoster = CreateHosterRegistration("Alpha");
         var release = AddRelease("Bearcat.Release.CurrentOnlineVolume");
-        var zetaConfig = AddUploadConfig(release, zetaHoster);
+        var zetaOnlineConfig = AddUploadConfig(release, zetaHoster);
+        var zetaPartialConfig = AddUploadConfig(release, zetaHoster);
         var betaConfig = AddUploadConfig(release, betaHoster);
         var alphaConfig = AddUploadConfig(release, alphaHoster);
 
-        // Zeta: 300 GB + 200 GB (Online upload) + 120 GB (Online file in PartiallyOnline upload) = 620 GB
         var zetaOnlineUpload = AddUpload(
-            zetaConfig,
+            zetaOnlineConfig,
             uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
             onlineState: OnlineState.Online
         );
@@ -307,7 +307,7 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         );
 
         var zetaPartialUpload = AddUpload(
-            zetaConfig,
+            zetaPartialConfig,
             uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
             onlineState: OnlineState.PartiallyOnline
         );
@@ -324,7 +324,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             onlineState: OnlineState.Offline
         );
 
-        // Beta: 200 GB (ties with Alpha -> Alpha ordered before Beta by HosterName)
         var betaOnlineUpload = AddUpload(
             betaConfig,
             uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
@@ -337,7 +336,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             onlineState: OnlineState.Online
         );
 
-        // Alpha: 200 GB Online + 50 GB Offline in PartiallyOnline upload
         var alphaPartialUpload = AddUpload(
             alphaConfig,
             uploadedAt: new DateTime(2026, 11, 4, 10, 0, 0, DateTimeKind.Utc),
@@ -381,6 +379,8 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
 
         var release = AddRelease("Bearcat.Release.CurrentOnlineVolumeExclusions");
         var includedConfig = AddUploadConfig(release, includedHoster);
+        var includedOfflineConfig = AddUploadConfig(release, includedHoster);
+        var includedUnknownConfig = AddUploadConfig(release, includedHoster);
         var zeroOnlyConfig = AddUploadConfig(release, zeroOnlyHoster);
         var offlineOnlyConfig = AddUploadConfig(release, offlineOnlyHoster);
 
@@ -416,7 +416,7 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         );
 
         var completedOfflineUpload = AddUpload(
-            includedConfig,
+            includedOfflineConfig,
             uploadedAt: new DateTime(2026, 11, 1, 11, 0, 0, DateTimeKind.Utc),
             uploadState: UploadState.Completed,
             onlineState: OnlineState.Offline
@@ -429,7 +429,7 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         );
 
         var completedUnknownUpload = AddUpload(
-            includedConfig,
+            includedUnknownConfig,
             uploadedAt: new DateTime(2026, 11, 1, 11, 30, 0, DateTimeKind.Utc),
             uploadState: UploadState.Completed,
             onlineState: OnlineState.Unknown
@@ -518,6 +518,158 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_ExcludesSupersededCompletedUploadsAndKeepsLatestCompletedUpload()
+    {
+        // Arrange
+        var reuploadedOnlineHoster = CreateHosterRegistration("ReuploadedOnline");
+        var reuploadedPartialHoster = CreateHosterRegistration("ReuploadedPartial");
+        var supersededByOfflineHoster = CreateHosterRegistration("SupersededByOffline");
+        var followedByFailedHoster = CreateHosterRegistration("FollowedByFailed");
+
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolumeSuperseded");
+        var reuploadedOnlineConfig = AddUploadConfig(release, reuploadedOnlineHoster);
+        var reuploadedPartialConfig = AddUploadConfig(release, reuploadedPartialHoster);
+        var supersededByOfflineConfig = AddUploadConfig(release, supersededByOfflineHoster);
+        var followedByFailedConfig = AddUploadConfig(release, followedByFailedHoster);
+
+        var olderOnlineUpload = AddUpload(
+            reuploadedOnlineConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            olderOnlineUpload,
+            "https://reuploaded-online.test/old",
+            sizeBytes: 400_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var olderPartialUpload = AddUpload(
+            reuploadedPartialConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.PartiallyOnline
+        );
+        AddUploadedFile(
+            olderPartialUpload,
+            "https://reuploaded-partial.test/old-online",
+            sizeBytes: 300_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            olderPartialUpload,
+            "https://reuploaded-partial.test/old-offline",
+            sizeBytes: 100_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        var olderOnlineBeforeOffline = AddUpload(
+            supersededByOfflineConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            olderOnlineBeforeOffline,
+            "https://superseded-offline.test/old-online",
+            sizeBytes: 500_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var completedBeforeFailed = AddUpload(
+            followedByFailedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            completedBeforeFailed,
+            "https://followed-by-failed.test/online",
+            sizeBytes: 250_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        var newerOnlineUpload = AddUpload(
+            reuploadedOnlineConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            newerOnlineUpload,
+            "https://reuploaded-online.test/new",
+            sizeBytes: 150_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var newerFromPartialUpload = AddUpload(
+            reuploadedPartialConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            newerFromPartialUpload,
+            "https://reuploaded-partial.test/new",
+            sizeBytes: 100_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var newerOfflineUpload = AddUpload(
+            supersededByOfflineConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            newerOfflineUpload,
+            "https://superseded-offline.test/new-offline",
+            sizeBytes: 500_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        var newerFailedUpload = AddUpload(
+            followedByFailedConfig,
+            uploadedAt: null,
+            uploadState: UploadState.Failed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            newerFailedUpload,
+            "https://followed-by-failed.test/failed",
+            sizeBytes: 900_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(
+                followedByFailedHoster.Id,
+                "FollowedByFailed",
+                250_000_000_000L
+            ),
+            new HosterOnlineVolumeReadModel(
+                reuploadedOnlineHoster.Id,
+                "ReuploadedOnline",
+                150_000_000_000L
+            ),
+            new HosterOnlineVolumeReadModel(
+                reuploadedPartialHoster.Id,
+                "ReuploadedPartial",
+                100_000_000_000L
+            ),
+        ]);
+    }
+
+    [Test]
     public async Task GetUploadOutcomesPerDayAsync_GroupsOutcomesUsingUploadedAtFallbackAndRespectsFilters()
     {
         // Arrange
@@ -525,7 +677,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         var release = AddRelease("Bearcat.Release.Outcomes");
         var uploadConfig = AddUploadConfig(release, hoster);
 
-        // Day 1: 2 Completed (UploadedAt), 1 Failed (UploadedAt null -> CreatedAt), 1 Canceled (UploadedAt null -> CreatedAt)
         AddUpload(
             uploadConfig,
             uploadedAt: new DateTime(2026, 9, 3, 14, 0, 0, DateTimeKind.Utc),
@@ -550,7 +701,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             createdAt: new DateTime(2026, 9, 3, 23, 59, 59, DateTimeKind.Utc)
         );
 
-        // Non-terminal states should be ignored
         AddUpload(
             uploadConfig,
             uploadedAt: null,
@@ -570,7 +720,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             createdAt: new DateTime(2026, 9, 4, 12, 0, 0, DateTimeKind.Utc)
         );
 
-        // Day 2: 1 Failed, 2 Canceled
         AddUpload(
             uploadConfig,
             uploadedAt: null,
@@ -590,7 +739,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             createdAt: new DateTime(2026, 9, 4, 15, 0, 0, DateTimeKind.Utc)
         );
 
-        // Day 3: 1 Completed
         AddUpload(
             uploadConfig,
             uploadedAt: new DateTime(2026, 9, 5, 0, 0, 0, DateTimeKind.Utc),
@@ -638,7 +786,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
 
         var release = AddRelease("Bearcat.Release.HosterHealth");
 
-        // Zeta: 4 upload configs with completed uploads (2 Online, 1 PartiallyOnline, 1 Offline), 1 Failed, 1 Pending-only (ignored)
         var zetaOnlineConfig1 = AddUploadConfig(release, zetaHoster);
         var zetaOnlineConfig2 = AddUploadConfig(release, zetaHoster);
         var zetaPartialConfig = AddUploadConfig(release, zetaHoster);
@@ -661,7 +808,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             OnlineState.Unknown
         );
 
-        // Alpha: 2 upload configs with completed uploads (1 Online, 1 Unknown), 2 Failed
         var alphaOnlineConfig = AddUploadConfig(release, alphaHoster);
         var alphaUnknownConfig = AddUploadConfig(release, alphaHoster);
         AddUpload(alphaOnlineConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
@@ -669,7 +815,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
         AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
 
-        // Beta: 2 upload configs with completed uploads (2 Offline), 0 Failed (tie with Alpha -> Alpha before Beta)
         var betaOfflineConfig1 = AddUploadConfig(release, betaHoster);
         var betaOfflineConfig2 = AddUploadConfig(release, betaHoster);
         AddUpload(betaOfflineConfig1, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
@@ -712,32 +857,63 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
 
         var release = AddRelease("Bearcat.Release.HosterHealthReuploads");
 
-        // 2 old Offline uploads + 1 newer Online reupload -> 1 Online, 0 Offline
         var reuploadedOnlineConfig = AddUploadConfig(release, directHoster);
+        var partialConfig = AddUploadConfig(release, directHoster);
+        var doubleOfflineConfig = AddUploadConfig(release, directHoster);
+        var supersededOnlineByOfflineConfig = AddUploadConfig(release, directHoster);
+        var onlineFollowedByFailedConfig = AddUploadConfig(release, directHoster);
+        var poolConfig = AddPoolUploadConfig(release, pool);
+        var poolSupersededOnlineConfig = AddPoolUploadConfig(release, pool);
+
         AddUpload(
             reuploadedOnlineConfig,
             new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
             UploadState.Completed,
             OnlineState.Offline
         );
-        AddUpload(
-            reuploadedOnlineConfig,
-            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
-            UploadState.Completed,
-            OnlineState.Offline
-        );
-        AddUpload(
-            reuploadedOnlineConfig,
-            new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc),
-            UploadState.Completed,
-            OnlineState.Online
-        );
-
-        // 1 Offline upload + 1 PartiallyOnline upload -> 1 PartiallyOnline, 0 Offline
-        var partialConfig = AddUploadConfig(release, directHoster);
         AddUpload(
             partialConfig,
             new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            doubleOfflineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            supersededOnlineByOfflineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online
+        );
+        AddUpload(
+            onlineFollowedByFailedConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online
+        );
+        AddUpload(
+            poolConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline,
+            hosterRegistration: poolHosterA
+        );
+        AddUpload(
+            poolSupersededOnlineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online,
+            hosterRegistration: poolHosterA
+        );
+        await DbContext.SaveChangesAsync();
+
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
             UploadState.Completed,
             OnlineState.Offline
         );
@@ -747,30 +923,23 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             UploadState.Completed,
             OnlineState.PartiallyOnline
         );
-
-        // 2 Offline uploads with no online/partially-online replacement -> 1 Offline (not 2)
-        var doubleOfflineConfig = AddUploadConfig(release, directHoster);
-        AddUpload(
-            doubleOfflineConfig,
-            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
-            UploadState.Completed,
-            OnlineState.Offline
-        );
         AddUpload(
             doubleOfflineConfig,
             new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
             UploadState.Completed,
             OnlineState.Offline
         );
-
-        // Pool UploadConfig: old Offline upload on PoolA, Online reupload on PoolB -> 1 Online on PoolB, 0 Offline on PoolA
-        var poolConfig = AddPoolUploadConfig(release, pool);
         AddUpload(
-            poolConfig,
-            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            supersededOnlineByOfflineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
             UploadState.Completed,
-            OnlineState.Offline,
-            hosterRegistration: poolHosterA
+            OnlineState.Offline
+        );
+        AddUpload(
+            onlineFollowedByFailedConfig,
+            uploadedAt: null,
+            UploadState.Failed,
+            OnlineState.Unknown
         );
         AddUpload(
             poolConfig,
@@ -779,7 +948,21 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             OnlineState.Online,
             hosterRegistration: poolHosterB
         );
+        AddUpload(
+            poolSupersededOnlineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline,
+            hosterRegistration: poolHosterB
+        );
+        await DbContext.SaveChangesAsync();
 
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online
+        );
         await DbContext.SaveChangesAsync();
 
         // Act
@@ -787,8 +970,8 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
 
         // Assert
         result.ShouldBe([
-            new HosterHealthReadModel(directHoster.Id, "Direct", true, false, false, 1, 1, 1, 0, 0),
-            new HosterHealthReadModel(poolHosterB.Id, "PoolB", true, false, false, 1, 0, 0, 0, 0),
+            new HosterHealthReadModel(directHoster.Id, "Direct", true, false, false, 2, 1, 2, 0, 1),
+            new HosterHealthReadModel(poolHosterB.Id, "PoolB", true, false, false, 1, 0, 1, 0, 0),
             new HosterHealthReadModel(poolHosterA.Id, "PoolA", true, false, false, 0, 0, 0, 0, 0),
         ]);
     }
@@ -1207,7 +1390,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         AddUpload(uploadConfig, uploadedAt: null, uploadState: UploadState.Failed);
         AddUpload(uploadConfig, uploadedAt: DateTime.UtcNow, uploadState: UploadState.Completed);
 
-        // Archives: 1 CreationFailed, 2 MissingFiles (excluded), 1 Created (excluded)
         DbContext.Archives.AddRange(
             new Archive
             {
@@ -1243,7 +1425,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             }
         );
 
-        // LinkCrypterContainers: 1 Created, 1 CreationFailed, 1 UpdateFailed
         var crypter = new LinkCrypterRegistration
         {
             Name = "CrypterA",
@@ -1278,7 +1459,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             }
         );
 
-        // ForumPostingFailures: 2 active failures
         var site = new DistributionSiteRegistration
         {
             Name = "SiteA",
@@ -1305,7 +1485,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             }
         );
 
-        // BackgroundTaskStates: 3 total, 2 enabled, 1 failed
         DbContext.BackgroundTaskStates.AddRange(
             new BackgroundTaskState
             {
@@ -1336,7 +1515,6 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             }
         );
 
-        // RemoteSourceDownloads: 1 Failed, 1 Downloaded (1_500_000_000 bytes), 1 ReleaseCreated (2_500_000_000 bytes), 1 Downloading (ignored)
         DbContext.RemoteSourceDownloads.AddRange(
             CreateRemoteSourceDownload("/remote/1", RemoteSourceDownloadState.Failed, 500_000),
             CreateRemoteSourceDownload(

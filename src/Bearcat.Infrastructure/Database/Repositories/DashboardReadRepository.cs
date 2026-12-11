@@ -120,26 +120,38 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
     > GetCurrentOnlineVolumeByHosterAsync(CancellationToken cancellationToken = default)
     {
         var rows = await dbRead
-            .UploadedFiles.Where(file =>
-                file.Upload.UploadState == UploadState.Completed
+            .Uploads.Where(upload =>
+                upload.UploadState == UploadState.Completed
                 && (
-                    file.Upload.OnlineState == OnlineState.Online
-                    || file.Upload.OnlineState == OnlineState.PartiallyOnline
+                    upload.OnlineState == OnlineState.Online
+                    || upload.OnlineState == OnlineState.PartiallyOnline
                 )
-                && file.Upload.HosterRegistrationId != null
-                && file.OnlineState == OnlineState.Online
-                && file.SizeBytes != null
+                && upload.HosterRegistrationId != null
+                && !dbRead.Uploads.Any(newer =>
+                    newer.UploadConfigId == upload.UploadConfigId
+                    && newer.Id > upload.Id
+                    && newer.UploadState == UploadState.Completed
+                )
             )
-            .GroupBy(file => new
-            {
-                HosterRegistrationId = file.Upload.HosterRegistrationId!.Value,
-                HosterName = file.Upload.HosterRegistration!.Name,
-            })
+            .SelectMany(
+                upload =>
+                    upload.UploadedFiles.Where(file =>
+                        file.OnlineState == OnlineState.Online && file.SizeBytes != null
+                    ),
+                (upload, file) =>
+                    new
+                    {
+                        HosterRegistrationId = upload.HosterRegistrationId!.Value,
+                        HosterName = upload.HosterRegistration!.Name,
+                        file.SizeBytes,
+                    }
+            )
+            .GroupBy(entry => new { entry.HosterRegistrationId, entry.HosterName })
             .Select(group => new
             {
                 group.Key.HosterRegistrationId,
                 group.Key.HosterName,
-                OnlineBytes = group.Sum(file => file.SizeBytes ?? 0L),
+                OnlineBytes = group.Sum(entry => entry.SizeBytes ?? 0L),
             })
             .OrderByDescending(entry => entry.OnlineBytes)
             .ThenBy(entry => entry.HosterName)
@@ -266,88 +278,20 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             })
             .ToListAsync(cancellationToken);
 
-        var directConfigStateCounts = await dbRead
-            .UploadConfigs.Where(uc =>
-                uc.HosterRegistrationId != null
-                && uc.Uploads.Any(upload => upload.UploadState == UploadState.Completed)
-            )
-            .Select(uc => new
-            {
-                HosterRegistrationId = uc.HosterRegistrationId!.Value,
-                OnlineState = uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.Online
-                )
-                    ? OnlineState.Online
-                : uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.PartiallyOnline
-                )
-                    ? OnlineState.PartiallyOnline
-                : uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.Offline
-                )
-                    ? OnlineState.Offline
-                : OnlineState.Unknown,
-            })
-            .GroupBy(entry => new { entry.HosterRegistrationId, entry.OnlineState })
-            .Select(group => new
-            {
-                group.Key.HosterRegistrationId,
-                group.Key.OnlineState,
-                Count = group.Count(),
-            })
-            .ToListAsync(cancellationToken);
-
-        var poolConfigStateCounts = await dbRead
-            .UploadConfigs.Where(uc =>
-                uc.HosterRegistrationId == null
-                && uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.HosterRegistrationId != null
+        var latestCompletedStateCounts = await dbRead
+            .Uploads.Where(upload =>
+                upload.UploadState == UploadState.Completed
+                && upload.HosterRegistrationId != null
+                && !dbRead.Uploads.Any(newer =>
+                    newer.UploadConfigId == upload.UploadConfigId
+                    && newer.Id > upload.Id
+                    && newer.UploadState == UploadState.Completed
                 )
             )
-            .Select(uc => new
+            .GroupBy(upload => new
             {
-                HosterRegistrationId = uc
-                    .Uploads.Where(upload =>
-                        upload.UploadState == UploadState.Completed
-                        && upload.HosterRegistrationId != null
-                    )
-                    .OrderByDescending(upload =>
-                        upload.OnlineState == OnlineState.Online ? 3
-                        : upload.OnlineState == OnlineState.PartiallyOnline ? 2
-                        : upload.OnlineState == OnlineState.Offline ? 1
-                        : 0
-                    )
-                    .ThenByDescending(upload => upload.UploadedAt != null ? 1 : 0)
-                    .ThenByDescending(upload => upload.UploadedAt)
-                    .ThenByDescending(upload => upload.Id)
-                    .Select(upload => upload.HosterRegistrationId)
-                    .FirstOrDefault(),
-                OnlineState = uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.Online
-                )
-                    ? OnlineState.Online
-                : uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.PartiallyOnline
-                )
-                    ? OnlineState.PartiallyOnline
-                : uc.Uploads.Any(upload =>
-                    upload.UploadState == UploadState.Completed
-                    && upload.OnlineState == OnlineState.Offline
-                )
-                    ? OnlineState.Offline
-                : OnlineState.Unknown,
-            })
-            .Where(entry => entry.HosterRegistrationId != null)
-            .GroupBy(entry => new
-            {
-                HosterRegistrationId = entry.HosterRegistrationId!.Value,
-                entry.OnlineState,
+                HosterRegistrationId = upload.HosterRegistrationId!.Value,
+                upload.OnlineState,
             })
             .Select(group => new
             {
@@ -357,18 +301,11 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             })
             .ToListAsync(cancellationToken);
 
-        var completedCountsByHoster = directConfigStateCounts
-            .Concat(poolConfigStateCounts)
+        var completedCountsByHoster = latestCompletedStateCounts
             .GroupBy(entry => entry.HosterRegistrationId)
             .ToDictionary(
                 group => group.Key,
-                group =>
-                    group
-                        .GroupBy(entry => entry.OnlineState)
-                        .ToDictionary(
-                            stateGroup => stateGroup.Key,
-                            stateGroup => stateGroup.Sum(entry => entry.Count)
-                        )
+                group => group.ToDictionary(entry => entry.OnlineState, entry => entry.Count)
             );
 
         var failedCountsByHoster = await dbRead
