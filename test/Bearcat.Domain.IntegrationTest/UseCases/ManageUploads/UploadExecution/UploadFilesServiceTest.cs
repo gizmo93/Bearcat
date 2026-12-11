@@ -251,6 +251,24 @@ public class UploadFilesServiceTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task ProcessAsync_PendingVideoUploadWithDiscImageAsMainVideo_FailsUploadWithErrorMessage()
+    {
+        // Arrange
+        await AddPendingVideoUploadAsync([("movie.iso", 5_000_000)]);
+
+        // Act
+        await service.ProcessAsync(CancellationToken.None);
+
+        // Assert
+        DbContext.ChangeTracker.Clear();
+        var result = await DbContext.Uploads.Include(u => u.UploadedFiles).SingleAsync();
+
+        result.UploadState.ShouldBe(UploadState.Failed);
+        result.ErrorMessages.Single().ShouldContain("movie.iso is a disc image");
+        result.UploadedFiles.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ProcessAsync_PendingUploadForOneHoster_DoesNotRequestParallelLimitForUnusedHoster()
     {
         // Arrange
