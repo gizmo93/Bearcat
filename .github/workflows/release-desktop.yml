@@ -5,6 +5,21 @@ on:
     types:
       - published
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and attach artifacts to; empty builds the selected ref without attaching
+        required: false
+        type: string
+      platform:
+        description: Platforms to package
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - macos
+          - linux
+          - windows
 
 permissions:
   contents: write
@@ -13,21 +28,23 @@ env:
   CONFIGURATION: Release
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_NOLOGO: true
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
 
 jobs:
   package-macos:
+    if: github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'macos'
     name: Package macOS Apple Silicon
     runs-on: macos-15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Resolve version
         id: version
         shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -n "${RELEASE_TAG}" ]; then
             version="${RELEASE_TAG#v}"
@@ -206,27 +223,28 @@ jobs:
           if-no-files-found: error
 
       - name: Attach artifact to GitHub release
-        if: github.event_name == 'release'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          gh release upload "${{ github.event.release.tag_name }}"
+          gh release upload "${{ env.RELEASE_TAG }}"
           "$RUNNER_TEMP/Bearcat.Desktop-macos-arm64.zip"
           --clobber
 
   package-linux:
+    if: github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'linux'
     name: Package Linux x64
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Resolve version
         id: version
         shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -n "${RELEASE_TAG}" ]; then
             version="${RELEASE_TAG#v}"
@@ -348,17 +366,18 @@ jobs:
           if-no-files-found: error
 
       - name: Attach artifacts to GitHub release
-        if: github.event_name == 'release'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          gh release upload "${{ github.event.release.tag_name }}"
+          gh release upload "${{ env.RELEASE_TAG }}"
           "$RUNNER_TEMP/Bearcat.Desktop-linux-x64.tar.gz"
           "$RUNNER_TEMP/Bearcat.Desktop-linux-x64.deb"
           "$RUNNER_TEMP/Bearcat.Desktop-linux-x64.rpm"
           --clobber
 
   package-windows:
+    if: github.event_name == 'release' || inputs.platform == 'all' || inputs.platform == 'windows'
     name: Package Windows ${{ matrix.runtime }}
     runs-on: windows-latest
 
@@ -372,12 +391,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Resolve version
         id: version
         shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           if [ -n "${RELEASE_TAG}" ]; then
             version="${RELEASE_TAG#v}"
@@ -467,10 +486,10 @@ jobs:
           if-no-files-found: error
 
       - name: Attach artifact to GitHub release
-        if: github.event_name == 'release'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          gh release upload "${{ github.event.release.tag_name }}"
+          gh release upload "${{ env.RELEASE_TAG }}"
           "$env:RUNNER_TEMP\Bearcat.Desktop-${{ matrix.runtime }}.zip"
           --clobber
