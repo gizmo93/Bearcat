@@ -1,0 +1,152 @@
+@using TimeProvider = Bearcat.Domain.Shared.TimeProvider
+@inject TimeProvider TimeProvider
+
+<BbCard Class="flex flex-col">
+    <BbCardHeader Class="flex flex-row items-start justify-between gap-3 space-y-0 pb-3">
+        <div class="flex min-w-0 items-center gap-2">
+            <LucideIcon Name="activity" class="h-4 w-4 shrink-0 text-primary" />
+            <BbCardTitle Class="text-base font-semibold tracking-tight">
+                @L["DashboardRecentForumActivity"]
+            </BbCardTitle>
+        </div>
+
+        <a href="/posting-activity"
+           class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <span>@L["DashboardViewAll"]</span>
+            <LucideIcon Name="arrow-up-right" class="h-3.5 w-3.5 shrink-0" />
+        </a>
+    </BbCardHeader>
+
+    <BbCardContent Class="flex-1">
+        @if (IsLoading)
+        {
+            <div class="flex h-48 items-center justify-center text-sm text-muted-foreground">
+                <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
+                @L["Loading"]
+            </div>
+        }
+        else if (Activities.Count == 0)
+        {
+            <div class="flex h-48 items-center justify-center text-center text-sm text-muted-foreground">
+                @L["DashboardNoRecentPostingActivity"]
+            </div>
+        }
+        else
+        {
+            <BbTimeline Align="TimelineAlign.Left" Size="TimelineSize.Small">
+                @for (var index = 0; index < Activities.Count; index++)
+                {
+                    var activity = Activities[index];
+                    var entityUrl = GetEntityUrl(activity);
+                    var isLast = index == Activities.Count - 1;
+
+                    <BbTimelineItem IconColor="@GetIconColor(activity.Kind)"
+                                    IconSize="TimelineSize.Small"
+                                    ShowConnector="@(!isLast)">
+                        <IconContent>
+                            <LucideIcon Name="@GetKindIcon(activity.Kind)" class="h-3.5 w-3.5" />
+                        </IconContent>
+                        <ChildContent>
+                            <BbTimelineContent Class="min-w-0 pb-3">
+                                <BbTimelineHeader Class="flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                                    @if (entityUrl is not null)
+                                    {
+                                        <a href="@entityUrl"
+                                           class="min-w-0 truncate text-sm font-medium transition-colors hover:text-primary hover:underline"
+                                           title="@activity.EntityName">
+                                            @activity.EntityName
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="min-w-0 truncate text-sm font-medium" title="@activity.EntityName">
+                                            @activity.EntityName
+                                        </span>
+                                    }
+
+                                    <BbTimelineTime Class="shrink-0 text-[11px] text-muted-foreground"
+                                                    title="@activity.OccurredAt.ToString("g")">
+                                        @TimeProvider.Humanize(activity.OccurredAt)
+                                    </BbTimelineTime>
+                                </BbTimelineHeader>
+
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <BbBadge Variant="@GetKindBadgeVariant(activity.Kind)" Class="px-1.5 py-0 text-[10px]">
+                                        @L.Localize(activity.Kind)
+                                    </BbBadge>
+                                    @if (!string.IsNullOrWhiteSpace(activity.DistributionSiteRegistrationName))
+                                    {
+                                        <BbBadge Variant="BadgeVariant.Outline" Class="px-1.5 py-0 text-[10px]">
+                                            @activity.DistributionSiteRegistrationName
+                                        </BbBadge>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(activity.ErrorMessage))
+                                {
+                                    <p class="mt-1 line-clamp-2 text-xs text-destructive" title="@activity.ErrorMessage">
+                                        @activity.ErrorMessage
+                                    </p>
+                                }
+                            </BbTimelineContent>
+                        </ChildContent>
+                    </BbTimelineItem>
+                }
+            </BbTimeline>
+        }
+    </BbCardContent>
+</BbCard>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<RecentPostingActivityReadModel> Activities { get; set; } = [];
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    private static string? GetEntityUrl(RecentPostingActivityReadModel activity)
+    {
+        if (activity.ReleaseId is { } releaseId)
+        {
+            return $"/releases/{releaseId}";
+        }
+
+        return activity.ReleaseCollectionId is { } releaseCollectionId
+            ? $"/release-collections/{releaseCollectionId}"
+            : null;
+    }
+
+    private static TimelineColor GetIconColor(ForumPostingActivityKind kind) =>
+        kind switch
+        {
+            ForumPostingActivityKind.PostFailed or ForumPostingActivityKind.UpdateFailed =>
+                TimelineColor.Destructive,
+            ForumPostingActivityKind.Posted or ForumPostingActivityKind.LocationAddedManually =>
+                TimelineColor.Primary,
+            ForumPostingActivityKind.Updated => TimelineColor.Secondary,
+            ForumPostingActivityKind.ThreadSelectionNeeded => TimelineColor.Accent,
+            _ => TimelineColor.Muted,
+        };
+
+    private static BadgeVariant GetKindBadgeVariant(ForumPostingActivityKind kind) =>
+        kind switch
+        {
+            ForumPostingActivityKind.PostFailed or ForumPostingActivityKind.UpdateFailed =>
+                BadgeVariant.Destructive,
+            ForumPostingActivityKind.ThreadSelectionNeeded => BadgeVariant.Outline,
+            _ => BadgeVariant.Secondary,
+        };
+
+    private static string GetKindIcon(ForumPostingActivityKind kind) =>
+        kind switch
+        {
+            ForumPostingActivityKind.Posted => "send",
+            ForumPostingActivityKind.Updated => "file-pen",
+            ForumPostingActivityKind.PostFailed or ForumPostingActivityKind.UpdateFailed =>
+                "circle-x",
+            ForumPostingActivityKind.ThreadSelectionNeeded => "messages-square",
+            ForumPostingActivityKind.LocationAddedManually => "link",
+            _ => "activity",
+        };
+}

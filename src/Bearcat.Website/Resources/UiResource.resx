@@ -501,7 +501,7 @@
   <data name="UploadLinksDialogDescription" xml:space="preserve"><value>Links generated for upload configuration {0}.</value></data>
   <data name="UploadedAt" xml:space="preserve"><value>Uploaded at</value></data>
   <data name="UploadsPerDay" xml:space="preserve"><value>Uploads per day</value></data>
-  <data name="UploadsPerDayByHoster" xml:space="preserve"><value>Completed uploads split by hoster.</value></data>
+  <data name="UploadsPerDayByHoster" xml:space="preserve"><value>Completed uploads by hoster</value></data>
   <data name="UploadId" xml:space="preserve"><value>Upload ID</value></data>
   <data name="UploadLinksTitle" xml:space="preserve"><value>Upload #{0} links</value></data>
   <data name="Uploads" xml:space="preserve"><value>Uploads</value></data>
@@ -2463,4 +2463,80 @@
   <data name="OnlyErrorsCount" xml:space="preserve"><value>Only errors ({0})</value></data>
   <data name="RetryUpload" xml:space="preserve"><value>Retry</value></data>
   <data name="UploadRetryCreated" xml:space="preserve"><value>Retry scheduled for upload #{0}.</value></data>
+  <data name="DashboardRange7Days" xml:space="preserve"><value>7D</value></data>
+  <data name="DashboardRange30Days" xml:space="preserve"><value>30D</value></data>
+  <data name="DashboardRange90Days" xml:space="preserve"><value>90D</value></data>
+  <data name="DashboardRangeAll" xml:space="preserve"><value>All</value></data>
+  <data name="DashboardChartRangeModeLabel" xml:space="preserve"><value>Date range presets</value></data>
+  <data name="DashboardDateRangePickerLabel" xml:space="preserve"><value>Custom date range</value></data>
+  <data name="DashboardDateRangePlaceholderAll" xml:space="preserve"><value>All time</value></data>
+  <data name="DashboardClickToInspect" xml:space="preserve"><value>Inspect</value></data>
+  <data name="DashboardOnlineHealth" xml:space="preserve"><value>Online status</value></data>
+  <data name="DashboardOnlineVolumeBadge" xml:space="preserve"><value>{0} online</value></data>
+  <data name="DashboardOnlineVolumeByHosterTitle" xml:space="preserve"><value>Online volume by hoster</value></data>
+  <data name="DashboardSplitByHoster" xml:space="preserve"><value>Split by hoster</value></data>
+  <data name="DashboardUploadsInRange" xml:space="preserve"><value>Uploads</value></data>
+  <data name="DashboardUploadsAllTime" xml:space="preserve"><value>Total uploads</value></data>
+  <data name="DashboardSuccessRate" xml:space="preserve"><value>{0}% success</value></data>
+  <data name="DashboardFailedCount" xml:space="preserve"><value>{0} failed</value></data>
+  <data name="DashboardForumPostingsInRange" xml:space="preserve"><value>Forum posts</value></data>
+  <data name="DashboardOperationalAttention" xml:space="preserve"><value>Issues</value></data>
+  <data name="DashboardAllClear" xml:space="preserve"><value>No issues</value></data>
+  <data name="DashboardReleasesAndCollectionsSummary" xml:space="preserve"><value>{0} Releases · {1} Collections</value></data>
+  <data name="DashboardIssueFailedUploads" xml:space="preserve"><value>{0} failed uploads</value></data>
+  <data name="DashboardIssueFailedArchives" xml:space="preserve"><value>{0} failed archives</value></data>
+  <data name="DashboardIssueLinkCrypterErrors" xml:space="preserve"><value>{0} LinkCrypter errors</value></data>
+  <data name="DashboardIssuePostingFailures" xml:space="preserve"><value>{0} posting failures</value></data>
+  <data name="DashboardIssueQualityGateFailed" xml:space="preserve"><value>{0} quality issues</value></data>
+  <data name="DashboardIssueHosterIssues" xml:space="preserve"><value>{0} hoster issues</value></data>
+  <data name="DashboardIssueBackgroundTasks" xml:space="preserve"><value>{0} failed tasks</value></data>
+  <data name="DashboardIssueRemoteDownloads" xml:space="preserve"><value>{0} failed downloads</value></data>
+  <data name="DashboardUploadActivity" xml:space="preserve"><value>Uploads</value></data>
+  <data name="DashboardUploadActivityModeLabel" xml:space="preserve"><value>Upload view</value></data>
+  <data name="DashboardModeByHoster" xml:space="preserve"><value>By hoster</value></data>
+  <data name="DashboardModeVolumeGb" xml:space="preserve"><value>Uploaded</value></data>
+  <data name="DashboardModeOnlineVolume" xml:space="preserve"><value>Online</value></data>
+  <data name="DashboardModeOutcomes" xml:space="preserve"><value>Status</value></data>
+  <data name="DashboardModeNewReleases" xml:space="preserve"><value>Releases</value></data>
+  <data name="DashboardUploadVolumeDescription" xml:space="preserve"><value>Uploaded volume per day (GB)</value></data>
+  <data name="DashboardOnlineVolumeDescription" xml:space="preserve"><value>Estimated online volume over time</value></data>
+  <data name="DashboardOnlineVolumeSeriesGb" xml:space="preserve"><value>Online (GB)</value></data>
+  <data name="DashboardOnlineVolumeSeriesTb" xml:space="preserve"><value>Online (TB)</value></data>
+  <data name="DashboardUploadOutcomesDescription" xml:space="preserve"><value>Completed, failed, and canceled uploads</value></data>
+  <data name="DashboardNewReleasesDescription" xml:space="preserve"><value>Created releases per day</value></data>
+  <data name="DashboardUploadVolumeSeries" xml:space="preserve"><value>Volume (GB)</value></data>
+  <data name="DashboardNewReleasesSeries" xml:space="preserve"><value>New releases</value></data>
+  <data name="DashboardNoVolumeDataFound" xml:space="preserve"><value>No data in this period</value></data>
+  <data name="DashboardNoOnlineVolumeDataFound" xml:space="preserve"><value>No online volume data in this period</value></data>
+  <data name="DashboardNoNewReleasesFound" xml:space="preserve"><value>No releases in this period</value></data>
+  <data name="DashboardLibraryDistribution" xml:space="preserve"><value>Releases</value></data>
+  <data name="DashboardLibraryDistributionModeLabel" xml:space="preserve"><value>Releases view</value></data>
+  <data name="DashboardModeOnlineState" xml:space="preserve"><value>Online</value></data>
+  <data name="DashboardModeContentType" xml:space="preserve"><value>Type</value></data>
+  <data name="DashboardModeGroups" xml:space="preserve"><value>Groups</value></data>
+  <data name="DashboardOtherGroups" xml:space="preserve"><value>Other</value></data>
+  <data name="DashboardHosterHealth" xml:space="preserve"><value>Hoster status</value></data>
+  <data name="DashboardHosterHealthDescription" xml:space="preserve"><value>Completed uploads by online state</value></data>
+  <data name="DashboardNoHosterUploadsFound" xml:space="preserve"><value>No uploads yet</value></data>
+  <data name="DashboardHosterCaptchaBadge" xml:space="preserve"><value>{0} Captcha</value></data>
+  <data name="DashboardHosterSecretsBadge" xml:space="preserve"><value>{0} Secrets</value></data>
+  <data name="DashboardHosterFailedBadge" xml:space="preserve"><value>{0} Failed</value></data>
+  <data name="DashboardForumPostingActivity" xml:space="preserve"><value>Forum posts</value></data>
+  <data name="DashboardForumPostingActivityDescription" xml:space="preserve"><value>Posts, updates, and errors per day</value></data>
+  <data name="DashboardNoPostingActivityInRange" xml:space="preserve"><value>No posts in this period</value></data>
+  <data name="DashboardTopReleasesByDownloads" xml:space="preserve"><value>Top downloads</value></data>
+  <data name="DashboardNoDownloadsRecordedYet" xml:space="preserve"><value>No downloads yet</value></data>
+  <data name="DashboardRecentForumActivity" xml:space="preserve"><value>Recent forum posts</value></data>
+  <data name="DashboardNoRecentPostingActivity" xml:space="preserve"><value>No posts yet</value></data>
+  <data name="DashboardStorageAndSystem" xml:space="preserve"><value>Storage &amp; system</value></data>
+  <data name="DashboardViewAll" xml:space="preserve"><value>View all</value></data>
+  <data name="DashboardManage" xml:space="preserve"><value>Manage</value></data>
+  <data name="DashboardHealthy" xml:space="preserve"><value>OK</value></data>
+  <data name="DashboardLowDiskSpace" xml:space="preserve"><value>Low space</value></data>
+  <data name="DashboardCriticalDiskSpace" xml:space="preserve"><value>Below min</value></data>
+  <data name="DashboardStoredArchivesCount" xml:space="preserve"><value>{0} archives</value></data>
+  <data name="DashboardSystemHealth" xml:space="preserve"><value>System</value></data>
+  <data name="DashboardLinkCrypterContainers" xml:space="preserve"><value>LinkCrypter containers</value></data>
+  <data name="DashboardActiveOfTotal" xml:space="preserve"><value>{0} / {1} active</value></data>
+  <data name="DashboardRemoteDownloadsSummary" xml:space="preserve"><value>{0} completed · {1}</value></data>
 </root>

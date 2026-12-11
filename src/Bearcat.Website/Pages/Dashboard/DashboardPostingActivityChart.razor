@@ -1,0 +1,58 @@
+<BbChartContainer Class="bearcat-dashboard-chart">
+    <div class="bearcat-dashboard-card-header">
+        <div class="min-w-0 flex flex-col gap-1">
+            <h2 class="text-base font-semibold tracking-tight">@L["DashboardForumPostingActivity"]</h2>
+            <p class="text-xs text-muted-foreground">@L["DashboardForumPostingActivityDescription"]</p>
+        </div>
+
+        <a href="/posting-activity"
+           class="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <span>@L["DashboardViewAll"]</span>
+            <LucideIcon Name="arrow-up-right" class="h-3.5 w-3.5 shrink-0" />
+        </a>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="flex h-64 items-center justify-center text-sm text-muted-foreground">
+            <LucideIcon Name="loader-circle" class="mr-2 h-4 w-4 animate-spin" />
+            @L["Loading"]
+        </div>
+    }
+    else if (chartRows.Count == 0)
+    {
+        <div class="flex h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <span>@L["DashboardNoPostingActivityInRange"]</span>
+            <a href="/posting-activity" class="text-xs font-medium text-primary hover:underline">
+                @L["PostingActivity"]
+            </a>
+        </div>
+    }
+    else
+    {
+        <BbBarChart Data="@chartRows"
+                    Height="320px"
+                    OnDataPointClick="OnPostingBarClick">
+            <BbXAxis DataKey="Date" />
+            <BbYAxis />
+            <BbChartTooltip />
+            <BbChartLegend />
+            <BbBar DataKey="PostedCount"
+                   Name="@L.Localize(ForumPostingActivityKind.Posted)"
+                   Color="var(--chart-2)"
+                   Stacked="true" />
+            <BbBar DataKey="UpdatedCount"
+                   Name="@L.Localize(ForumPostingActivityKind.Updated)"
+                   Color="var(--chart-1)"
+                   Stacked="true" />
+            <BbBar DataKey="ThreadSelectionNeededCount"
+                   Name="@L.Localize(ForumPostingActivityKind.ThreadSelectionNeeded)"
+                   Color="var(--chart-3)"
+                   Stacked="true" />
+            <BbBar DataKey="FailedCount"
+                   Name="@L["Failed"]"
+                   Color="var(--destructive)"
+                   Stacked="true" />
+        </BbBarChart>
+    }
+</BbChartContainer>
