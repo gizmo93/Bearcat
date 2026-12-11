@@ -204,6 +204,11 @@ public class MediaInfoMetadataExtractor(
                 FileAccess.Write
             );
 
+            if (OperatingSystem.IsWindows())
+            {
+                WindowsSparseFile.MarkAsSparse(clipStream.SafeFileHandle);
+            }
+
             clipStream.SetLength(clipSizesByName[clipName]);
         }
 
