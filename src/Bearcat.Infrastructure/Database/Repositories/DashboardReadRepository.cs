@@ -82,7 +82,7 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
     )
     {
         var filesQuery = dbRead.UploadedFiles.Where(file =>
-            file.Upload.UploadedAt != null && file.SizeBytes != null
+            file.Upload.UploadedAt != null && (file.SizeBytes != null || file.ArchiveFileId != null)
         );
 
         if (uploadedFrom is not null)
@@ -98,16 +98,33 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
         }
 
         var volumes = await filesQuery
-            .GroupBy(file => file.Upload.UploadedAt!.Value.Date)
+            .Select(file => new
+            {
+                Day = file.Upload.UploadedAt!.Value.Date,
+                SizeBytes = file.SizeBytes
+                    ?? (
+                        file.ArchiveFileId == null
+                            ? null
+                            : dbRead
+                                .UploadedFiles.Where(sibling =>
+                                    sibling.ArchiveFileId == file.ArchiveFileId
+                                    && sibling.SizeBytes != null
+                                )
+                                .Max(sibling => sibling.SizeBytes)
+                    )
+                    ?? 0L,
+            })
+            .GroupBy(entry => entry.Day)
             .Select(group => new
             {
                 Day = group.Key,
-                TotalBytes = group.Sum(file => file.SizeBytes ?? 0L),
+                TotalBytes = group.Sum(entry => entry.SizeBytes),
             })
             .OrderBy(entry => entry.Day)
             .ToListAsync(cancellationToken);
 
         return volumes
+            .Where(entry => entry.TotalBytes > 0)
             .Select(entry => new UploadVolumeDayReadModel(
                 DateOnly.FromDateTime(entry.Day),
                 entry.TotalBytes
@@ -136,14 +153,26 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             .SelectMany(
                 upload =>
                     upload.UploadedFiles.Where(file =>
-                        file.OnlineState == OnlineState.Online && file.SizeBytes != null
+                        file.OnlineState == OnlineState.Online
+                        && (file.SizeBytes != null || file.ArchiveFileId != null)
                     ),
                 (upload, file) =>
                     new
                     {
                         HosterRegistrationId = upload.HosterRegistrationId!.Value,
                         HosterName = upload.HosterRegistration!.Name,
-                        file.SizeBytes,
+                        SizeBytes = file.SizeBytes
+                            ?? (
+                                file.ArchiveFileId == null
+                                    ? null
+                                    : dbRead
+                                        .UploadedFiles.Where(sibling =>
+                                            sibling.ArchiveFileId == file.ArchiveFileId
+                                            && sibling.SizeBytes != null
+                                        )
+                                        .Max(sibling => sibling.SizeBytes)
+                            )
+                            ?? 0L,
                     }
             )
             .GroupBy(entry => new { entry.HosterRegistrationId, entry.HosterName })
@@ -151,7 +180,7 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             {
                 group.Key.HosterRegistrationId,
                 group.Key.HosterName,
-                OnlineBytes = group.Sum(entry => entry.SizeBytes ?? 0L),
+                OnlineBytes = group.Sum(entry => entry.SizeBytes),
             })
             .OrderByDescending(entry => entry.OnlineBytes)
             .ThenBy(entry => entry.HosterName)

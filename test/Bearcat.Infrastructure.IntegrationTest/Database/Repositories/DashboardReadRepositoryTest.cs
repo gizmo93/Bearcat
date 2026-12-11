@@ -266,6 +266,104 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
+    public async Task GetUploadVolumePerDayAsync_NullSizeBytes_FallsBackToSiblingUploadedFileAndOmitsZeroByteDays()
+    {
+        // Arrange
+        var alphaHoster = CreateHosterRegistration("Alpha");
+        var betaHoster = CreateHosterRegistration("Beta");
+        var gammaHoster = CreateHosterRegistration("Gamma");
+        var release = AddRelease("Bearcat.Release.UploadVolumeFallback");
+        var alphaConfig = AddUploadConfig(release, alphaHoster);
+        var betaConfig = AddUploadConfig(release, betaHoster);
+        var gammaConfig = AddUploadConfig(release, gammaHoster);
+
+        var archive = AddArchive(alphaConfig.ArchiveConfig!);
+        var archiveFile1 = AddArchiveFile(archive, "volume.part1.rar");
+        var archiveFile2 = AddArchiveFile(archive, "volume.part2.rar");
+        var archiveFile3 = AddArchiveFile(archive, "volume.part3.rar");
+
+        var day1Upload = AddUpload(
+            alphaConfig,
+            uploadedAt: new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(
+            day1Upload,
+            "https://alpha.test/part1",
+            sizeBytes: null,
+            archiveFile: archiveFile1
+        );
+        AddUploadedFile(
+            day1Upload,
+            "https://alpha.test/part2",
+            sizeBytes: null,
+            archiveFile: archiveFile2
+        );
+        AddUploadedFile(day1Upload, "https://alpha.test/unlinked", sizeBytes: null);
+
+        var day2Upload = AddUpload(
+            betaConfig,
+            uploadedAt: new DateTime(2026, 9, 4, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(
+            day2Upload,
+            "https://beta.test/part1",
+            sizeBytes: 2_000_000_000L,
+            archiveFile: archiveFile1
+        );
+        AddUploadedFile(
+            day2Upload,
+            "https://beta.test/part3",
+            sizeBytes: 5_000_000_000L,
+            archiveFile: archiveFile3
+        );
+
+        var day3Upload = AddUpload(
+            gammaConfig,
+            uploadedAt: new DateTime(2026, 9, 5, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(
+            day3Upload,
+            "https://gamma.test/part3",
+            sizeBytes: 1_500_000_000L,
+            archiveFile: archiveFile3
+        );
+
+        var day4UnknownOnlyUpload = AddUpload(
+            alphaConfig,
+            uploadedAt: new DateTime(2026, 9, 6, 10, 0, 0, DateTimeKind.Utc)
+        );
+        AddUploadedFile(
+            day4UnknownOnlyUpload,
+            "https://alpha.test/day4-part2",
+            sizeBytes: null,
+            archiveFile: archiveFile2
+        );
+        AddUploadedFile(day4UnknownOnlyUpload, "https://alpha.test/day4-unlinked", sizeBytes: null);
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var allDays = await repository.GetUploadVolumePerDayAsync(
+            cancellationToken: CancellationToken.None
+        );
+        var filteredDay1 = await repository.GetUploadVolumePerDayAsync(
+            uploadedFrom: new DateOnly(2026, 9, 3),
+            uploadedTo: new DateOnly(2026, 9, 3),
+            cancellationToken: CancellationToken.None
+        );
+
+        // Assert
+        allDays.ShouldBe([
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 3), 2_000_000_000L),
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 4), 7_000_000_000L),
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 5), 1_500_000_000L),
+        ]);
+        filteredDay1.ShouldBe([
+            new UploadVolumeDayReadModel(new DateOnly(2026, 9, 3), 2_000_000_000L),
+        ]);
+    }
+
+    [Test]
     public async Task GetCurrentOnlineVolumeByHosterAsync_EmptyDatabase_ReturnsEmptyList()
     {
         // Act
@@ -666,6 +764,104 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
                 "ReuploadedPartial",
                 100_000_000_000L
             ),
+        ]);
+    }
+
+    [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_NullSizeBytes_FallsBackToSiblingUploadedFileWithSameArchiveFileId()
+    {
+        // Arrange
+        var alphaHoster = CreateHosterRegistration("Alpha");
+        var betaHoster = CreateHosterRegistration("Beta");
+        var gammaHoster = CreateHosterRegistration("Gamma");
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolumeFallback");
+        var alphaConfig = AddUploadConfig(release, alphaHoster);
+        var betaConfig = AddUploadConfig(release, betaHoster);
+        var gammaConfig = AddUploadConfig(release, gammaHoster);
+
+        var archive = AddArchive(alphaConfig.ArchiveConfig!);
+        var archiveFile1 = AddArchiveFile(archive, "release.part1.rar");
+        var archiveFile2 = AddArchiveFile(archive, "release.part2.rar");
+        var archiveFile3 = AddArchiveFile(archive, "release.part3.rar");
+
+        var alphaUpload = AddUpload(
+            alphaConfig,
+            uploadedAt: new DateTime(2026, 11, 5, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            alphaUpload,
+            "https://alpha.test/part1",
+            sizeBytes: null,
+            onlineState: OnlineState.Online,
+            archiveFile: archiveFile1
+        );
+        AddUploadedFile(
+            alphaUpload,
+            "https://alpha.test/part2",
+            sizeBytes: null,
+            onlineState: OnlineState.Online,
+            archiveFile: archiveFile2
+        );
+        AddUploadedFile(
+            alphaUpload,
+            "https://alpha.test/unlinked",
+            sizeBytes: null,
+            onlineState: OnlineState.Online
+        );
+
+        var betaOfflineUpload = AddUpload(
+            betaConfig,
+            uploadedAt: new DateTime(2026, 11, 5, 11, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            betaOfflineUpload,
+            "https://beta.test/part1",
+            sizeBytes: 300_000_000_000L,
+            onlineState: OnlineState.Offline,
+            archiveFile: archiveFile1
+        );
+        AddUploadedFile(
+            betaOfflineUpload,
+            "https://beta.test/part2",
+            sizeBytes: null,
+            onlineState: OnlineState.Offline,
+            archiveFile: archiveFile2
+        );
+        AddUploadedFile(
+            betaOfflineUpload,
+            "https://beta.test/part3",
+            sizeBytes: 500_000_000_000L,
+            onlineState: OnlineState.Offline,
+            archiveFile: archiveFile3
+        );
+
+        var gammaUpload = AddUpload(
+            gammaConfig,
+            uploadedAt: new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            gammaUpload,
+            "https://gamma.test/part3",
+            sizeBytes: 150_000_000_000L,
+            onlineState: OnlineState.Online,
+            archiveFile: archiveFile3
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(alphaHoster.Id, "Alpha", 300_000_000_000L),
+            new HosterOnlineVolumeReadModel(gammaHoster.Id, "Gamma", 150_000_000_000L),
         ]);
     }
 
@@ -1691,20 +1887,47 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         return upload;
     }
 
+    private Archive AddArchive(ArchiveConfig archiveConfig)
+    {
+        var archive = new Archive
+        {
+            ArchiveConfig = archiveConfig,
+            ArchiveFolderPath = "/tmp/archive/packed",
+            CreatedAt = DateTime.UtcNow,
+            ArchiveState = ArchiveState.Created,
+            ArchiveFileSizeMb = 512,
+        };
+
+        DbContext.Archives.Add(archive);
+
+        return archive;
+    }
+
+    private ArchiveFile AddArchiveFile(Archive archive, string fullFileName)
+    {
+        var archiveFile = new ArchiveFile { Archive = archive, FullFileName = fullFileName };
+
+        DbContext.ArchiveFiles.Add(archiveFile);
+
+        return archiveFile;
+    }
+
     private void AddUploadedFile(
         Upload upload,
         string hosterFileLink,
         long? sizeBytes = null,
         int? downloadCount = null,
         OnlineState? onlineState = null,
-        DateTime? checkedAt = null
+        DateTime? checkedAt = null,
+        ArchiveFile? archiveFile = null
     )
     {
         DbContext.UploadedFiles.Add(
             new UploadedFile
             {
                 Upload = upload,
-                VideoFileRelativePath = "video.mkv",
+                ArchiveFile = archiveFile,
+                VideoFileRelativePath = archiveFile is null ? "video.mkv" : null,
                 HosterFileLink = hosterFileLink,
                 SizeBytes = sizeBytes,
                 DownloadCount = downloadCount,
