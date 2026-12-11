@@ -10,11 +10,21 @@ namespace Bearcat.Website.Pages.Dashboard;
 
 public partial class DashboardHosterHealthChart(NavigationManager navigationManager)
 {
+    private const double BytesPerGigabyte = 1024.0 * 1024.0 * 1024.0;
+    private const double BytesPerTerabyte = BytesPerGigabyte * 1024.0;
+    private const long TerabyteThresholdBytes = 1024L * 1024L * 1024L * 1024L;
+
+    private HosterStatusChartMode mode = HosterStatusChartMode.Uploads;
     private List<HosterHealthReadModel> hosterRows = [];
+    private List<OnlineVolumeHosterRow> onlineVolumeRows = [];
+    private bool onlineVolumeUseTerabytes;
 
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<HosterHealthReadModel> HosterHealth { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<HosterOnlineVolumeReadModel> OnlineVolumeByHoster { get; set; } = [];
 
     [Parameter]
     public bool IsLoading { get; set; }
@@ -33,7 +43,25 @@ public partial class DashboardHosterHealthChart(NavigationManager navigationMana
             pageSize: SearchUrlParameters.DefaultPageSize
         );
 
-    private string ChartHeight => $"{Math.Clamp(hosterRows.Count * 42 + 96, 260, 440)}px";
+    private string Subtitle =>
+        mode switch
+        {
+            HosterStatusChartMode.Uploads => L["DashboardHosterHealthDescription"],
+            HosterStatusChartMode.OnlineVolume => L["DashboardHosterOnlineVolumeDescription"],
+            _ => L["DashboardHosterHealthDescription"],
+        };
+
+    private string OnlineVolumeUnit => onlineVolumeUseTerabytes ? "TB" : "GB";
+
+    private string OnlineVolumeSeriesName =>
+        onlineVolumeUseTerabytes
+            ? L["DashboardOnlineVolumeSeriesTb"]
+            : L["DashboardOnlineVolumeSeriesGb"];
+
+    private string UploadsChartHeight => $"{Math.Clamp(hosterRows.Count * 42 + 96, 260, 440)}px";
+
+    private string OnlineVolumeChartHeight =>
+        $"{Math.Clamp(onlineVolumeRows.Count * 42 + 96, 260, 440)}px";
 
     protected override void OnParametersSet()
     {
@@ -46,7 +74,22 @@ public partial class DashboardHosterHealthChart(NavigationManager navigationMana
                     + hoster.FailedUploadCount
                 > 0
             )
-            .Reverse()
+            .ToList();
+
+        var maxOnlineBytes =
+            OnlineVolumeByHoster.Count > 0
+                ? OnlineVolumeByHoster.Max(entry => entry.OnlineBytes)
+                : 0L;
+        onlineVolumeUseTerabytes = maxOnlineBytes >= TerabyteThresholdBytes;
+        var divisor = onlineVolumeUseTerabytes ? BytesPerTerabyte : BytesPerGigabyte;
+        var decimals = onlineVolumeUseTerabytes ? 2 : 1;
+
+        onlineVolumeRows = OnlineVolumeByHoster
+            .Select(entry => new OnlineVolumeHosterRow(
+                entry.HosterRegistrationId,
+                entry.HosterName,
+                Math.Round(entry.OnlineBytes / divisor, decimals)
+            ))
             .ToList();
     }
 
@@ -83,4 +126,30 @@ public partial class DashboardHosterHealthChart(NavigationManager navigationMana
             )
         );
     }
+
+    private void OnOnlineVolumeBarClick(ChartClickEventArgs e)
+    {
+        if (e.DataIndex < 0 || e.DataIndex >= onlineVolumeRows.Count)
+        {
+            return;
+        }
+
+        var clicked = onlineVolumeRows[e.DataIndex];
+        navigationManager.NavigateTo(
+            UploadSearchUrl.Build(
+                new UploadSearchQuery(
+                    OnlineState: OnlineState.Online,
+                    HosterRegistrationId: clicked.HosterRegistrationId
+                ),
+                page: 1,
+                pageSize: SearchUrlParameters.DefaultPageSize
+            )
+        );
+    }
+
+    private sealed record OnlineVolumeHosterRow(
+        int HosterRegistrationId,
+        string HosterName,
+        double Volume
+    );
 }

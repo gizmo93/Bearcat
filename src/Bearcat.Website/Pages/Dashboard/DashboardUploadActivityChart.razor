@@ -21,10 +21,6 @@
                                Class="h-8 px-2.5 text-xs whitespace-nowrap">
                 @L["DashboardModeVolumeGb"]
             </BbToggleGroupItem>
-            <BbToggleGroupItem Value="UploadActivityChartMode.OnlineVolume"
-                               Class="h-8 px-2.5 text-xs whitespace-nowrap">
-                @L["DashboardModeOnlineVolume"]
-            </BbToggleGroupItem>
             <BbToggleGroupItem Value="UploadActivityChartMode.Outcomes"
                                Class="h-8 px-2.5 text-xs whitespace-nowrap">
                 @L["DashboardModeOutcomes"]
@@ -98,79 +94,6 @@
                     </BbFill>
                 </BbArea>
             </BbAreaChart>
-        }
-    }
-    else if (mode == UploadActivityChartMode.OnlineVolume)
-    {
-        @if (onlineVolumeChartRows.Count == 0 && onlineVolumeByHosterRows.Count == 0)
-        {
-            <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                @L["DashboardNoOnlineVolumeDataFound"]
-            </div>
-        }
-        else
-        {
-            <div class="-mt-1 mb-2 flex items-center justify-end">
-                <label class="inline-flex cursor-pointer select-none items-center gap-2 text-xs text-muted-foreground">
-                    <BbSwitch @bind-Checked="splitOnlineVolumeByHoster"
-                              Size="SwitchSize.Small"
-                              AriaLabel="@L["DashboardSplitByHoster"]" />
-                    <span>@L["DashboardSplitByHoster"]</span>
-                </label>
-            </div>
-
-            @if (splitOnlineVolumeByHoster)
-            {
-                @if (onlineVolumeByHosterRows.Count == 0 || onlineVolumeByHosterSeries.Count == 0)
-                {
-                    <div class="flex h-80 items-center justify-center text-sm text-muted-foreground">
-                        @L["DashboardNoOnlineVolumeDataFound"]
-                    </div>
-                }
-                else
-                {
-                    <BbLineChart @key="@($"online-volume-hoster-{OnlineVolumeByHosterUnit}")"
-                                 Data="@onlineVolumeByHosterRows"
-                                 Config="@onlineVolumeByHosterConfig"
-                                 Height="340px"
-                                 OnDataPointClick="OnOnlineVolumeHosterClick">
-                        <BbGrid Top="36" Right="24" Bottom="30" />
-                        <BbXAxis DataKey="@DateKey" />
-                        <BbYAxis Name="@OnlineVolumeByHosterUnit" />
-                        <BbChartTooltip />
-                        <BbChartLegend />
-                        @foreach (var series in onlineVolumeByHosterSeries)
-                        {
-                            <BbLine DataKey="@series.DataKey"
-                                    Name="@series.Name"
-                                    Curve="CurveType.Smooth"
-                                    ShowDots="false" />
-                        }
-                    </BbLineChart>
-                }
-            }
-            else
-            {
-                <BbAreaChart @key="@($"online-volume-total-{OnlineVolumeUnit}")"
-                             Data="@onlineVolumeChartRows"
-                             Height="340px">
-                    <BbGrid Top="36" Right="24" />
-                    <BbXAxis DataKey="Date" />
-                    <BbYAxis Name="@OnlineVolumeUnit" />
-                    <BbChartTooltip />
-                    <BbArea DataKey="Volume"
-                            Name="@OnlineVolumeSeriesName"
-                            Color="var(--chart-2)"
-                            Curve="CurveType.Smooth">
-                        <BbFill>
-                            <BbLinearGradient>
-                                <BbGradientStop Offset="0" Color="var(--chart-2)" Opacity="0.45" />
-                                <BbGradientStop Offset="1" Color="var(--chart-2)" Opacity="0.04" />
-                            </BbLinearGradient>
-                        </BbFill>
-                    </BbArea>
-                </BbAreaChart>
-            }
         }
     }
     else if (mode == UploadActivityChartMode.Outcomes)

@@ -23,34 +23,25 @@
             }
             @if (CurrentOnlineVolumeBytes > 0)
             {
-                @if (CurrentOnlineVolumeByHoster.Count > 0)
-                {
-                    <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
-                        <BbTooltipTrigger Class="inline-flex">
-                            <BbBadge Variant="BadgeVariant.Secondary" Class="cursor-help text-xs font-medium tabular-nums">
-                                @L["DashboardOnlineVolumeBadge", TransferFormatting.FormatBytes(CurrentOnlineVolumeBytes)]
-                            </BbBadge>
-                        </BbTooltipTrigger>
-                        <BbTooltipContent Class="min-w-44 text-xs">
-                            <p class="mb-1.5 font-medium">@L["DashboardOnlineVolumeByHosterTitle"]</p>
-                            <div class="flex flex-col gap-1">
-                                @foreach (var entry in CurrentOnlineVolumeByHoster)
-                                {
-                                    <div class="flex items-center justify-between gap-4">
-                                        <span class="truncate">@entry.HosterName</span>
-                                        <span class="shrink-0 font-medium tabular-nums">@TransferFormatting.FormatBytes(entry.OnlineBytes)</span>
-                                    </div>
-                                }
-                            </div>
-                        </BbTooltipContent>
-                    </BbTooltip>
-                }
-                else
-                {
-                    <BbBadge Variant="BadgeVariant.Secondary" Class="text-xs font-medium tabular-nums">
-                        @L["DashboardOnlineVolumeBadge", TransferFormatting.FormatBytes(CurrentOnlineVolumeBytes)]
-                    </BbBadge>
-                }
+                <BbTooltip Placement="PopoverPlacement.BottomStart" DelayDuration="150">
+                    <BbTooltipTrigger Class="inline-flex">
+                        <BbBadge Variant="BadgeVariant.Secondary" Class="cursor-help text-xs font-medium tabular-nums">
+                            @L["DashboardOnlineVolumeBadge", TransferFormatting.FormatBytes(CurrentOnlineVolumeBytes)]
+                        </BbBadge>
+                    </BbTooltipTrigger>
+                    <BbTooltipContent Class="min-w-44 text-xs">
+                        <p class="mb-1.5 font-medium">@L["DashboardOnlineVolumeByHosterTitle"]</p>
+                        <div class="flex flex-col gap-1">
+                            @foreach (var entry in CurrentOnlineVolumeByHoster)
+                            {
+                                <div class="flex items-center justify-between gap-4">
+                                    <span class="truncate">@entry.HosterName</span>
+                                    <span class="shrink-0 font-medium tabular-nums">@TransferFormatting.FormatBytes(entry.OnlineBytes)</span>
+                                </div>
+                            }
+                        </div>
+                    </BbTooltipContent>
+                </BbTooltip>
             }
         </div>
 

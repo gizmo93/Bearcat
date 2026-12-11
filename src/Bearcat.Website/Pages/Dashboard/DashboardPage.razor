@@ -62,7 +62,9 @@
     </div>
 
     <div class="bearcat-dashboard-secondary-grid">
-        <DashboardHosterHealthChart HosterHealth="data.HosterHealth" IsLoading="isLoading" />
+        <DashboardHosterHealthChart HosterHealth="data.HosterHealth"
+                                    OnlineVolumeByHoster="data.CurrentOnlineVolumeByHoster"
+                                    IsLoading="isLoading" />
         <DashboardPostingActivityChart PostingActivity="data.PostingActivityPerDay" IsLoading="isLoading" />
     </div>
 

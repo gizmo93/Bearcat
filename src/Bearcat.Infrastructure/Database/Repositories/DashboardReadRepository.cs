@@ -115,301 +115,43 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             .ToList();
     }
 
-    public async Task<IReadOnlyList<OnlineVolumeDayReadModel>> GetOnlineVolumeOverTimeAsync(
-        DateOnly? from = null,
-        DateOnly? to = null,
-        DateOnly? asOfDate = null,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var eligibleFilesQuery = dbRead.UploadedFiles.Where(file =>
-            file.Upload.UploadState == UploadState.Completed
-            && file.Upload.UploadedAt != null
-            && file.SizeBytes != null
-            && (file.OnlineState == OnlineState.Online || file.OnlineState == OnlineState.Offline)
-        );
-
-        var additions = await eligibleFilesQuery
-            .GroupBy(file => file.Upload.UploadedAt!.Value.Date)
-            .Select(group => new
-            {
-                Day = group.Key,
-                AddedBytes = group.Sum(file => file.SizeBytes ?? 0L),
-            })
-            .ToListAsync(cancellationToken);
-
-        if (additions.Count == 0)
-        {
-            return [];
-        }
-
-        var removals = await eligibleFilesQuery
-            .Where(file => file.OnlineState == OnlineState.Offline)
-            .GroupBy(file => new
-            {
-                UploadedDay = file.Upload.UploadedAt!.Value.Date,
-                UploadOnlineState = file.Upload.OnlineState,
-                FullyOfflineDay = file.Upload.FullyOfflineSince != null
-                    ? file.Upload.FullyOfflineSince.Value.Date
-                    : (DateTime?)null,
-                NotFullyOnlineDay = file.Upload.NotFullyOnlineSince != null
-                    ? file.Upload.NotFullyOnlineSince.Value.Date
-                    : (DateTime?)null,
-                CheckedDay = file.CheckedAt != null ? file.CheckedAt.Value.Date : (DateTime?)null,
-            })
-            .Select(group => new
-            {
-                group.Key.UploadedDay,
-                group.Key.UploadOnlineState,
-                group.Key.FullyOfflineDay,
-                group.Key.NotFullyOnlineDay,
-                group.Key.CheckedDay,
-                RemovedBytes = group.Sum(file => file.SizeBytes ?? 0L),
-            })
-            .ToListAsync(cancellationToken);
-
-        var deltas = new Dictionary<DateOnly, long>();
-
-        foreach (var addition in additions)
-        {
-            var day = DateOnly.FromDateTime(addition.Day);
-            deltas[day] = deltas.GetValueOrDefault(day) + addition.AddedBytes;
-        }
-
-        foreach (var removal in removals)
-        {
-            var offlineDateTime =
-                removal.UploadOnlineState == OnlineState.Offline
-                    ? removal.FullyOfflineDay ?? removal.NotFullyOnlineDay ?? removal.CheckedDay
-                    : removal.NotFullyOnlineDay ?? removal.CheckedDay;
-
-            var uploadedDay = DateOnly.FromDateTime(removal.UploadedDay);
-            var offlineDay = offlineDateTime is null
-                ? uploadedDay
-                : DateOnly.FromDateTime(offlineDateTime.Value);
-
-            if (offlineDay < uploadedDay)
-            {
-                offlineDay = uploadedDay;
-            }
-
-            deltas[offlineDay] = deltas.GetValueOrDefault(offlineDay) - removal.RemovedBytes;
-        }
-
-        var earliestDay = deltas.Keys.Min();
-        var latestDataDay = deltas.Keys.Max();
-        var upperBound = asOfDate ?? latestDataDay;
-        var endDay = to is not null && to.Value < upperBound ? to.Value : upperBound;
-        var startDay = from ?? earliestDay;
-
-        if (startDay > endDay)
-        {
-            return [];
-        }
-
-        var runningBytes = 0L;
-        foreach (
-            var entry in deltas.Where(entry => entry.Key < startDay).OrderBy(entry => entry.Key)
-        )
-        {
-            runningBytes = Math.Max(0L, runningBytes + entry.Value);
-        }
-
-        var series = new List<OnlineVolumeDayReadModel>(endDay.DayNumber - startDay.DayNumber + 1);
-        for (var day = startDay; day <= endDay; day = day.AddDays(1))
-        {
-            if (deltas.TryGetValue(day, out var delta))
-            {
-                runningBytes = Math.Max(0L, runningBytes + delta);
-            }
-
-            series.Add(new OnlineVolumeDayReadModel(day, runningBytes));
-        }
-
-        return series;
-    }
-
     public async Task<
-        IReadOnlyList<OnlineVolumeByHosterDayReadModel>
-    > GetOnlineVolumeOverTimeByHosterAsync(
-        DateOnly? from = null,
-        DateOnly? to = null,
-        DateOnly? asOfDate = null,
-        CancellationToken cancellationToken = default
-    )
+        IReadOnlyList<HosterOnlineVolumeReadModel>
+    > GetCurrentOnlineVolumeByHosterAsync(CancellationToken cancellationToken = default)
     {
-        var eligibleFilesQuery = dbRead.UploadedFiles.Where(file =>
-            file.Upload.UploadState == UploadState.Completed
-            && file.Upload.UploadedAt != null
-            && file.Upload.HosterRegistration != null
-            && file.SizeBytes != null
-            && (file.OnlineState == OnlineState.Online || file.OnlineState == OnlineState.Offline)
-        );
-
-        var additions = await eligibleFilesQuery
-            .GroupBy(file => new
-            {
-                Day = file.Upload.UploadedAt!.Value.Date,
-                HosterName = file.Upload.HosterRegistration!.Name,
-            })
-            .Select(group => new
-            {
-                group.Key.Day,
-                group.Key.HosterName,
-                AddedBytes = group.Sum(file => file.SizeBytes ?? 0L),
-            })
-            .ToListAsync(cancellationToken);
-
-        if (additions.Count == 0)
-        {
-            return [];
-        }
-
-        var removals = await eligibleFilesQuery
-            .Where(file => file.OnlineState == OnlineState.Offline)
-            .GroupBy(file => new
-            {
-                HosterName = file.Upload.HosterRegistration!.Name,
-                UploadedDay = file.Upload.UploadedAt!.Value.Date,
-                UploadOnlineState = file.Upload.OnlineState,
-                FullyOfflineDay = file.Upload.FullyOfflineSince != null
-                    ? file.Upload.FullyOfflineSince.Value.Date
-                    : (DateTime?)null,
-                NotFullyOnlineDay = file.Upload.NotFullyOnlineSince != null
-                    ? file.Upload.NotFullyOnlineSince.Value.Date
-                    : (DateTime?)null,
-                CheckedDay = file.CheckedAt != null ? file.CheckedAt.Value.Date : (DateTime?)null,
-            })
-            .Select(group => new
-            {
-                group.Key.HosterName,
-                group.Key.UploadedDay,
-                group.Key.UploadOnlineState,
-                group.Key.FullyOfflineDay,
-                group.Key.NotFullyOnlineDay,
-                group.Key.CheckedDay,
-                RemovedBytes = group.Sum(file => file.SizeBytes ?? 0L),
-            })
-            .ToListAsync(cancellationToken);
-
-        var deltasByHoster = new Dictionary<string, Dictionary<DateOnly, long>>(
-            StringComparer.Ordinal
-        );
-        var earliestDay = DateOnly.MaxValue;
-        var latestDataDay = DateOnly.MinValue;
-
-        foreach (var addition in additions)
-        {
-            var day = DateOnly.FromDateTime(addition.Day);
-            if (!deltasByHoster.TryGetValue(addition.HosterName, out var hosterDeltas))
-            {
-                hosterDeltas = new Dictionary<DateOnly, long>();
-                deltasByHoster[addition.HosterName] = hosterDeltas;
-            }
-
-            hosterDeltas[day] = hosterDeltas.GetValueOrDefault(day) + addition.AddedBytes;
-
-            if (day < earliestDay)
-            {
-                earliestDay = day;
-            }
-
-            if (day > latestDataDay)
-            {
-                latestDataDay = day;
-            }
-        }
-
-        foreach (var removal in removals)
-        {
-            var offlineDateTime =
-                removal.UploadOnlineState == OnlineState.Offline
-                    ? removal.FullyOfflineDay ?? removal.NotFullyOnlineDay ?? removal.CheckedDay
-                    : removal.NotFullyOnlineDay ?? removal.CheckedDay;
-
-            var uploadedDay = DateOnly.FromDateTime(removal.UploadedDay);
-            var offlineDay = offlineDateTime is null
-                ? uploadedDay
-                : DateOnly.FromDateTime(offlineDateTime.Value);
-
-            if (offlineDay < uploadedDay)
-            {
-                offlineDay = uploadedDay;
-            }
-
-            if (!deltasByHoster.TryGetValue(removal.HosterName, out var hosterDeltas))
-            {
-                hosterDeltas = new Dictionary<DateOnly, long>();
-                deltasByHoster[removal.HosterName] = hosterDeltas;
-            }
-
-            hosterDeltas[offlineDay] =
-                hosterDeltas.GetValueOrDefault(offlineDay) - removal.RemovedBytes;
-
-            if (offlineDay < earliestDay)
-            {
-                earliestDay = offlineDay;
-            }
-
-            if (offlineDay > latestDataDay)
-            {
-                latestDataDay = offlineDay;
-            }
-        }
-
-        var upperBound = asOfDate ?? latestDataDay;
-        var endDay = to is not null && to.Value < upperBound ? to.Value : upperBound;
-        var startDay = from ?? earliestDay;
-
-        if (startDay > endDay)
-        {
-            return [];
-        }
-
-        var orderedHosters = deltasByHoster
-            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
-            .Select(entry =>
-            {
-                var runningBytes = 0L;
-                foreach (
-                    var deltaEntry in entry
-                        .Value.Where(delta => delta.Key < startDay)
-                        .OrderBy(delta => delta.Key)
+        var rows = await dbRead
+            .UploadedFiles.Where(file =>
+                file.Upload.UploadState == UploadState.Completed
+                && (
+                    file.Upload.OnlineState == OnlineState.Online
+                    || file.Upload.OnlineState == OnlineState.PartiallyOnline
                 )
-                {
-                    runningBytes = Math.Max(0L, runningBytes + deltaEntry.Value);
-                }
-
-                return (HosterName: entry.Key, Deltas: entry.Value, RunningBytes: runningBytes);
-            })
-            .ToArray();
-
-        var dayCount = endDay.DayNumber - startDay.DayNumber + 1;
-        var series = new List<OnlineVolumeByHosterDayReadModel>(dayCount * orderedHosters.Length);
-
-        for (var day = startDay; day <= endDay; day = day.AddDays(1))
-        {
-            for (var index = 0; index < orderedHosters.Length; index++)
+                && file.Upload.HosterRegistrationId != null
+                && file.OnlineState == OnlineState.Online
+                && file.SizeBytes != null
+            )
+            .GroupBy(file => new
             {
-                if (orderedHosters[index].Deltas.TryGetValue(day, out var delta))
-                {
-                    orderedHosters[index].RunningBytes = Math.Max(
-                        0L,
-                        orderedHosters[index].RunningBytes + delta
-                    );
-                }
+                HosterRegistrationId = file.Upload.HosterRegistrationId!.Value,
+                HosterName = file.Upload.HosterRegistration!.Name,
+            })
+            .Select(group => new
+            {
+                group.Key.HosterRegistrationId,
+                group.Key.HosterName,
+                OnlineBytes = group.Sum(file => file.SizeBytes ?? 0L),
+            })
+            .OrderByDescending(entry => entry.OnlineBytes)
+            .ThenBy(entry => entry.HosterName)
+            .ToListAsync(cancellationToken);
 
-                series.Add(
-                    new OnlineVolumeByHosterDayReadModel(
-                        day,
-                        orderedHosters[index].HosterName,
-                        orderedHosters[index].RunningBytes
-                    )
-                );
-            }
-        }
-
-        return series;
+        return rows.Where(entry => entry.OnlineBytes > 0)
+            .Select(entry => new HosterOnlineVolumeReadModel(
+                entry.HosterRegistrationId,
+                entry.HosterName,
+                entry.OnlineBytes
+            ))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<UploadOutcomeDayReadModel>> GetUploadOutcomesPerDayAsync(
@@ -418,32 +160,44 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
         CancellationToken cancellationToken = default
     )
     {
-        var uploadsQuery = dbRead
-            .Uploads.Where(upload =>
-                upload.UploadState == UploadState.Completed
-                || upload.UploadState == UploadState.Failed
-                || upload.UploadState == UploadState.Canceled
-            )
-            .Select(upload => new
-            {
-                OccurredAt = upload.UploadedAt ?? upload.CreatedAt,
-                upload.UploadState,
-            });
+        var completedWithUploadedAtQuery = dbRead.Uploads.Where(upload =>
+            upload.UploadState == UploadState.Completed && upload.UploadedAt != null
+        );
+        var createdAtOutcomesQuery = dbRead.Uploads.Where(upload =>
+            upload.UploadState == UploadState.Failed
+            || upload.UploadState == UploadState.Canceled
+            || (upload.UploadState == UploadState.Completed && upload.UploadedAt == null)
+        );
 
         if (from is not null)
         {
             var fromDateTime = from.Value.ToDateTime(TimeOnly.MinValue);
-            uploadsQuery = uploadsQuery.Where(upload => upload.OccurredAt >= fromDateTime);
+            completedWithUploadedAtQuery = completedWithUploadedAtQuery.Where(upload =>
+                upload.UploadedAt >= fromDateTime
+            );
+            createdAtOutcomesQuery = createdAtOutcomesQuery.Where(upload =>
+                upload.CreatedAt >= fromDateTime
+            );
         }
 
         if (to is not null)
         {
             var toExclusive = to.Value.ToDateTime(TimeOnly.MinValue).AddDays(1);
-            uploadsQuery = uploadsQuery.Where(upload => upload.OccurredAt < toExclusive);
+            completedWithUploadedAtQuery = completedWithUploadedAtQuery.Where(upload =>
+                upload.UploadedAt < toExclusive
+            );
+            createdAtOutcomesQuery = createdAtOutcomesQuery.Where(upload =>
+                upload.CreatedAt < toExclusive
+            );
         }
 
-        var outcomes = await uploadsQuery
-            .GroupBy(upload => new { Day = upload.OccurredAt.Date, upload.UploadState })
+        var completedCounts = await completedWithUploadedAtQuery
+            .GroupBy(upload => upload.UploadedAt!.Value.Date)
+            .Select(group => new { Day = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var createdAtCounts = await createdAtOutcomesQuery
+            .GroupBy(upload => new { Day = upload.CreatedAt.Date, upload.UploadState })
             .Select(group => new
             {
                 group.Key.Day,
@@ -452,14 +206,47 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             })
             .ToListAsync(cancellationToken);
 
-        return outcomes
-            .GroupBy(entry => DateOnly.FromDateTime(entry.Day))
-            .OrderBy(group => group.Key)
-            .Select(group => new UploadOutcomeDayReadModel(
-                group.Key,
-                group.Where(e => e.UploadState == UploadState.Completed).Sum(e => e.Count),
-                group.Where(e => e.UploadState == UploadState.Failed).Sum(e => e.Count),
-                group.Where(e => e.UploadState == UploadState.Canceled).Sum(e => e.Count)
+        var countsByDay = new Dictionary<DateOnly, (int Completed, int Failed, int Canceled)>();
+
+        foreach (var entry in completedCounts)
+        {
+            var day = DateOnly.FromDateTime(entry.Day);
+            var current = countsByDay.GetValueOrDefault(day);
+            countsByDay[day] = (current.Completed + entry.Count, current.Failed, current.Canceled);
+        }
+
+        foreach (var entry in createdAtCounts)
+        {
+            var day = DateOnly.FromDateTime(entry.Day);
+            var current = countsByDay.GetValueOrDefault(day);
+            countsByDay[day] = entry.UploadState switch
+            {
+                UploadState.Completed => (
+                    current.Completed + entry.Count,
+                    current.Failed,
+                    current.Canceled
+                ),
+                UploadState.Failed => (
+                    current.Completed,
+                    current.Failed + entry.Count,
+                    current.Canceled
+                ),
+                UploadState.Canceled => (
+                    current.Completed,
+                    current.Failed,
+                    current.Canceled + entry.Count
+                ),
+                _ => current,
+            };
+        }
+
+        return countsByDay
+            .OrderBy(entry => entry.Key)
+            .Select(entry => new UploadOutcomeDayReadModel(
+                entry.Key,
+                entry.Value.Completed,
+                entry.Value.Failed,
+                entry.Value.Canceled
             ))
             .ToList();
     }
@@ -479,14 +266,88 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             })
             .ToListAsync(cancellationToken);
 
-        var completedCounts = await dbRead
-            .Uploads.Where(upload =>
-                upload.HosterRegistrationId != null && upload.UploadState == UploadState.Completed
+        var directConfigStateCounts = await dbRead
+            .UploadConfigs.Where(uc =>
+                uc.HosterRegistrationId != null
+                && uc.Uploads.Any(upload => upload.UploadState == UploadState.Completed)
             )
-            .GroupBy(upload => new
+            .Select(uc => new
             {
-                HosterRegistrationId = upload.HosterRegistrationId!.Value,
-                upload.OnlineState,
+                HosterRegistrationId = uc.HosterRegistrationId!.Value,
+                OnlineState = uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.Online
+                )
+                    ? OnlineState.Online
+                : uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.PartiallyOnline
+                )
+                    ? OnlineState.PartiallyOnline
+                : uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.Offline
+                )
+                    ? OnlineState.Offline
+                : OnlineState.Unknown,
+            })
+            .GroupBy(entry => new { entry.HosterRegistrationId, entry.OnlineState })
+            .Select(group => new
+            {
+                group.Key.HosterRegistrationId,
+                group.Key.OnlineState,
+                Count = group.Count(),
+            })
+            .ToListAsync(cancellationToken);
+
+        var poolConfigStateCounts = await dbRead
+            .UploadConfigs.Where(uc =>
+                uc.HosterRegistrationId == null
+                && uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.HosterRegistrationId != null
+                )
+            )
+            .Select(uc => new
+            {
+                HosterRegistrationId = uc
+                    .Uploads.Where(upload =>
+                        upload.UploadState == UploadState.Completed
+                        && upload.HosterRegistrationId != null
+                    )
+                    .OrderByDescending(upload =>
+                        upload.OnlineState == OnlineState.Online ? 3
+                        : upload.OnlineState == OnlineState.PartiallyOnline ? 2
+                        : upload.OnlineState == OnlineState.Offline ? 1
+                        : 0
+                    )
+                    .ThenByDescending(upload => upload.UploadedAt != null ? 1 : 0)
+                    .ThenByDescending(upload => upload.UploadedAt)
+                    .ThenByDescending(upload => upload.Id)
+                    .Select(upload => upload.HosterRegistrationId)
+                    .FirstOrDefault(),
+                OnlineState = uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.Online
+                )
+                    ? OnlineState.Online
+                : uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.PartiallyOnline
+                )
+                    ? OnlineState.PartiallyOnline
+                : uc.Uploads.Any(upload =>
+                    upload.UploadState == UploadState.Completed
+                    && upload.OnlineState == OnlineState.Offline
+                )
+                    ? OnlineState.Offline
+                : OnlineState.Unknown,
+            })
+            .Where(entry => entry.HosterRegistrationId != null)
+            .GroupBy(entry => new
+            {
+                HosterRegistrationId = entry.HosterRegistrationId!.Value,
+                entry.OnlineState,
             })
             .Select(group => new
             {
@@ -496,9 +357,23 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
             })
             .ToListAsync(cancellationToken);
 
-        var failedCounts = await dbRead
+        var completedCountsByHoster = directConfigStateCounts
+            .Concat(poolConfigStateCounts)
+            .GroupBy(entry => entry.HosterRegistrationId)
+            .ToDictionary(
+                group => group.Key,
+                group =>
+                    group
+                        .GroupBy(entry => entry.OnlineState)
+                        .ToDictionary(
+                            stateGroup => stateGroup.Key,
+                            stateGroup => stateGroup.Sum(entry => entry.Count)
+                        )
+            );
+
+        var failedCountsByHoster = await dbRead
             .Uploads.Where(upload =>
-                upload.HosterRegistrationId != null && upload.UploadState == UploadState.Failed
+                upload.UploadState == UploadState.Failed && upload.HosterRegistrationId != null
             )
             .GroupBy(upload => upload.HosterRegistrationId!.Value)
             .Select(group => new { HosterRegistrationId = group.Key, Count = group.Count() })
@@ -506,13 +381,6 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
                 entry => entry.HosterRegistrationId,
                 entry => entry.Count,
                 cancellationToken
-            );
-
-        var completedCountsByHoster = completedCounts
-            .GroupBy(entry => entry.HosterRegistrationId)
-            .ToDictionary(
-                group => group.Key,
-                group => group.ToDictionary(entry => entry.OnlineState, entry => entry.Count)
             );
 
         return hosters
@@ -530,7 +398,7 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
                     stateCounts?.GetValueOrDefault(OnlineState.PartiallyOnline) ?? 0,
                     stateCounts?.GetValueOrDefault(OnlineState.Offline) ?? 0,
                     stateCounts?.GetValueOrDefault(OnlineState.Unknown) ?? 0,
-                    failedCounts.GetValueOrDefault(hoster.Id)
+                    failedCountsByHoster.GetValueOrDefault(hoster.Id)
                 );
             })
             .OrderByDescending(hoster =>
@@ -731,9 +599,7 @@ public class DashboardReadRepository(IBearcatReadDbContext dbRead) : IDashboardR
         );
 
         var failedArchiveCount = await dbRead.Archives.CountAsync(
-            archive =>
-                archive.ArchiveState == ArchiveState.CreationFailed
-                || archive.ArchiveState == ArchiveState.MissingFiles,
+            archive => archive.ArchiveState == ArchiveState.CreationFailed,
             cancellationToken
         );
 

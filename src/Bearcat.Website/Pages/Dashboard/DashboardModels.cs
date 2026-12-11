@@ -15,9 +15,14 @@ public enum UploadActivityChartMode
 {
     ByHoster,
     Volume,
-    OnlineVolume,
     Outcomes,
     NewReleases,
+}
+
+public enum HosterStatusChartMode
+{
+    Uploads,
+    OnlineVolume,
 }
 
 public enum LibraryDistributionChartMode
@@ -30,8 +35,7 @@ public enum LibraryDistributionChartMode
 public sealed record DashboardDataSnapshot(
     IReadOnlyList<UploadDayReadModel> UploadsPerDay,
     IReadOnlyList<UploadVolumeDayReadModel> UploadVolumePerDay,
-    IReadOnlyList<OnlineVolumeDayReadModel> OnlineVolumePerDay,
-    IReadOnlyList<OnlineVolumeByHosterDayReadModel> OnlineVolumeByHosterPerDay,
+    IReadOnlyList<HosterOnlineVolumeReadModel> CurrentOnlineVolumeByHoster,
     IReadOnlyList<UploadOutcomeDayReadModel> UploadOutcomesPerDay,
     IReadOnlyList<ReleaseCreatedDayReadModel> ReleasesCreatedPerDay,
     ReleaseOnlineStateSummaryReadModel ReleaseOnlineStateSummary,
@@ -48,8 +52,7 @@ public sealed record DashboardDataSnapshot(
         new(
             UploadsPerDay: [],
             UploadVolumePerDay: [],
-            OnlineVolumePerDay: [],
-            OnlineVolumeByHosterPerDay: [],
+            CurrentOnlineVolumeByHoster: [],
             UploadOutcomesPerDay: [],
             ReleasesCreatedPerDay: [],
             ReleaseOnlineStateSummary: new ReleaseOnlineStateSummaryReadModel(0, []),

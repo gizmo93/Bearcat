@@ -2467,14 +2467,13 @@
   <data name="DashboardRange30Days" xml:space="preserve"><value>30T</value></data>
   <data name="DashboardRange90Days" xml:space="preserve"><value>90T</value></data>
   <data name="DashboardRangeAll" xml:space="preserve"><value>Alle</value></data>
-  <data name="DashboardChartRangeModeLabel" xml:space="preserve"><value>Zeitraum-Vorauswahl</value></data>
+  <data name="DashboardChartRangeModeLabel" xml:space="preserve"><value>Zeitraumvorauswahl</value></data>
   <data name="DashboardDateRangePickerLabel" xml:space="preserve"><value>Benutzerdefinierter Zeitraum</value></data>
   <data name="DashboardDateRangePlaceholderAll" xml:space="preserve"><value>Gesamter Zeitraum</value></data>
   <data name="DashboardClickToInspect" xml:space="preserve"><value>Anzeigen</value></data>
-  <data name="DashboardOnlineHealth" xml:space="preserve"><value>Online-Status</value></data>
+  <data name="DashboardOnlineHealth" xml:space="preserve"><value>Onlinestatus</value></data>
   <data name="DashboardOnlineVolumeBadge" xml:space="preserve"><value>{0} online</value></data>
-  <data name="DashboardOnlineVolumeByHosterTitle" xml:space="preserve"><value>Online-Volumen pro Hoster</value></data>
-  <data name="DashboardSplitByHoster" xml:space="preserve"><value>Nach Hoster aufteilen</value></data>
+  <data name="DashboardOnlineVolumeByHosterTitle" xml:space="preserve"><value>Onlinevolumen pro Hoster</value></data>
   <data name="DashboardUploadsInRange" xml:space="preserve"><value>Uploads</value></data>
   <data name="DashboardUploadsAllTime" xml:space="preserve"><value>Uploads gesamt</value></data>
   <data name="DashboardSuccessRate" xml:space="preserve"><value>{0}% erfolgreich</value></data>
@@ -2484,22 +2483,20 @@
   <data name="DashboardAllClear" xml:space="preserve"><value>Keine Probleme</value></data>
   <data name="DashboardReleasesAndCollectionsSummary" xml:space="preserve"><value>{0} Releases · {1} Collections</value></data>
   <data name="DashboardIssueFailedUploads" xml:space="preserve"><value>{0} fehlgeschlagene Uploads</value></data>
-  <data name="DashboardIssueFailedArchives" xml:space="preserve"><value>{0} fehlerhafte Archive</value></data>
-  <data name="DashboardIssueLinkCrypterErrors" xml:space="preserve"><value>{0} LinkCrypter-Fehler</value></data>
-  <data name="DashboardIssuePostingFailures" xml:space="preserve"><value>{0} Posting-Fehler</value></data>
+  <data name="DashboardIssueFailedArchives" xml:space="preserve"><value>{0} fehlgeschlagene Archive</value></data>
+  <data name="DashboardIssueLinkCrypterErrors" xml:space="preserve"><value>{0} Linkcrypterfehler</value></data>
+  <data name="DashboardIssuePostingFailures" xml:space="preserve"><value>{0} Postingfehler</value></data>
   <data name="DashboardIssueQualityGateFailed" xml:space="preserve"><value>{0} Qualitätsprobleme</value></data>
-  <data name="DashboardIssueHosterIssues" xml:space="preserve"><value>{0} Hoster-Probleme</value></data>
+  <data name="DashboardIssueHosterIssues" xml:space="preserve"><value>{0} Hosterprobleme</value></data>
   <data name="DashboardIssueBackgroundTasks" xml:space="preserve"><value>{0} fehlerhafte Aufgaben</value></data>
   <data name="DashboardIssueRemoteDownloads" xml:space="preserve"><value>{0} fehlgeschlagene Downloads</value></data>
   <data name="DashboardUploadActivity" xml:space="preserve"><value>Uploads</value></data>
-  <data name="DashboardUploadActivityModeLabel" xml:space="preserve"><value>Upload-Ansicht</value></data>
+  <data name="DashboardUploadActivityModeLabel" xml:space="preserve"><value>Uploadansicht</value></data>
   <data name="DashboardModeByHoster" xml:space="preserve"><value>Nach Hoster</value></data>
   <data name="DashboardModeVolumeGb" xml:space="preserve"><value>Hochgeladen</value></data>
-  <data name="DashboardModeOnlineVolume" xml:space="preserve"><value>Online</value></data>
   <data name="DashboardModeOutcomes" xml:space="preserve"><value>Status</value></data>
   <data name="DashboardModeNewReleases" xml:space="preserve"><value>Releases</value></data>
   <data name="DashboardUploadVolumeDescription" xml:space="preserve"><value>Hochgeladenes Volumen pro Tag (GB)</value></data>
-  <data name="DashboardOnlineVolumeDescription" xml:space="preserve"><value>Geschätztes Online-Volumen im Verlauf</value></data>
   <data name="DashboardOnlineVolumeSeriesGb" xml:space="preserve"><value>Online (GB)</value></data>
   <data name="DashboardOnlineVolumeSeriesTb" xml:space="preserve"><value>Online (TB)</value></data>
   <data name="DashboardUploadOutcomesDescription" xml:space="preserve"><value>Abgeschlossene, fehlgeschlagene und abgebrochene Uploads</value></data>
@@ -2507,16 +2504,20 @@
   <data name="DashboardUploadVolumeSeries" xml:space="preserve"><value>Volumen (GB)</value></data>
   <data name="DashboardNewReleasesSeries" xml:space="preserve"><value>Neue Releases</value></data>
   <data name="DashboardNoVolumeDataFound" xml:space="preserve"><value>Keine Daten in diesem Zeitraum</value></data>
-  <data name="DashboardNoOnlineVolumeDataFound" xml:space="preserve"><value>Keine Daten zum Online-Volumen in diesem Zeitraum</value></data>
+  <data name="DashboardNoOnlineVolumeDataFound" xml:space="preserve"><value>Noch keine Daten zum Onlinevolumen</value></data>
   <data name="DashboardNoNewReleasesFound" xml:space="preserve"><value>Keine Releases in diesem Zeitraum</value></data>
   <data name="DashboardLibraryDistribution" xml:space="preserve"><value>Releases</value></data>
-  <data name="DashboardLibraryDistributionModeLabel" xml:space="preserve"><value>Releases-Ansicht</value></data>
+  <data name="DashboardLibraryDistributionModeLabel" xml:space="preserve"><value>Releaseansicht</value></data>
   <data name="DashboardModeOnlineState" xml:space="preserve"><value>Online</value></data>
   <data name="DashboardModeContentType" xml:space="preserve"><value>Typ</value></data>
   <data name="DashboardModeGroups" xml:space="preserve"><value>Gruppen</value></data>
   <data name="DashboardOtherGroups" xml:space="preserve"><value>Sonstige</value></data>
-  <data name="DashboardHosterHealth" xml:space="preserve"><value>Hoster-Status</value></data>
-  <data name="DashboardHosterHealthDescription" xml:space="preserve"><value>Abgeschlossene Uploads nach Onlinestatus</value></data>
+  <data name="DashboardHosterHealth" xml:space="preserve"><value>Hosterstatus</value></data>
+  <data name="DashboardHosterStatusModeLabel" xml:space="preserve"><value>Ansicht Hosterstatus</value></data>
+  <data name="DashboardModeHosterUploads" xml:space="preserve"><value>Status</value></data>
+  <data name="DashboardModeHosterOnlineVolume" xml:space="preserve"><value>Onlinevolumen</value></data>
+  <data name="DashboardHosterHealthDescription" xml:space="preserve"><value>Aktueller Onlinestatus pro Uploadkonfiguration</value></data>
+  <data name="DashboardHosterOnlineVolumeDescription" xml:space="preserve"><value>Aktuelles Onlinevolumen pro Hoster</value></data>
   <data name="DashboardNoHosterUploadsFound" xml:space="preserve"><value>Noch keine Uploads</value></data>
   <data name="DashboardHosterCaptchaBadge" xml:space="preserve"><value>{0} Captcha</value></data>
   <data name="DashboardHosterSecretsBadge" xml:space="preserve"><value>{0} Zugangsdaten</value></data>
@@ -2524,7 +2525,7 @@
   <data name="DashboardForumPostingActivity" xml:space="preserve"><value>Forenbeiträge</value></data>
   <data name="DashboardForumPostingActivityDescription" xml:space="preserve"><value>Beiträge, Updates und Fehler pro Tag</value></data>
   <data name="DashboardNoPostingActivityInRange" xml:space="preserve"><value>Keine Beiträge in diesem Zeitraum</value></data>
-  <data name="DashboardTopReleasesByDownloads" xml:space="preserve"><value>Top-Downloads</value></data>
+  <data name="DashboardTopReleasesByDownloads" xml:space="preserve"><value>Topdownloads</value></data>
   <data name="DashboardNoDownloadsRecordedYet" xml:space="preserve"><value>Noch keine Downloads</value></data>
   <data name="DashboardRecentForumActivity" xml:space="preserve"><value>Letzte Forenbeiträge</value></data>
   <data name="DashboardNoRecentPostingActivity" xml:space="preserve"><value>Noch keine Beiträge</value></data>
@@ -2536,7 +2537,7 @@
   <data name="DashboardCriticalDiskSpace" xml:space="preserve"><value>Unter Minimum</value></data>
   <data name="DashboardStoredArchivesCount" xml:space="preserve"><value>{0} Archive</value></data>
   <data name="DashboardSystemHealth" xml:space="preserve"><value>System</value></data>
-  <data name="DashboardLinkCrypterContainers" xml:space="preserve"><value>LinkCrypter-Container</value></data>
+  <data name="DashboardLinkCrypterContainers" xml:space="preserve"><value>Linkcryptercontainer</value></data>
   <data name="DashboardActiveOfTotal" xml:space="preserve"><value>{0} / {1} aktiv</value></data>
   <data name="DashboardRemoteDownloadsSummary" xml:space="preserve"><value>{0} abgeschlossen · {1}</value></data>
 </root>

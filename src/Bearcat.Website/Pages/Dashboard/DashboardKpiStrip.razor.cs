@@ -1,8 +1,10 @@
 using System.Globalization;
 using Bearcat.Domain.UseCases.Dashboard.ReadModels;
+using Bearcat.Domain.UseCases.ManageArchives.Search;
 using Bearcat.Domain.UseCases.ManageReleases.Dto;
 using Bearcat.Domain.UseCases.ManageUploads.Dto;
 using Bearcat.Domain.ValueObjects;
+using Bearcat.Website.Pages.ManageArchives;
 using Bearcat.Website.Pages.ManageReleases;
 using Bearcat.Website.Pages.ManageUploads;
 using Bearcat.Website.Shared;
@@ -28,28 +30,10 @@ public partial class DashboardKpiStrip
     private int OfflineCount => GetReleaseStateCount(OnlineState.Offline);
 
     private long CurrentOnlineVolumeBytes =>
-        Data.OnlineVolumePerDay.Count > 0 ? Data.OnlineVolumePerDay[^1].OnlineBytes : 0L;
+        Data.CurrentOnlineVolumeByHoster.Sum(entry => entry.OnlineBytes);
 
-    private IReadOnlyList<OnlineVolumeByHosterDayReadModel> CurrentOnlineVolumeByHoster
-    {
-        get
-        {
-            if (Data.OnlineVolumeByHosterPerDay.Count == 0)
-            {
-                return [];
-            }
-
-            var latestDay = Data.OnlineVolumeByHosterPerDay[^1].Day;
-
-            return Data
-                .OnlineVolumeByHosterPerDay.Where(entry =>
-                    entry.Day == latestDay && entry.OnlineBytes > 0
-                )
-                .OrderByDescending(entry => entry.OnlineBytes)
-                .ThenBy(entry => entry.HosterName, StringComparer.CurrentCulture)
-                .ToList();
-        }
-    }
+    private IReadOnlyList<HosterOnlineVolumeReadModel> CurrentOnlineVolumeByHoster =>
+        Data.CurrentOnlineVolumeByHoster;
 
     private double OnlinePercentage =>
         TotalReleases == 0 ? 0 : Math.Round(OnlineCount * 100.0 / TotalReleases, 1);
@@ -165,7 +149,11 @@ public partial class DashboardKpiStrip
                             "DashboardIssueFailedArchives",
                             attention.FailedArchiveCount.ToString("N0", CultureInfo.CurrentCulture)
                         ],
-                        "/archives"
+                        ArchiveSearchUrl.Build(
+                            new ArchiveSearchQuery(ArchiveState: ArchiveState.CreationFailed),
+                            page: 1,
+                            pageSize: SearchUrlParameters.DefaultPageSize
+                        )
                     )
                 );
             }

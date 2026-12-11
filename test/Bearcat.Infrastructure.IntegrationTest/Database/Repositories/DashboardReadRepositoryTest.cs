@@ -266,643 +266,255 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
     }
 
     [Test]
-    public async Task GetOnlineVolumeOverTimeAsync_EmptyDatabase_ReturnsEmptyList()
+    public async Task GetCurrentOnlineVolumeByHosterAsync_EmptyDatabase_ReturnsEmptyList()
     {
         // Act
-        var unbounded = await repository.GetOnlineVolumeOverTimeAsync(
-            cancellationToken: CancellationToken.None
-        );
-        var windowed = await repository.GetOnlineVolumeOverTimeAsync(
-            from: new DateOnly(2026, 11, 1),
-            to: new DateOnly(2026, 11, 10),
-            asOfDate: new DateOnly(2026, 11, 10),
-            cancellationToken: CancellationToken.None
-        );
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
 
         // Assert
-        unbounded.ShouldBeEmpty();
-        windowed.ShouldBeEmpty();
+        result.ShouldBeEmpty();
     }
 
     [Test]
-    public async Task GetOnlineVolumeOverTimeAsync_OnlineFullyOfflineAndPartiallyOnlineUploads_ProducesCumulativeDailySeries()
+    public async Task GetCurrentOnlineVolumeByHosterAsync_SumsOnlineFilesPerHosterOrderedByBytesDescThenNameAsc()
     {
         // Arrange
-        var hoster = CreateHosterRegistration("Alpha");
-        var release = AddRelease("Bearcat.Release.OnlineVolume");
-        var uploadConfig = AddUploadConfig(release, hoster);
+        var zetaHoster = CreateHosterRegistration("Zeta");
+        var betaHoster = CreateHosterRegistration("Beta");
+        var alphaHoster = CreateHosterRegistration("Alpha");
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolume");
+        var zetaConfig = AddUploadConfig(release, zetaHoster);
+        var betaConfig = AddUploadConfig(release, betaHoster);
+        var alphaConfig = AddUploadConfig(release, alphaHoster);
 
-        // Nov 1: Online upload (500 GB across 2 files)
-        var onlineUpload = AddUpload(
-            uploadConfig,
+        // Zeta: 300 GB + 200 GB (Online upload) + 120 GB (Online file in PartiallyOnline upload) = 620 GB
+        var zetaOnlineUpload = AddUpload(
+            zetaConfig,
             uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
             onlineState: OnlineState.Online
         );
-        AddUploadedFile(onlineUpload, "https://example.test/online-1", sizeBytes: 300_000_000_000L);
-        AddUploadedFile(onlineUpload, "https://example.test/online-2", sizeBytes: 200_000_000_000L);
-
-        // Nov 5: Upload (300 GB) that went fully offline on Nov 7 (FullyOfflineSince takes precedence over NotFullyOnlineSince and CheckedAt)
-        var offlineUpload = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 5, 14, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline,
-            notFullyOnlineSince: new DateTime(2026, 11, 6, 8, 0, 0, DateTimeKind.Utc),
-            fullyOfflineSince: new DateTime(2026, 11, 7, 12, 0, 0, DateTimeKind.Utc)
-        );
         AddUploadedFile(
-            offlineUpload,
-            "https://example.test/offline-1",
+            zetaOnlineUpload,
+            "https://zeta.test/1",
             sizeBytes: 300_000_000_000L,
-            onlineState: OnlineState.Offline,
-            checkedAt: new DateTime(2026, 11, 9, 12, 0, 0, DateTimeKind.Utc)
-        );
-
-        // Nov 6: Partially online upload (200 GB total: 120 GB Online, 80 GB Offline, NotFullyOnlineSince = Nov 8)
-        var partialUpload = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 6, 18, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.PartiallyOnline,
-            notFullyOnlineSince: new DateTime(2026, 11, 8, 9, 30, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(
-            partialUpload,
-            "https://example.test/partial-online",
-            sizeBytes: 120_000_000_000L,
             onlineState: OnlineState.Online
         );
         AddUploadedFile(
-            partialUpload,
-            "https://example.test/partial-offline",
-            sizeBytes: 80_000_000_000L,
-            onlineState: OnlineState.Offline,
-            checkedAt: new DateTime(2026, 11, 9, 12, 0, 0, DateTimeKind.Utc)
-        );
-
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        var withoutAsOf = await repository.GetOnlineVolumeOverTimeAsync(
-            cancellationToken: CancellationToken.None
-        );
-        var withAsOf = await repository.GetOnlineVolumeOverTimeAsync(
-            asOfDate: new DateOnly(2026, 11, 10),
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        withoutAsOf.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 1), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 2), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 3), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 4), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 5), 800_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 6), 1_000_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 7), 700_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 8), 620_000_000_000L),
-        ]);
-        withAsOf.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 1), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 2), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 3), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 4), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 5), 800_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 6), 1_000_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 7), 700_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 8), 620_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 9), 620_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 10), 620_000_000_000L),
-        ]);
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeAsync_WindowedQuery_PreservesBaselineAndClampsToAsOfDate()
-    {
-        // Arrange
-        var hoster = CreateHosterRegistration("Alpha");
-        var release = AddRelease("Bearcat.Release.OnlineVolumeWindow");
-        var uploadConfig = AddUploadConfig(release, hoster);
-
-        // Prior to window: +500 GB (stays online), +200 GB (goes offline Nov 3) -> baseline before Nov 5 is 500 GB
-        var priorOnline = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(priorOnline, "https://example.test/prior-1", sizeBytes: 500_000_000_000L);
-
-        var priorOffline = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline,
-            fullyOfflineSince: new DateTime(2026, 11, 3, 15, 0, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(priorOffline, "https://example.test/prior-2", sizeBytes: 200_000_000_000L);
-
-        // Inside window: +300 GB on Nov 5, offline on Nov 7
-        var windowUpload = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 5, 9, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline,
-            fullyOfflineSince: new DateTime(2026, 11, 7, 16, 0, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(windowUpload, "https://example.test/window-1", sizeBytes: 300_000_000_000L);
-
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        var inWindow = await repository.GetOnlineVolumeOverTimeAsync(
-            from: new DateOnly(2026, 11, 5),
-            to: new DateOnly(2026, 11, 7),
-            asOfDate: new DateOnly(2026, 11, 10),
-            cancellationToken: CancellationToken.None
-        );
-        var clampedToAsOf = await repository.GetOnlineVolumeOverTimeAsync(
-            from: new DateOnly(2026, 11, 6),
-            to: new DateOnly(2026, 11, 20),
-            asOfDate: new DateOnly(2026, 11, 9),
-            cancellationToken: CancellationToken.None
-        );
-        var futureWindow = await repository.GetOnlineVolumeOverTimeAsync(
-            from: new DateOnly(2026, 11, 12),
-            to: new DateOnly(2026, 11, 20),
-            asOfDate: new DateOnly(2026, 11, 9),
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        inWindow.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 5), 800_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 6), 800_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 7), 500_000_000_000L),
-        ]);
-        clampedToAsOf.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 6), 800_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 7), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 8), 500_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 9), 500_000_000_000L),
-        ]);
-        futureWindow.ShouldBeEmpty();
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeAsync_OfflineWithoutTimestampsOrEarlierThanUpload_NetsOutOnUploadDayAndFallsBackToCheckedAt()
-    {
-        // Arrange
-        var hoster = CreateHosterRegistration("Alpha");
-        var release = AddRelease("Bearcat.Release.OnlineVolumeFallbacks");
-        var uploadConfig = AddUploadConfig(release, hoster);
-
-        // Nov 1: Baseline 100 GB Online
-        var baselineUpload = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(baselineUpload, "https://example.test/base", sizeBytes: 100_000_000_000L);
-
-        // Nov 3: Offline upload with no offline timestamps and no CheckedAt -> nets out on Nov 3
-        var noTimestampOffline = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline
-        );
-        AddUploadedFile(
-            noTimestampOffline,
-            "https://example.test/no-ts",
-            sizeBytes: 400_000_000_000L,
-            onlineState: OnlineState.Offline,
-            checkedAt: null
-        );
-
-        // Nov 4: Offline upload whose FullyOfflineSince precedes UploadedAt -> clamped to Nov 4
-        var earlierOffline = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 4, 12, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline,
-            fullyOfflineSince: new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(
-            earlierOffline,
-            "https://example.test/earlier",
-            sizeBytes: 250_000_000_000L,
-            onlineState: OnlineState.Offline
-        );
-
-        // Nov 5: Offline upload with no upload offline timestamps, falling back to file CheckedAt on Nov 6
-        var checkedAtFallback = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 5, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline
-        );
-        AddUploadedFile(
-            checkedAtFallback,
-            "https://example.test/checked-at",
-            sizeBytes: 150_000_000_000L,
-            onlineState: OnlineState.Offline,
-            checkedAt: new DateTime(2026, 11, 6, 11, 0, 0, DateTimeKind.Utc)
-        );
-
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        var result = await repository.GetOnlineVolumeOverTimeAsync(
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        result.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 1), 100_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 2), 100_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 3), 100_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 4), 100_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 5), 250_000_000_000L),
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 6), 100_000_000_000L),
-        ]);
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeAsync_ExcludesUnknownFilesNullSizesAndNonCompletedUploads()
-    {
-        // Arrange
-        var hoster = CreateHosterRegistration("Alpha");
-        var release = AddRelease("Bearcat.Release.OnlineVolumeExclusions");
-        var uploadConfig = AddUploadConfig(release, hoster);
-
-        var completedUpload = AddUpload(
-            uploadConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
-            uploadState: UploadState.Completed,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            completedUpload,
-            "https://example.test/included",
-            sizeBytes: 100_000_000_000L,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            completedUpload,
-            "https://example.test/unknown-file",
-            sizeBytes: 500_000_000_000L,
-            onlineState: OnlineState.Unknown
-        );
-        AddUploadedFile(
-            completedUpload,
-            "https://example.test/null-size",
-            sizeBytes: null,
-            onlineState: OnlineState.Online
-        );
-
-        var completedWithoutUploadedAt = AddUpload(
-            uploadConfig,
-            uploadedAt: null,
-            uploadState: UploadState.Completed,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            completedWithoutUploadedAt,
-            "https://example.test/no-uploaded-at",
+            zetaOnlineUpload,
+            "https://zeta.test/2",
             sizeBytes: 200_000_000_000L,
             onlineState: OnlineState.Online
         );
 
+        var zetaPartialUpload = AddUpload(
+            zetaConfig,
+            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.PartiallyOnline
+        );
+        AddUploadedFile(
+            zetaPartialUpload,
+            "https://zeta.test/partial-online",
+            sizeBytes: 120_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            zetaPartialUpload,
+            "https://zeta.test/partial-offline",
+            sizeBytes: 80_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        // Beta: 200 GB (ties with Alpha -> Alpha ordered before Beta by HosterName)
+        var betaOnlineUpload = AddUpload(
+            betaConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            betaOnlineUpload,
+            "https://beta.test/1",
+            sizeBytes: 200_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        // Alpha: 200 GB Online + 50 GB Offline in PartiallyOnline upload
+        var alphaPartialUpload = AddUpload(
+            alphaConfig,
+            uploadedAt: new DateTime(2026, 11, 4, 10, 0, 0, DateTimeKind.Utc),
+            onlineState: OnlineState.PartiallyOnline
+        );
+        AddUploadedFile(
+            alphaPartialUpload,
+            "https://alpha.test/online",
+            sizeBytes: 200_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            alphaPartialUpload,
+            "https://alpha.test/offline",
+            sizeBytes: 50_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(zetaHoster.Id, "Zeta", 620_000_000_000L),
+            new HosterOnlineVolumeReadModel(alphaHoster.Id, "Alpha", 200_000_000_000L),
+            new HosterOnlineVolumeReadModel(betaHoster.Id, "Beta", 200_000_000_000L),
+        ]);
+    }
+
+    [Test]
+    public async Task GetCurrentOnlineVolumeByHosterAsync_ExcludesOfflineUnknownNullNonCompletedAndZeroByteEntries()
+    {
+        // Arrange
+        var includedHoster = CreateHosterRegistration("Included");
+        var zeroOnlyHoster = CreateHosterRegistration("ZeroOnly");
+        var offlineOnlyHoster = CreateHosterRegistration("OfflineOnly");
+        var noUploadsHoster = CreateHosterRegistration("NoUploads");
+        DbContext.HosterRegistrations.Add(noUploadsHoster);
+
+        var release = AddRelease("Bearcat.Release.CurrentOnlineVolumeExclusions");
+        var includedConfig = AddUploadConfig(release, includedHoster);
+        var zeroOnlyConfig = AddUploadConfig(release, zeroOnlyHoster);
+        var offlineOnlyConfig = AddUploadConfig(release, offlineOnlyHoster);
+
+        var completedOnline = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/online",
+            sizeBytes: 100_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/unknown-file",
+            sizeBytes: 500_000_000_000L,
+            onlineState: OnlineState.Unknown
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/offline-file",
+            sizeBytes: 600_000_000_000L,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            completedOnline,
+            "https://included.test/null-size",
+            sizeBytes: null,
+            onlineState: OnlineState.Online
+        );
+
+        var completedOfflineUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 11, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
+        );
+        AddUploadedFile(
+            completedOfflineUpload,
+            "https://included.test/offline-upload-file",
+            sizeBytes: 700_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
+        var completedUnknownUpload = AddUpload(
+            includedConfig,
+            uploadedAt: new DateTime(2026, 11, 1, 11, 30, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Unknown
+        );
+        AddUploadedFile(
+            completedUnknownUpload,
+            "https://included.test/unknown-upload-file",
+            sizeBytes: 800_000_000_000L,
+            onlineState: OnlineState.Online
+        );
+
         var failedUpload = AddUpload(
-            uploadConfig,
+            includedConfig,
             uploadedAt: new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc),
             uploadState: UploadState.Failed,
             onlineState: OnlineState.Online
         );
         AddUploadedFile(
             failedUpload,
-            "https://example.test/failed",
+            "https://included.test/failed",
             sizeBytes: 300_000_000_000L,
             onlineState: OnlineState.Online
         );
 
         var pendingUpload = AddUpload(
-            uploadConfig,
+            includedConfig,
             uploadedAt: new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc),
             uploadState: UploadState.Pending,
             onlineState: OnlineState.Online
         );
         AddUploadedFile(
             pendingUpload,
-            "https://example.test/pending",
+            "https://included.test/pending",
             sizeBytes: 400_000_000_000L,
             onlineState: OnlineState.Online
         );
 
         var canceledUpload = AddUpload(
-            uploadConfig,
+            includedConfig,
             uploadedAt: new DateTime(2026, 11, 2, 14, 0, 0, DateTimeKind.Utc),
             uploadState: UploadState.Canceled,
             onlineState: OnlineState.Online
         );
         AddUploadedFile(
             canceledUpload,
-            "https://example.test/canceled",
+            "https://included.test/canceled",
             sizeBytes: 450_000_000_000L,
             onlineState: OnlineState.Online
         );
 
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        var result = await repository.GetOnlineVolumeOverTimeAsync(
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        result.ShouldBe([
-            new OnlineVolumeDayReadModel(new DateOnly(2026, 11, 1), 100_000_000_000L),
-        ]);
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeByHosterAsync_EmptyDatabase_ReturnsEmptyList()
-    {
-        // Act
-        var unbounded = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            cancellationToken: CancellationToken.None
-        );
-        var windowed = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            from: new DateOnly(2026, 11, 1),
-            to: new DateOnly(2026, 11, 10),
-            asOfDate: new DateOnly(2026, 11, 10),
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        unbounded.ShouldBeEmpty();
-        windowed.ShouldBeEmpty();
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeByHosterAsync_MultipleHostersWithRemovalsAndBaseline_ProducesIndependentAlignedCurvesMatchingTotal()
-    {
-        // Arrange
-        var betaHoster = CreateHosterRegistration("Beta");
-        var alphaHoster = CreateHosterRegistration("Alpha");
-        var release = AddRelease("Bearcat.Release.OnlineVolumeByHoster");
-        var alphaConfig = AddUploadConfig(release, alphaHoster);
-        var betaConfig = AddUploadConfig(release, betaHoster);
-
-        // Alpha: +500 GB on Nov 1 (stays online), +200 GB on Nov 2 (offline Nov 3) -> baseline before Nov 4 is 500 GB
-        var alphaPriorOnline = AddUpload(
-            alphaConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(alphaPriorOnline, "https://alpha.test/1", sizeBytes: 500_000_000_000L);
-
-        var alphaPriorOffline = AddUpload(
-            alphaConfig,
-            uploadedAt: new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Offline,
-            fullyOfflineSince: new DateTime(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(
-            alphaPriorOffline,
-            "https://alpha.test/2",
-            sizeBytes: 200_000_000_000L,
-            onlineState: OnlineState.Offline
-        );
-
-        // Alpha: +150 GB on Nov 5 (stays online)
-        var alphaWindowUpload = AddUpload(
-            alphaConfig,
-            uploadedAt: new DateTime(2026, 11, 5, 11, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(alphaWindowUpload, "https://alpha.test/3", sizeBytes: 150_000_000_000L);
-
-        // Beta: starts later on Nov 4 with +300 GB (100 GB goes offline Nov 6 via PartiallyOnline)
-        var betaPartialUpload = AddUpload(
-            betaConfig,
-            uploadedAt: new DateTime(2026, 11, 4, 9, 0, 0, DateTimeKind.Utc),
-            onlineState: OnlineState.PartiallyOnline,
-            notFullyOnlineSince: new DateTime(2026, 11, 6, 15, 0, 0, DateTimeKind.Utc)
-        );
-        AddUploadedFile(
-            betaPartialUpload,
-            "https://beta.test/online",
-            sizeBytes: 200_000_000_000L,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            betaPartialUpload,
-            "https://beta.test/offline",
-            sizeBytes: 100_000_000_000L,
-            onlineState: OnlineState.Offline
-        );
-
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        var fullByHoster = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            cancellationToken: CancellationToken.None
-        );
-        var fullTotal = await repository.GetOnlineVolumeOverTimeAsync(
-            cancellationToken: CancellationToken.None
-        );
-        var windowedByHoster = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            from: new DateOnly(2026, 11, 4),
-            to: new DateOnly(2026, 11, 6),
-            asOfDate: new DateOnly(2026, 11, 10),
-            cancellationToken: CancellationToken.None
-        );
-
-        // Assert
-        fullByHoster.ShouldBe([
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 1),
-                "Alpha",
-                500_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(new DateOnly(2026, 11, 1), "Beta", 0L),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 2),
-                "Alpha",
-                700_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(new DateOnly(2026, 11, 2), "Beta", 0L),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 3),
-                "Alpha",
-                500_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(new DateOnly(2026, 11, 3), "Beta", 0L),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 4),
-                "Alpha",
-                500_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 4),
-                "Beta",
-                300_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 5),
-                "Alpha",
-                650_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 5),
-                "Beta",
-                300_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 6),
-                "Alpha",
-                650_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 6),
-                "Beta",
-                200_000_000_000L
-            ),
-        ]);
-
-        fullByHoster
-            .GroupBy(entry => entry.Day)
-            .Select(group => new OnlineVolumeDayReadModel(
-                group.Key,
-                group.Sum(entry => entry.OnlineBytes)
-            ))
-            .ToList()
-            .ShouldBe(fullTotal);
-
-        windowedByHoster.ShouldBe([
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 4),
-                "Alpha",
-                500_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 4),
-                "Beta",
-                300_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 5),
-                "Alpha",
-                650_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 5),
-                "Beta",
-                300_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 6),
-                "Alpha",
-                650_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 6),
-                "Beta",
-                200_000_000_000L
-            ),
-        ]);
-    }
-
-    [Test]
-    public async Task GetOnlineVolumeOverTimeByHosterAsync_ClampsToAsOfDateAndExcludesUnknownAndNonCompletedUploads()
-    {
-        // Arrange
-        var alphaHoster = CreateHosterRegistration("Alpha");
-        var betaHoster = CreateHosterRegistration("Beta");
-        var release = AddRelease("Bearcat.Release.OnlineVolumeByHosterExclusions");
-        var alphaConfig = AddUploadConfig(release, alphaHoster);
-        var betaConfig = AddUploadConfig(release, betaHoster);
-
-        var completedAlpha = AddUpload(
-            alphaConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc),
+        var zeroByteUpload = AddUpload(
+            zeroOnlyConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 10, 0, 0, DateTimeKind.Utc),
             uploadState: UploadState.Completed,
             onlineState: OnlineState.Online
         );
         AddUploadedFile(
-            completedAlpha,
-            "https://alpha.test/included",
-            sizeBytes: 100_000_000_000L,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            completedAlpha,
-            "https://alpha.test/unknown",
-            sizeBytes: 400_000_000_000L,
-            onlineState: OnlineState.Unknown
-        );
-        AddUploadedFile(
-            completedAlpha,
-            "https://alpha.test/null-size",
-            sizeBytes: null,
+            zeroByteUpload,
+            "https://zero.test/empty",
+            sizeBytes: 0L,
             onlineState: OnlineState.Online
         );
 
-        var failedBeta = AddUpload(
-            betaConfig,
-            uploadedAt: new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc),
-            uploadState: UploadState.Failed,
-            onlineState: OnlineState.Online
+        var offlineOnlyUpload = AddUpload(
+            offlineOnlyConfig,
+            uploadedAt: new DateTime(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc),
+            uploadState: UploadState.Completed,
+            onlineState: OnlineState.Offline
         );
         AddUploadedFile(
-            failedBeta,
-            "https://beta.test/failed",
+            offlineOnlyUpload,
+            "https://offline.test/1",
             sizeBytes: 250_000_000_000L,
-            onlineState: OnlineState.Online
-        );
-
-        var pendingBeta = AddUpload(
-            betaConfig,
-            uploadedAt: new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc),
-            uploadState: UploadState.Pending,
-            onlineState: OnlineState.Online
-        );
-        AddUploadedFile(
-            pendingBeta,
-            "https://beta.test/pending",
-            sizeBytes: 300_000_000_000L,
-            onlineState: OnlineState.Online
+            onlineState: OnlineState.Offline
         );
 
         await DbContext.SaveChangesAsync();
 
         // Act
-        var clamped = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            from: new DateOnly(2026, 11, 1),
-            to: new DateOnly(2026, 11, 10),
-            asOfDate: new DateOnly(2026, 11, 3),
-            cancellationToken: CancellationToken.None
-        );
-        var futureWindow = await repository.GetOnlineVolumeOverTimeByHosterAsync(
-            from: new DateOnly(2026, 11, 5),
-            to: new DateOnly(2026, 11, 10),
-            asOfDate: new DateOnly(2026, 11, 3),
-            cancellationToken: CancellationToken.None
-        );
+        var result = await repository.GetCurrentOnlineVolumeByHosterAsync(CancellationToken.None);
 
         // Assert
-        clamped.ShouldBe([
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 1),
-                "Alpha",
-                100_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 2),
-                "Alpha",
-                100_000_000_000L
-            ),
-            new OnlineVolumeByHosterDayReadModel(
-                new DateOnly(2026, 11, 3),
-                "Alpha",
-                100_000_000_000L
-            ),
+        result.ShouldBe([
+            new HosterOnlineVolumeReadModel(includedHoster.Id, "Included", 100_000_000_000L),
         ]);
-        futureWindow.ShouldBeEmpty();
     }
 
     [Test]
@@ -1025,27 +637,43 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         DbContext.HosterRegistrations.AddRange(zetaHoster, alphaHoster, betaHoster, emptyHoster);
 
         var release = AddRelease("Bearcat.Release.HosterHealth");
-        var zetaConfig = AddUploadConfig(release, zetaHoster);
-        var alphaConfig = AddUploadConfig(release, alphaHoster);
-        var betaConfig = AddUploadConfig(release, betaHoster);
 
-        // Zeta: 4 completed (2 Online, 1 PartiallyOnline, 1 Offline), 1 Failed, 1 Pending (ignored)
-        AddUpload(zetaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
-        AddUpload(zetaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
-        AddUpload(zetaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.PartiallyOnline);
-        AddUpload(zetaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
-        AddUpload(zetaConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
-        AddUpload(zetaConfig, uploadedAt: null, UploadState.Pending, OnlineState.Unknown);
+        // Zeta: 4 upload configs with completed uploads (2 Online, 1 PartiallyOnline, 1 Offline), 1 Failed, 1 Pending-only (ignored)
+        var zetaOnlineConfig1 = AddUploadConfig(release, zetaHoster);
+        var zetaOnlineConfig2 = AddUploadConfig(release, zetaHoster);
+        var zetaPartialConfig = AddUploadConfig(release, zetaHoster);
+        var zetaOfflineConfig = AddUploadConfig(release, zetaHoster);
+        var zetaPendingOnlyConfig = AddUploadConfig(release, zetaHoster);
+        AddUpload(zetaOnlineConfig1, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(zetaOnlineConfig2, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(
+            zetaPartialConfig,
+            DateTime.UtcNow,
+            UploadState.Completed,
+            OnlineState.PartiallyOnline
+        );
+        AddUpload(zetaOfflineConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+        AddUpload(zetaOfflineConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+        AddUpload(
+            zetaPendingOnlyConfig,
+            uploadedAt: null,
+            UploadState.Pending,
+            OnlineState.Unknown
+        );
 
-        // Alpha: 2 completed (1 Online, 1 Unknown), 2 Failed
-        AddUpload(alphaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
-        AddUpload(alphaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Unknown);
-        AddUpload(alphaConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
-        AddUpload(alphaConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+        // Alpha: 2 upload configs with completed uploads (1 Online, 1 Unknown), 2 Failed
+        var alphaOnlineConfig = AddUploadConfig(release, alphaHoster);
+        var alphaUnknownConfig = AddUploadConfig(release, alphaHoster);
+        AddUpload(alphaOnlineConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Online);
+        AddUpload(alphaUnknownConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Unknown);
+        AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
+        AddUpload(alphaUnknownConfig, uploadedAt: null, UploadState.Failed, OnlineState.Unknown);
 
-        // Beta: 2 completed (2 Offline), 0 Failed (tie with Alpha -> Alpha before Beta)
-        AddUpload(betaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
-        AddUpload(betaConfig, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+        // Beta: 2 upload configs with completed uploads (2 Offline), 0 Failed (tie with Alpha -> Alpha before Beta)
+        var betaOfflineConfig1 = AddUploadConfig(release, betaHoster);
+        var betaOfflineConfig2 = AddUploadConfig(release, betaHoster);
+        AddUpload(betaOfflineConfig1, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
+        AddUpload(betaOfflineConfig2, DateTime.UtcNow, UploadState.Completed, OnlineState.Offline);
 
         await DbContext.SaveChangesAsync();
 
@@ -1058,6 +686,110 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             new HosterHealthReadModel(alphaHoster.Id, "Alpha", true, true, false, 1, 0, 0, 1, 2),
             new HosterHealthReadModel(betaHoster.Id, "Beta", false, false, true, 0, 0, 2, 0, 0),
             new HosterHealthReadModel(emptyHoster.Id, "Gamma", true, false, false, 0, 0, 0, 0, 0),
+        ]);
+    }
+
+    [Test]
+    public async Task GetHosterHealthAsync_CountsEffectiveOnlineStatePerUploadConfigIncludingReuploadsAndAccountPools()
+    {
+        // Arrange
+        var directHoster = CreateHosterRegistration("Direct");
+        var poolHosterA = CreateHosterRegistration("PoolA");
+        var poolHosterB = CreateHosterRegistration("PoolB");
+        DbContext.HosterRegistrations.AddRange(directHoster, poolHosterA, poolHosterB);
+
+        var pool = new HosterAccountPool
+        {
+            Name = "Main Pool",
+            HosterClassName = "PoolHoster",
+            Members =
+            [
+                new HosterAccountPoolMember { HosterRegistration = poolHosterA, Priority = 1 },
+                new HosterAccountPoolMember { HosterRegistration = poolHosterB, Priority = 2 },
+            ],
+        };
+        DbContext.HosterAccountPools.Add(pool);
+
+        var release = AddRelease("Bearcat.Release.HosterHealthReuploads");
+
+        // 2 old Offline uploads + 1 newer Online reupload -> 1 Online, 0 Offline
+        var reuploadedOnlineConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            reuploadedOnlineConfig,
+            new DateTime(2026, 9, 3, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online
+        );
+
+        // 1 Offline upload + 1 PartiallyOnline upload -> 1 PartiallyOnline, 0 Offline
+        var partialConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            partialConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            partialConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.PartiallyOnline
+        );
+
+        // 2 Offline uploads with no online/partially-online replacement -> 1 Offline (not 2)
+        var doubleOfflineConfig = AddUploadConfig(release, directHoster);
+        AddUpload(
+            doubleOfflineConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+        AddUpload(
+            doubleOfflineConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline
+        );
+
+        // Pool UploadConfig: old Offline upload on PoolA, Online reupload on PoolB -> 1 Online on PoolB, 0 Offline on PoolA
+        var poolConfig = AddPoolUploadConfig(release, pool);
+        AddUpload(
+            poolConfig,
+            new DateTime(2026, 9, 1, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Offline,
+            hosterRegistration: poolHosterA
+        );
+        AddUpload(
+            poolConfig,
+            new DateTime(2026, 9, 2, 10, 0, 0, DateTimeKind.Utc),
+            UploadState.Completed,
+            OnlineState.Online,
+            hosterRegistration: poolHosterB
+        );
+
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        var result = await repository.GetHosterHealthAsync(CancellationToken.None);
+
+        // Assert
+        result.ShouldBe([
+            new HosterHealthReadModel(directHoster.Id, "Direct", true, false, false, 1, 1, 1, 0, 0),
+            new HosterHealthReadModel(poolHosterB.Id, "PoolB", true, false, false, 1, 0, 0, 0, 0),
+            new HosterHealthReadModel(poolHosterA.Id, "PoolA", true, false, false, 0, 0, 0, 0, 0),
         ]);
     }
 
@@ -1475,7 +1207,7 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         AddUpload(uploadConfig, uploadedAt: null, uploadState: UploadState.Failed);
         AddUpload(uploadConfig, uploadedAt: DateTime.UtcNow, uploadState: UploadState.Completed);
 
-        // Archives: 1 CreationFailed, 1 MissingFiles, 1 Created
+        // Archives: 1 CreationFailed, 2 MissingFiles (excluded), 1 Created (excluded)
         DbContext.Archives.AddRange(
             new Archive
             {
@@ -1497,6 +1229,14 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
             {
                 ArchiveConfig = uploadConfig.ArchiveConfig!,
                 ArchiveFolderPath = "/tmp/archive-3",
+                CreatedAt = DateTime.UtcNow,
+                ArchiveState = ArchiveState.MissingFiles,
+                ArchiveFileSizeMb = 512,
+            },
+            new Archive
+            {
+                ArchiveConfig = uploadConfig.ArchiveConfig!,
+                ArchiveFolderPath = "/tmp/archive-4",
                 CreatedAt = DateTime.UtcNow,
                 ArchiveState = ArchiveState.Created,
                 ArchiveFileSizeMb = 512,
@@ -1621,7 +1361,7 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         result.ShouldBe(
             new DashboardAttentionSummaryReadModel(
                 FailedUploadCount: 2,
-                FailedArchiveCount: 2,
+                FailedArchiveCount: 1,
                 FailedLinkCrypterContainerCount: 2,
                 TotalLinkCrypterContainerCount: 3,
                 ActiveForumPostingFailureCount: 2,
@@ -1722,6 +1462,29 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         return uploadConfig;
     }
 
+    private UploadConfig AddPoolUploadConfig(Release release, HosterAccountPool hosterAccountPool)
+    {
+        var uploadConfig = new UploadConfig
+        {
+            UploadSource = UploadSource.ArchiveFiles,
+            Release = release,
+            ArchiveConfig = new ArchiveConfig
+            {
+                Release = release,
+                Name = "Main archive",
+                ArchiveFilesBasePath = "/tmp/archive",
+                ArchiverName = "zip",
+                ArchiveFileSizeMb = 512,
+            },
+            HosterAccountPool = hosterAccountPool,
+            Name = $"{hosterAccountPool.Name} upload",
+        };
+
+        DbContext.UploadConfigs.Add(uploadConfig);
+
+        return uploadConfig;
+    }
+
     private Upload AddUpload(
         UploadConfig uploadConfig,
         DateTime? uploadedAt,
@@ -1729,13 +1492,14 @@ public class DashboardReadRepositoryTest(DatabaseProvider databaseProvider)
         OnlineState onlineState = OnlineState.Unknown,
         DateTime? createdAt = null,
         DateTime? notFullyOnlineSince = null,
-        DateTime? fullyOfflineSince = null
+        DateTime? fullyOfflineSince = null,
+        HosterRegistration? hosterRegistration = null
     )
     {
         var upload = new Upload
         {
             UploadConfig = uploadConfig,
-            HosterRegistration = uploadConfig.HosterRegistration,
+            HosterRegistration = hosterRegistration ?? uploadConfig.HosterRegistration,
             CreatedAt = createdAt ?? uploadedAt ?? DateTime.UtcNow,
             UploadedAt = uploadedAt,
             UploadState = uploadState,

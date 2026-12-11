@@ -2474,7 +2474,6 @@
   <data name="DashboardOnlineHealth" xml:space="preserve"><value>Online status</value></data>
   <data name="DashboardOnlineVolumeBadge" xml:space="preserve"><value>{0} online</value></data>
   <data name="DashboardOnlineVolumeByHosterTitle" xml:space="preserve"><value>Online volume by hoster</value></data>
-  <data name="DashboardSplitByHoster" xml:space="preserve"><value>Split by hoster</value></data>
   <data name="DashboardUploadsInRange" xml:space="preserve"><value>Uploads</value></data>
   <data name="DashboardUploadsAllTime" xml:space="preserve"><value>Total uploads</value></data>
   <data name="DashboardSuccessRate" xml:space="preserve"><value>{0}% success</value></data>
@@ -2495,11 +2494,9 @@
   <data name="DashboardUploadActivityModeLabel" xml:space="preserve"><value>Upload view</value></data>
   <data name="DashboardModeByHoster" xml:space="preserve"><value>By hoster</value></data>
   <data name="DashboardModeVolumeGb" xml:space="preserve"><value>Uploaded</value></data>
-  <data name="DashboardModeOnlineVolume" xml:space="preserve"><value>Online</value></data>
   <data name="DashboardModeOutcomes" xml:space="preserve"><value>Status</value></data>
   <data name="DashboardModeNewReleases" xml:space="preserve"><value>Releases</value></data>
   <data name="DashboardUploadVolumeDescription" xml:space="preserve"><value>Uploaded volume per day (GB)</value></data>
-  <data name="DashboardOnlineVolumeDescription" xml:space="preserve"><value>Estimated online volume over time</value></data>
   <data name="DashboardOnlineVolumeSeriesGb" xml:space="preserve"><value>Online (GB)</value></data>
   <data name="DashboardOnlineVolumeSeriesTb" xml:space="preserve"><value>Online (TB)</value></data>
   <data name="DashboardUploadOutcomesDescription" xml:space="preserve"><value>Completed, failed, and canceled uploads</value></data>
@@ -2507,7 +2504,7 @@
   <data name="DashboardUploadVolumeSeries" xml:space="preserve"><value>Volume (GB)</value></data>
   <data name="DashboardNewReleasesSeries" xml:space="preserve"><value>New releases</value></data>
   <data name="DashboardNoVolumeDataFound" xml:space="preserve"><value>No data in this period</value></data>
-  <data name="DashboardNoOnlineVolumeDataFound" xml:space="preserve"><value>No online volume data in this period</value></data>
+  <data name="DashboardNoOnlineVolumeDataFound" xml:space="preserve"><value>No online volume data yet</value></data>
   <data name="DashboardNoNewReleasesFound" xml:space="preserve"><value>No releases in this period</value></data>
   <data name="DashboardLibraryDistribution" xml:space="preserve"><value>Releases</value></data>
   <data name="DashboardLibraryDistributionModeLabel" xml:space="preserve"><value>Releases view</value></data>
@@ -2516,7 +2513,11 @@
   <data name="DashboardModeGroups" xml:space="preserve"><value>Groups</value></data>
   <data name="DashboardOtherGroups" xml:space="preserve"><value>Other</value></data>
   <data name="DashboardHosterHealth" xml:space="preserve"><value>Hoster status</value></data>
-  <data name="DashboardHosterHealthDescription" xml:space="preserve"><value>Completed uploads by online state</value></data>
+  <data name="DashboardHosterStatusModeLabel" xml:space="preserve"><value>Hoster status view</value></data>
+  <data name="DashboardModeHosterUploads" xml:space="preserve"><value>Status</value></data>
+  <data name="DashboardModeHosterOnlineVolume" xml:space="preserve"><value>Online volume</value></data>
+  <data name="DashboardHosterHealthDescription" xml:space="preserve"><value>Current online state per upload config</value></data>
+  <data name="DashboardHosterOnlineVolumeDescription" xml:space="preserve"><value>Current online volume per hoster</value></data>
   <data name="DashboardNoHosterUploadsFound" xml:space="preserve"><value>No uploads yet</value></data>
   <data name="DashboardHosterCaptchaBadge" xml:space="preserve"><value>{0} Captcha</value></data>
   <data name="DashboardHosterSecretsBadge" xml:space="preserve"><value>{0} Secrets</value></data>

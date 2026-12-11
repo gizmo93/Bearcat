@@ -20,17 +20,7 @@ public interface IDashboardReadRepository
         CancellationToken cancellationToken = default
     );
 
-    Task<IReadOnlyList<OnlineVolumeDayReadModel>> GetOnlineVolumeOverTimeAsync(
-        DateOnly? from = null,
-        DateOnly? to = null,
-        DateOnly? asOfDate = null,
-        CancellationToken cancellationToken = default
-    );
-
-    Task<IReadOnlyList<OnlineVolumeByHosterDayReadModel>> GetOnlineVolumeOverTimeByHosterAsync(
-        DateOnly? from = null,
-        DateOnly? to = null,
-        DateOnly? asOfDate = null,
+    Task<IReadOnlyList<HosterOnlineVolumeReadModel>> GetCurrentOnlineVolumeByHosterAsync(
         CancellationToken cancellationToken = default
     );
 

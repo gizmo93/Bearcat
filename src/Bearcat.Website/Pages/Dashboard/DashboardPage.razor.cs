@@ -54,7 +54,6 @@ public partial class DashboardPage(
         {
             var from = dateRange is null ? (DateOnly?)null : DateOnly.FromDateTime(dateRange.Start);
             var to = dateRange is null ? (DateOnly?)null : DateOnly.FromDateTime(dateRange.End);
-            var asOfDate = DateOnly.FromDateTime(timeProvider.GetLocalNow());
 
             data = await operationRunner.RunAsync(
                 async (
@@ -64,16 +63,8 @@ public partial class DashboardPage(
                 {
                     var uploadsPerDay = await repository.GetUploadsPerDayAsync(from, to);
                     var uploadVolumePerDay = await repository.GetUploadVolumePerDayAsync(from, to);
-                    var onlineVolumePerDay = await repository.GetOnlineVolumeOverTimeAsync(
-                        from,
-                        to,
-                        asOfDate
-                    );
-                    var onlineVolumeByHosterPerDay =
-                        await repository.GetOnlineVolumeOverTimeByHosterAsync(
-                            from,
-                            to,
-                            asOfDate,
+                    var currentOnlineVolumeByHoster =
+                        await repository.GetCurrentOnlineVolumeByHosterAsync(
                             CancellationToken.None
                         );
                     var uploadOutcomesPerDay = await repository.GetUploadOutcomesPerDayAsync(
@@ -102,8 +93,7 @@ public partial class DashboardPage(
                     return new DashboardDataSnapshot(
                         uploadsPerDay,
                         uploadVolumePerDay,
-                        onlineVolumePerDay,
-                        onlineVolumeByHosterPerDay,
+                        currentOnlineVolumeByHoster,
                         uploadOutcomesPerDay,
                         releasesCreatedPerDay,
                         releaseOnlineStateSummary,
