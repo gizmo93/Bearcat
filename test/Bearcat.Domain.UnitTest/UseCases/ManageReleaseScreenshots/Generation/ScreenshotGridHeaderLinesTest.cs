@@ -16,7 +16,7 @@ public class ScreenshotGridHeaderLinesTest
             Duration: new TimeSpan(1, 52, 3),
             VideoStream: CreateVideoStream(
                 transferCharacteristics: "PQ",
-                hdrFormat: "Dolby Vision / SMPTE ST 2086"
+                hdrFormats: ["Dolby Vision", "HDR10"]
             ),
             AudioStreams:
             [
@@ -49,7 +49,7 @@ public class ScreenshotGridHeaderLinesTest
             ContainerFormat: "MPEG-4",
             SizeBytes: null,
             Duration: TimeSpan.FromSeconds(42),
-            VideoStream: CreateVideoStream(transferCharacteristics: "BT.709", hdrFormat: null),
+            VideoStream: CreateVideoStream(transferCharacteristics: "BT.709", hdrFormats: []),
             AudioStreams: [],
             SubtitleStreams: []
         );
@@ -63,7 +63,7 @@ public class ScreenshotGridHeaderLinesTest
 
     private static MediaVideoStreamMetadata CreateVideoStream(
         string transferCharacteristics,
-        string? hdrFormat
+        IReadOnlyList<string> hdrFormats
     )
     {
         return new MediaVideoStreamMetadata(
@@ -80,7 +80,7 @@ public class ScreenshotGridHeaderLinesTest
             BitrateKbps: null,
             RateControl: null,
             TransferCharacteristics: transferCharacteristics,
-            HdrFormat: hdrFormat
+            HdrFormats: hdrFormats
         );
     }
 

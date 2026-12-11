@@ -87,36 +87,9 @@ public static class ScreenshotGridHeaderLines
             parts.Add($"{fps.ToString("0.###", CultureInfo.InvariantCulture)} fps");
         }
 
-        parts.AddRange(GetDynamicRangeLabels(videoStream));
+        parts.AddRange(videoStream.HdrFormats);
 
         return string.Join(", ", parts);
-    }
-
-    private static List<string> GetDynamicRangeLabels(MediaVideoStreamMetadata videoStream)
-    {
-        var labels = new List<string>();
-
-        if (videoStream.HdrFormat?.Contains("Dolby Vision", StringComparison.Ordinal) == true)
-        {
-            labels.Add("Dolby Vision");
-        }
-
-        var transferCharacteristic =
-            VideoTransferCharacteristicMapping.FromMediaInfoTransferCharacteristics(
-                videoStream.TransferCharacteristics
-            );
-
-        switch (transferCharacteristic)
-        {
-            case VideoTransferCharacteristic.PerceptualQuantizer:
-                labels.Add("HDR10");
-                break;
-            case VideoTransferCharacteristic.HybridLogGamma:
-                labels.Add("HLG");
-                break;
-        }
-
-        return labels;
     }
 
     private static string FormatAudioStream(MediaAudioStreamMetadata audioStream)

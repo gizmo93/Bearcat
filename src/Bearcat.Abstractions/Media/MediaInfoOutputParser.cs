@@ -5,6 +5,8 @@ namespace Bearcat.Abstractions.Media;
 
 public static class MediaInfoOutputParser
 {
+    private const string BluRayDolbyVisionEnhancementLayerId = "4117";
+
     public static MediaFileMetadata? Parse(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -37,7 +39,7 @@ public static class MediaInfoOutputParser
             string? containerFormat = null;
             long? sizeBytes = null;
             TimeSpan? duration = null;
-            MediaVideoStreamMetadata? videoStream = null;
+            var videoTracks = new List<JsonElement>();
             var audioStreams = new List<MediaAudioStreamMetadata>();
             var subtitleStreams = new List<MediaSubtitleStreamMetadata>();
 
@@ -50,8 +52,8 @@ public static class MediaInfoOutputParser
                         sizeBytes = ParseLong(GetString(track, "FileSize"));
                         duration = ParseDuration(GetString(track, "Duration"));
                         break;
-                    case "Video" when videoStream is null:
-                        videoStream = ParseVideoStream(track);
+                    case "Video":
+                        videoTracks.Add(track);
                         break;
                     case "Audio":
                         audioStreams.Add(ParseAudioStream(track));
@@ -66,14 +68,24 @@ public static class MediaInfoOutputParser
                 ContainerFormat: containerFormat,
                 SizeBytes: sizeBytes,
                 Duration: duration,
-                VideoStream: videoStream,
+                VideoStream: videoTracks.Count == 0
+                    ? null
+                    : ParseVideoStream(
+                        track: videoTracks.First(),
+                        hasDolbyVisionEnhancementLayer: videoTracks
+                            .Skip(1)
+                            .Any(IsBluRayDolbyVisionEnhancementLayer)
+                    ),
                 AudioStreams: audioStreams,
                 SubtitleStreams: subtitleStreams
             );
         }
     }
 
-    private static MediaVideoStreamMetadata ParseVideoStream(JsonElement track)
+    private static MediaVideoStreamMetadata ParseVideoStream(
+        JsonElement track,
+        bool hasDolbyVisionEnhancementLayer
+    )
     {
         return new MediaVideoStreamMetadata(
             Index: ParseInt(GetString(track, "StreamOrder")) ?? 0,
@@ -89,8 +101,65 @@ public static class MediaInfoOutputParser
             BitrateKbps: ParseBitrateKbps(track),
             RateControl: ParseRateControl(track),
             TransferCharacteristics: GetString(track, "transfer_characteristics"),
-            HdrFormat: GetString(track, "HDR_Format")
+            HdrFormats: GetHdrFormats(track, hasDolbyVisionEnhancementLayer)
         );
+    }
+
+    private static bool IsBluRayDolbyVisionEnhancementLayer(JsonElement track)
+    {
+        return GetString(track, "Format") == "HEVC"
+            && GetString(track, "ID") == BluRayDolbyVisionEnhancementLayerId;
+    }
+
+    private static List<string> GetHdrFormats(
+        JsonElement track,
+        bool hasDolbyVisionEnhancementLayer
+    )
+    {
+        var hdrFormat = GetString(track, "HDR_Format") ?? string.Empty;
+        var compatibleFormats = (GetString(track, "HDR_Format_Compatibility") ?? string.Empty)
+            .Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .ToList();
+        var transferCharacteristics = GetString(track, "transfer_characteristics");
+        var hdrFormats = new List<string>();
+
+        if (
+            hasDolbyVisionEnhancementLayer
+            || hdrFormat.Contains("Dolby Vision", StringComparison.Ordinal)
+        )
+        {
+            hdrFormats.Add(VideoHdrFormatNames.DolbyVision);
+        }
+
+        if (
+            hdrFormat.Contains("SMPTE ST 2094 App 4", StringComparison.Ordinal)
+            || compatibleFormats.Any(format =>
+                format.StartsWith(VideoHdrFormatNames.Hdr10Plus, StringComparison.Ordinal)
+            )
+        )
+        {
+            hdrFormats.Add(VideoHdrFormatNames.Hdr10Plus);
+        }
+
+        if (
+            hdrFormat.Contains("SMPTE ST 2086", StringComparison.Ordinal)
+            || compatibleFormats.Contains(VideoHdrFormatNames.Hdr10)
+        )
+        {
+            hdrFormats.Add(VideoHdrFormatNames.Hdr10);
+        }
+
+        if (transferCharacteristics == "HLG")
+        {
+            hdrFormats.Add(VideoHdrFormatNames.HybridLogGamma);
+        }
+
+        if (hdrFormats.Count == 0 && transferCharacteristics == "PQ")
+        {
+            hdrFormats.Add(VideoHdrFormatNames.Hdr10);
+        }
+
+        return hdrFormats;
     }
 
     private static MediaAudioStreamMetadata ParseAudioStream(JsonElement track)

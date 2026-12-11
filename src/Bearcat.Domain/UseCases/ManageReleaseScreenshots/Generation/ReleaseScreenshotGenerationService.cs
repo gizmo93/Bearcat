@@ -176,8 +176,7 @@ public class ReleaseScreenshotGenerationService(
         }
 
         var isDolbyVision =
-            metadata.VideoStream?.HdrFormat?.Contains("Dolby Vision", StringComparison.Ordinal)
-            == true;
+            metadata.VideoStream?.HdrFormats.Contains(VideoHdrFormatNames.DolbyVision) == true;
 
         if (
             isDolbyVision

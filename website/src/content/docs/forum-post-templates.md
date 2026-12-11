@@ -150,6 +150,8 @@ These fields under `release.main_video` are already formatted for NFOs and short
 | `subtitle_summary` | `German Forced / Full, English Full (SRT)` (empty without subtitles) |
 | `video.rate_control` | `2pass`, `CRF`, `CBR` (empty if not stated in the file) |
 | `video.bitrate_mbps` | `16.5` |
+| `video.is_hdr` | `true` for HDR, `false` for SDR |
+| `video.hdr_formats` | `Dolby Vision`, `HDR10+`, `HDR10`, `HLG` (list, empty for SDR) |
 | `audio.codec_short` | `AC3`, `E-AC3`, `DTS-HD MA`, `TrueHD Atmos` |
 | `audio.channels_short` | `2.0`, `5.1` |
 | `audio.language_name` | `German` (`Unknown` if not set) |
@@ -158,6 +160,9 @@ These fields under `release.main_video` are already formatted for NFOs and short
 
 `audio` and `subtitle` are the loop variables of `release.main_video.audio_streams` and
 `release.main_video.subtitle_streams`. Language names in these fields are always in English.
+
+Print the HDR formats as one line with `{{ release.main_video.video.hdr_formats | array.join ", " }}`,
+e.g. `Dolby Vision, HDR10`.
 
 `release.title` holds the title of the movie, series, or game. Bearcat looks for it in this order: metadata
 from a media database, then release info, and finally the parsed release name. Any value that matches the
