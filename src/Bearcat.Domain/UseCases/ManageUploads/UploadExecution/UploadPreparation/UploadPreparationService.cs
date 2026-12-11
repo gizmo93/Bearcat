@@ -187,6 +187,15 @@ public class UploadPreparationService(
             return null;
         }
 
+        if (MediaFileTypes.IsDiscImageFile(mainVideo.RelativePath))
+        {
+            FailUpload(
+                upload,
+                $"The main video file {mainVideo.RelativePath} is a disc image, which video hosters cannot play."
+            );
+            return null;
+        }
+
         var fullFileName = release.ReleaseFolderPath is null
             ? null
             : Path.Combine(release.ReleaseFolderPath, mainVideo.RelativePath);

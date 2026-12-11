@@ -354,6 +354,8 @@ public class ReleaseForumPostRenderModelBuilder(
             BitrateKbps = stream.BitrateKbps,
             BitrateMbps = MediaStreamDisplayNames.FormatBitrateMbps(stream.BitrateKbps),
             RateControl = stream.RateControl ?? string.Empty,
+            IsHdr = stream.HdrFormats.Count > 0,
+            HdrFormats = stream.HdrFormats,
         };
     }
 

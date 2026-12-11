@@ -21,7 +21,7 @@ ENV \
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     locales \
-    p7zip-full \
+    7zip \
     mediainfo \
     wget \
     && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \

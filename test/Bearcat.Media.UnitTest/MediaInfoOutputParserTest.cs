@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bearcat.Abstractions.Media;
 using Shouldly;
 
@@ -99,17 +100,83 @@ public class MediaInfoOutputParserTest
         metadata.VideoStream.IsDefault.ShouldBeTrue();
     }
 
-    [Test]
-    public void Parse_ReadsHdrTransferCharacteristicsAndFormat()
+    [TestCase("SMPTE ST 2086", "HDR10", "PQ", "HDR10")]
+    [TestCase("Dolby Vision", null, null, "Dolby Vision")]
+    [TestCase("Dolby Vision", null, "PQ", "Dolby Vision")]
+    [TestCase("Dolby Vision / SMPTE ST 2086", "Blu-ray / HDR10", "PQ", "Dolby Vision, HDR10")]
+    [TestCase("Dolby Vision / SMPTE ST 2086", "HDR10 / HDR10", "PQ", "Dolby Vision, HDR10")]
+    [TestCase(
+        "Dolby Vision / SMPTE ST 2094 App 4",
+        "Blu-ray / HDR10+ Profile B",
+        "PQ",
+        "Dolby Vision, HDR10+"
+    )]
+    [TestCase("SMPTE ST 2094 App 4", null, "PQ", "HDR10+")]
+    [TestCase(null, null, "PQ", "HDR10")]
+    [TestCase(null, null, "HLG", "HLG")]
+    [TestCase(null, null, "BT.709", "")]
+    public void Parse_HdrFieldsOfVideoTrack_ReturnsHdrFormats(
+        string? hdrFormat,
+        string? hdrFormatCompatibility,
+        string? transferCharacteristics,
+        string expectedHdrFormats
+    )
     {
+        // Arrange
+        var videoTrack = new Dictionary<string, string?>
+        {
+            ["@type"] = "Video",
+            ["ID"] = "1",
+            ["Format"] = "HEVC",
+            ["HDR_Format"] = hdrFormat,
+            ["HDR_Format_Compatibility"] = hdrFormatCompatibility,
+            ["transfer_characteristics"] = transferCharacteristics,
+        };
+        var json = BuildJson(videoTrack);
+
         // Act
-        var metadata = MediaInfoOutputParser.Parse(MultiTrackJson);
+        var metadata = MediaInfoOutputParser.Parse(json);
 
         // Assert
         metadata.ShouldNotBeNull();
         metadata.VideoStream.ShouldNotBeNull();
-        metadata.VideoStream.TransferCharacteristics.ShouldBe("PQ");
-        metadata.VideoStream.HdrFormat.ShouldBe("SMPTE ST 2086");
+        string.Join(", ", metadata.VideoStream.HdrFormats).ShouldBe(expectedHdrFormats);
+    }
+
+    [Test]
+    public void Parse_BluRayPlaylistWithDolbyVisionEnhancementLayer_ReturnsDolbyVisionForMainVideo()
+    {
+        // Arrange
+        var baseLayer = new Dictionary<string, string?>
+        {
+            ["@type"] = "Video",
+            ["ID"] = "4113",
+            ["Format"] = "HEVC",
+            ["Width"] = "3840",
+            ["HDR_Format"] = "SMPTE ST 2086",
+            ["HDR_Format_Compatibility"] = "HDR10",
+            ["transfer_characteristics"] = "PQ",
+        };
+        var enhancementLayer = new Dictionary<string, string?>
+        {
+            ["@type"] = "Video",
+            ["ID"] = "4117",
+            ["Format"] = "HEVC",
+            ["Width"] = "1920",
+            ["HDR_Format"] = "SMPTE ST 2086",
+            ["HDR_Format_Compatibility"] = "HDR10",
+            ["transfer_characteristics"] = "PQ",
+        };
+        var json = BuildJson(baseLayer, enhancementLayer);
+
+        // Act
+        var metadata = MediaInfoOutputParser.Parse(json);
+
+        // Assert
+        metadata.ShouldNotBeNull();
+        metadata.VideoStream.ShouldNotBeNull();
+        metadata.VideoStream.Width.ShouldBe(3840);
+        metadata.VideoStream.HdrFormats.ShouldBe(["Dolby Vision", "HDR10"]);
     }
 
     [Test]
@@ -321,5 +388,17 @@ public class MediaInfoOutputParserTest
 
         // Act / Assert
         MediaInfoOutputParser.Parse(json).ShouldBeNull();
+    }
+
+    private static string BuildJson(params Dictionary<string, string?>[] videoTracks)
+    {
+        var tracks = new List<Dictionary<string, string?>>
+        {
+            new() { ["@type"] = "General", ["Format"] = "Blu-ray Playlist" },
+        }
+            .Concat(videoTracks)
+            .ToList();
+
+        return JsonSerializer.Serialize(new { media = new { track = tracks } });
     }
 }

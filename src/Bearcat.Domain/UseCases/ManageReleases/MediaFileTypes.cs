@@ -17,6 +17,8 @@ public static class MediaFileTypes
         ".webm",
     };
 
+    private const string DiscImageExtension = ".iso";
+
     private const string VobSubIndexExtension = ".idx";
 
     private static readonly HashSet<string> ExternalSubtitleExtensions = new(
@@ -33,6 +35,12 @@ public static class MediaFileTypes
     public static bool IsVideoFile(string filePath)
     {
         return VideoExtensions.Contains(Path.GetExtension(filePath));
+    }
+
+    public static bool IsDiscImageFile(string filePath)
+    {
+        return Path.GetExtension(filePath)
+            .Equals(DiscImageExtension, StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsExternalSubtitleFile(string filePath)

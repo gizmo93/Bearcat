@@ -11,6 +11,7 @@ Bearcat speichert drei Arten von Informationen zu einem Release:
 - **Mediendaten** werden mit MediaInfo aus den lokalen Videodateien gelesen. Sie enthalten Codecs,
   Auflösung, Laufzeit, Audiospuren und Untertitelspuren. Externe Untertiteldateien im Releaseordner
   (`.idx`, `.srt`, `.ass`, `.ssa`, `.sup`) erkennt Bearcat ebenfalls.
+  DVD- und Blu-ray-Images (`.iso`) werden direkt ausgelesen, ohne sie zu mounten.
 
 Zum Beispiel kombiniert Bearcat Sceneinfos von xREL mit Titel, Beschreibung und einem höher
 aufgelösten Cover von TMDB.

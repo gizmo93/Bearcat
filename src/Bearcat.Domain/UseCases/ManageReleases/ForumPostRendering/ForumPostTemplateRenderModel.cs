@@ -211,6 +211,8 @@ public sealed record ForumPostTemplateVideoStreamModel
             BitrateKbps = null,
             BitrateMbps = string.Empty,
             RateControl = string.Empty,
+            IsHdr = false,
+            HdrFormats = [],
         };
 
     [ForumPostTemplateVariable("Video codec, e.g. hevc.")]
@@ -250,6 +252,15 @@ public sealed record ForumPostTemplateVideoStreamModel
         "Encoder rate control, e.g. 2pass, CRF or CBR. Empty when the file does not state it."
     )]
     public required string RateControl { get; init; }
+
+    [ForumPostTemplateVariable("True when the video uses HDR.")]
+    public required bool IsHdr { get; init; }
+
+    [ForumPostTemplateVariable(
+        "HDR formats of the video in this order: Dolby Vision, HDR10+, HDR10, HLG. Empty for SDR.",
+        LoopVariable = "hdr_format"
+    )]
+    public required IReadOnlyList<string> HdrFormats { get; init; }
 }
 
 public sealed record ForumPostTemplateAudioStreamModel

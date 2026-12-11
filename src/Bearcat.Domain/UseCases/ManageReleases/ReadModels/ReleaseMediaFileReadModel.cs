@@ -24,7 +24,8 @@ public record ReleaseVideoStreamReadModel(
     double? Fps,
     string? PixelFormat,
     int? BitrateKbps,
-    string? RateControl
+    string? RateControl,
+    IReadOnlyList<string> HdrFormats
 );
 
 public record ReleaseAudioStreamReadModel(

@@ -2163,7 +2163,8 @@ public class ReleaseReadRepository(
                     metadata.VideoStream.Fps,
                     metadata.VideoStream.PixelFormat,
                     metadata.VideoStream.BitrateKbps,
-                    metadata.VideoStream.RateControl
+                    metadata.VideoStream.RateControl,
+                    metadata.VideoStream.HdrFormats
                 ),
             metadata
                 ?.AudioStreams.Select(stream => new ReleaseAudioStreamReadModel(

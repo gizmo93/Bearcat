@@ -23,7 +23,7 @@ public sealed record MediaVideoStreamMetadata(
     int? BitrateKbps,
     string? RateControl,
     string? TransferCharacteristics,
-    string? HdrFormat
+    IReadOnlyList<string> HdrFormats
 );
 
 public sealed record MediaAudioStreamMetadata(

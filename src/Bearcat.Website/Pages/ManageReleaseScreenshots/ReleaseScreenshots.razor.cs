@@ -34,7 +34,8 @@ public partial class ReleaseScreenshots(IScopedOperationRunner operationRunner)
     private bool IsManagedWithReleaseFolder =>
         overview is { ReleaseType: ReleaseType.Managed, HasReleaseFolder: true };
 
-    private bool CanRegenerate => IsEnabled && IsManagedWithReleaseFolder;
+    private bool CanRegenerate =>
+        IsEnabled && IsManagedWithReleaseFolder && overview is { MainMediaFileIsDiscImage: false };
 
     private bool ShowRegenerateUnavailableHint =>
         IsEnabled
@@ -142,6 +143,11 @@ public partial class ReleaseScreenshots(IScopedOperationRunner operationRunner)
             return ReleaseScreenshotState.NeedsManagedRelease;
         }
 
+        if (overview.MainMediaFileIsDiscImage)
+        {
+            return ReleaseScreenshotState.DiscImage;
+        }
+
         if (overview.ScreenshotGenerationErrorMessage is not null)
         {
             return ReleaseScreenshotState.Failed;
@@ -201,6 +207,7 @@ public partial class ReleaseScreenshots(IScopedOperationRunner operationRunner)
         Disabled,
         NeedsManagedRelease,
         NoVideoFile,
+        DiscImage,
         Waiting,
         NoImageUploadConfig,
         Failed,

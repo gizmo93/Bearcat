@@ -160,6 +160,11 @@ public class ReleaseScreenshotGenerationService(
             return $"The release folder {releaseFolderPath} does not exist.";
         }
 
+        if (MediaFileTypes.IsDiscImageFile(videoFilePath))
+        {
+            return $"Screenshots cannot be created from the disc image {videoFilePath}.";
+        }
+
         if (!fileSystemService.FileExists(videoFilePath))
         {
             return $"The video file {videoFilePath} does not exist.";
@@ -171,8 +176,7 @@ public class ReleaseScreenshotGenerationService(
         }
 
         var isDolbyVision =
-            metadata.VideoStream?.HdrFormat?.Contains("Dolby Vision", StringComparison.Ordinal)
-            == true;
+            metadata.VideoStream?.HdrFormats.Contains(VideoHdrFormatNames.DolbyVision) == true;
 
         if (
             isDolbyVision
