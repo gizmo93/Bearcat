@@ -188,6 +188,7 @@ jobs:
 
           while IFS= read -r file_path; do
             if file "$file_path" | grep -q "Mach-O"; then
+              codesign --remove-signature "$file_path"
               codesign --force --timestamp=none --sign - "$file_path"
             fi
           done < <(find "$macos_dir" -type f)
