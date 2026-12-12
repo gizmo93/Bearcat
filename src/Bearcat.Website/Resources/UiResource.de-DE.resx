@@ -369,7 +369,7 @@
   <data name="ReleaseResultsSummary" xml:space="preserve"><value>Zeige {0}-{1} von {2} Releases</value></data>
   <data name="ReleaseContentType" xml:space="preserve"><value>Inhaltstyp</value></data>
   <data name="EditCollectionSettings" xml:space="preserve"><value>Collectioneinstellungen bearbeiten</value></data>
-  <data name="EditCollectionSettingsDescription" xml:space="preserve"><value>Wähle den Inhaltstyp und die Primärsprache für diese Releasecollection.</value></data>
+  <data name="EditCollectionSettingsDescription" xml:space="preserve"><value>Ändere den Namen, den Inhaltstyp und die Primärsprache dieser Releasecollection.</value></data>
   <data name="ReleaseCollectionSettingsUpdated" xml:space="preserve"><value>Collectioneinstellungen aktualisiert</value></data>
   <data name="ReleaseContentType.Movie" xml:space="preserve"><value>Film</value></data>
   <data name="ReleaseContentType.TvShowEpisode" xml:space="preserve"><value>Serienfolge</value></data>
@@ -946,9 +946,11 @@
   <data name="ReleaseCollectionDetectionMode" xml:space="preserve"><value>Collectionerkennung</value></data>
   <data name="ReleaseCollectionDetectionMode.CustomRegex" xml:space="preserve"><value>Eigenes Regex</value></data>
   <data name="ReleaseCollectionDetectionMode.SeriesEpisodePattern" xml:space="preserve"><value>Muster für Serienfolgen</value></data>
-  <data name="ReleaseCollectionDetectionMode.SeriesEpisodePatternWithEpisodeTitle" xml:space="preserve"><value>Muster für Serienfolgen, Folgentitel entfernt</value></data>
   <data name="ReleaseCollectionKeyTemplate" xml:space="preserve"><value>Vorlage für den Collectionschlüssel</value></data>
   <data name="ReleaseCollectionKeyTemplateRequired" xml:space="preserve"><value>Die Vorlage für den Collectionschlüssel ist für eigene reguläre Ausdrücke erforderlich.</value></data>
+  <data name="ReleaseCollectionNameAlreadyExists" xml:space="preserve"><value>Eine Collection mit diesem Namen existiert bereits.</value></data>
+  <data name="ReleaseCollectionNameHelp" xml:space="preserve"><value>Wird in Forenposts verwendet. Bereits vorhandene Posts, Container und Ordner behalten den alten Namen. Neue Releases werden weiterhin dieser Collection zugeordnet.</value></data>
+  <data name="ReleaseCollectionNameRequired" xml:space="preserve"><value>Der Collectionname ist erforderlich.</value></data>
   <data name="ReleaseCollectionNameTemplate" xml:space="preserve"><value>Vorlage für den Collectionnamen</value></data>
   <data name="ReleaseCollectionNameTemplateRequired" xml:space="preserve"><value>Die Vorlage für den Collectionnamen ist für eigene reguläre Ausdrücke erforderlich.</value></data>
   <data name="ReleaseCollectionPattern" xml:space="preserve"><value>Regex für die Collection</value></data>

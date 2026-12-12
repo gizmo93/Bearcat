@@ -310,6 +310,7 @@ public partial class ReleaseCollectionDetail(
         var parameters = new Dictionary<string, object?>
         {
             [nameof(EditReleaseCollectionSettingsDialog.ReleaseCollectionId)] = ReleaseCollectionId,
+            [nameof(EditReleaseCollectionSettingsDialog.Name)] = releaseCollection.Name,
             [nameof(EditReleaseCollectionSettingsDialog.ContentType)] =
                 releaseCollection.ReleaseContentType,
             [nameof(EditReleaseCollectionSettingsDialog.PrimaryLanguageCode)] =

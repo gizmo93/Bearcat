@@ -1,8 +1,15 @@
 @using Bearcat.Domain.UseCases.ManageReleaseCollections
+@using Bearcat.Domain.UseCases.ManageReleaseCollections.Exceptions
 @using Bearcat.Website.ScopedOperations
 @inject IScopedOperationRunner OperationRunner
 
 <div class="space-y-6">
+    <BbFormFieldInput TValue="string"
+                      @bind-Value="name"
+                      Label="@L["Name"]"
+                      HelperText="@L["ReleaseCollectionNameHelp"]"
+                      ErrorText="@nameErrorText" />
+
     <BbFormFieldSelect TValue="ReleaseContentType"
                        @bind-Value="contentType"
                        Label="@L["ReleaseContentType"]"
@@ -36,11 +43,16 @@
     public int ReleaseCollectionId { get; set; }
 
     [Parameter]
+    public string Name { get; set; } = string.Empty;
+
+    [Parameter]
     public ReleaseContentType ContentType { get; set; }
 
     [Parameter]
     public string? PrimaryLanguageCode { get; set; }
 
+    private string name = string.Empty;
+    private string? nameErrorText;
     private ReleaseContentType contentType;
     private string primaryLanguageCode = string.Empty;
 
@@ -54,6 +66,7 @@
 
     protected override void OnInitialized()
     {
+        name = Name;
         contentType = ContentType;
         primaryLanguageCode = PrimaryLanguageCode ?? string.Empty;
     }
@@ -65,14 +78,32 @@
 
     private async Task SaveAsync()
     {
-        await OperationRunner.RunAsync(
-            (ReleaseCollectionService service) =>
-                service.UpdateSettingsAsync(
-                    ReleaseCollectionId,
-                    contentType,
-                    primaryLanguageCode
-                )
-        );
+        nameErrorText = null;
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            nameErrorText = L["ReleaseCollectionNameRequired"];
+            return;
+        }
+
+        try
+        {
+            await OperationRunner.RunAsync(
+                (ReleaseCollectionService service) =>
+                    service.UpdateSettingsAsync(
+                        releaseCollectionId: ReleaseCollectionId,
+                        name: name,
+                        releaseContentType: contentType,
+                        primaryLanguageCode: primaryLanguageCode
+                    )
+            );
+        }
+        catch (ReleaseCollectionNameAlreadyExistsException)
+        {
+            nameErrorText = L["ReleaseCollectionNameAlreadyExists"];
+            return;
+        }
+
         await DialogRef.CloseAsync(DialogResult.Ok());
     }
 
