@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Bearcat.Domain.Entities;
+using Bearcat.Domain.Shared;
 using Bearcat.Domain.UseCases.ManageReleases.ReleaseNameParsing;
 using Bearcat.Domain.ValueObjects;
 
@@ -9,7 +10,6 @@ public static partial class ReleaseCollectionDetectionService
 {
     private const string DefaultSeriesCollectionTemplate = "{title}.S{season}.{variant}";
     private static readonly char[] ReleaseNamePartTrimCharacters = ['.', '_', '-', ' '];
-    private static readonly char[] ReleaseNameTokenSeparators = ['.', '_', ' '];
 
     private static readonly HashSet<string> ReleaseVariantMarkers = new(
         StringComparer.OrdinalIgnoreCase
@@ -39,6 +39,52 @@ public static partial class ReleaseCollectionDetectionService
         "eac3",
         "dts",
         "aac",
+        "dd",
+        "ddp",
+        "atmos",
+        "truehd",
+        "flac",
+        "x264",
+        "x265",
+        "h264",
+        "h265",
+        "h.264",
+        "h.265",
+        "hevc",
+        "avc",
+        "av1",
+        "xvid",
+        "remux",
+        "atvp",
+        "amzn",
+        "nf",
+        "dsnp",
+        "hmax",
+        "nordic",
+        "vostfr",
+    };
+
+    private static readonly HashSet<string> MarkersThatAreCommonWords = new(
+        StringComparer.OrdinalIgnoreCase
+    )
+    {
+        "web",
+        "3d",
+        "proper",
+        "internal",
+        "extended",
+        "dual",
+        "multi",
+        "restored",
+        "theatrical",
+    };
+
+    private static readonly HashSet<string> MarkersExpectedAfterLanguage = new(
+        StringComparer.OrdinalIgnoreCase
+    )
+    {
+        "web",
+        "3d",
     };
 
     public static ReleaseCollectionDetectionResult? Detect(
@@ -59,9 +105,10 @@ public static partial class ReleaseCollectionDetectionService
 
         return releaseTemplate.ReleaseCollectionDetectionMode switch
         {
-            ReleaseCollectionDetectionMode.SeriesEpisodePattern
-            or ReleaseCollectionDetectionMode.SeriesEpisodePatternWithEpisodeTitle =>
-                DetectSeriesEpisode(trimmedReleaseName, releaseTemplate),
+            ReleaseCollectionDetectionMode.SeriesEpisodePattern => DetectSeriesEpisode(
+                trimmedReleaseName,
+                releaseTemplate
+            ),
             ReleaseCollectionDetectionMode.CustomRegex => DetectCustomRegex(
                 trimmedReleaseName,
                 releaseTemplate
@@ -84,15 +131,7 @@ public static partial class ReleaseCollectionDetectionService
 
         var title = match.Groups["title"].Value.Trim(ReleaseNamePartTrimCharacters);
         var season = match.Groups["season"].Value.PadLeft(2, '0');
-        var textAfterEpisodeMarker = match.Groups["rest"].Value;
-
-        var textAfterEpisodeTitle =
-            releaseTemplate.ReleaseCollectionDetectionMode
-            is ReleaseCollectionDetectionMode.SeriesEpisodePatternWithEpisodeTitle
-                ? RemoveEpisodeTitle(textAfterEpisodeMarker)
-                : textAfterEpisodeMarker;
-
-        var variant = textAfterEpisodeTitle.Trim(ReleaseNamePartTrimCharacters);
+        var variant = ExtractVariant(match.Groups["rest"].Value);
 
         var templateValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -119,32 +158,48 @@ public static partial class ReleaseCollectionDetectionService
         );
     }
 
-    private static string RemoveEpisodeTitle(string textAfterEpisodeMarker)
+    private static string ExtractVariant(string textAfterEpisodeMarker)
     {
-        var tokenStart = 0;
+        var textWithoutHash = GroupWithTrailingHashRegex().Replace(textAfterEpisodeMarker, "$1");
+        var variantStart = -1;
+        var rightTokenIsMarker = false;
+        var rightTokenIsLanguage = false;
+        var languageFoundFurtherRight = false;
 
-        while (tokenStart < textAfterEpisodeMarker.Length)
+        foreach (Match match in VariantTokenRegex().Matches(textWithoutHash))
         {
-            var separatorIndex = textAfterEpisodeMarker.IndexOfAny(
-                ReleaseNameTokenSeparators,
-                tokenStart
-            );
+            var token = match.Value;
+            var isLanguage = LanguageCatalog.TryResolveName(token, out _);
 
-            var tokenEnd = separatorIndex < 0 ? textAfterEpisodeMarker.Length : separatorIndex;
-            var token = textAfterEpisodeMarker[tokenStart..tokenEnd];
-
-            if (
+            var isMarker =
                 ReleaseVariantMarkers.Contains(token)
                 || ReleaseNameParser.IsLanguageResolutionOrSourceToken(token)
-            )
+                || AudioFormatRegex().IsMatch(token);
+
+            var belongsToVariant = token switch
             {
-                return textAfterEpisodeMarker[tokenStart..];
+                _ when !isMarker => false,
+                _ when variantStart < 0 => true,
+                _ when isLanguage => rightTokenIsMarker || !languageFoundFurtherRight,
+                _ when MarkersExpectedAfterLanguage.Contains(token) => rightTokenIsMarker
+                    && !rightTokenIsLanguage,
+                _ when MarkersThatAreCommonWords.Contains(token) => rightTokenIsMarker,
+                _ => true,
+            };
+
+            if (belongsToVariant)
+            {
+                variantStart = match.Index;
             }
 
-            tokenStart = tokenEnd + 1;
+            rightTokenIsMarker = isMarker;
+            rightTokenIsLanguage = isLanguage;
+            languageFoundFurtherRight = languageFoundFurtherRight || isLanguage;
         }
 
-        return textAfterEpisodeMarker;
+        return variantStart < 0
+            ? textWithoutHash.Trim(ReleaseNamePartTrimCharacters)
+            : textWithoutHash[variantStart..].TrimEnd(ReleaseNamePartTrimCharacters);
     }
 
     private static ReleaseCollectionDetectionResult? DetectCustomRegex(
@@ -248,6 +303,18 @@ public static partial class ReleaseCollectionDetectionService
         RegexOptions.IgnoreCase
     )]
     private static partial Regex SeriesEpisodeRegex();
+
+    [GeneratedRegex(
+        @"(-[a-z0-9]+) (?!(?:19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])$)[a-f0-9]{8}$",
+        RegexOptions.IgnoreCase
+    )]
+    private static partial Regex GroupWithTrailingHashRegex();
+
+    [GeneratedRegex(@"H\.26[45]|[^._\s-]+", RegexOptions.IgnoreCase | RegexOptions.RightToLeft)]
+    private static partial Regex VariantTokenRegex();
+
+    [GeneratedRegex(@"^(?:DDP?|AAC|E?AC3|DTS)(?:[1257]|[257]1|20)$", RegexOptions.IgnoreCase)]
+    private static partial Regex AudioFormatRegex();
 
     [GeneratedRegex(@"\{(?<token>[^{}]+)\}")]
     private static partial Regex TemplateTokenRegex();

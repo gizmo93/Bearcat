@@ -29,6 +29,71 @@ public class ReleaseCollectionDetectionServiceTest
     }
 
     [TestCase(
+        "Archive.81.S01E01.GERMAN.DL.HDR.2160p.WEB.h265-KNOEDEL",
+        "Archive.81.S01.GERMAN.DL.HDR.2160p.WEB.h265-KNOEDEL"
+    )]
+    [TestCase(
+        "Zoey.101.S02E01.Zurueck.an.der.PCA.German.EAC3.DL.WEB-DL.h264-HQC",
+        "Zoey.101.S02.German.EAC3.DL.WEB-DL.h264-HQC"
+    )]
+    [TestCase(
+        "Rauls.S01E05.1080p.Netflix.WEB-DL.DDP5.1.H.264-M4gN3T0",
+        "Rauls.S01.1080p.Netflix.WEB-DL.DDP5.1.H.264-M4gN3T0"
+    )]
+    [TestCase(
+        "The.Kingdom.1994.S01E03.A.Foreign.Body.1080p.MUBI.WEB-DL.H.264.TRSub.DDP5.1-TSRG",
+        "The.Kingdom.1994.S01.1080p.MUBI.WEB-DL.H.264.TRSub.DDP5.1-TSRG"
+    )]
+    [TestCase(
+        "Secret.Amazon.Into.the.Wild.S01E01.1080p.ALL4.WEB-DL.AAC2.0.H.264-FUZEER",
+        "Secret.Amazon.Into.the.Wild.S01.1080p.ALL4.WEB-DL.AAC2.0.H.264-FUZEER"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.The.Dual.River.1080p.ALL4.WEB-DL.AAC2.0.H.264-GRP",
+        "Some.Show.S01.1080p.ALL4.WEB-DL.AAC2.0.H.264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.The.German.Job.German.DL.1080p.WEB.x264-GRP",
+        "Some.Show.S01.German.DL.1080p.WEB.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Extended.Family.German.DL.1080p.WEB.x264-GRP",
+        "Some.Show.S01.German.DL.1080p.WEB.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Lost.in.3D.German.DL.1080p.WEB.x264-GRP",
+        "Some.Show.S01.German.DL.1080p.WEB.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Der.Mann.aus.dem.Web.German.720p.HDTV.x264-GRP",
+        "Some.Show.S01.German.720p.HDTV.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Episode.Title.German.WS.dTV.XviD-GRP",
+        "Some.Show.S01.German.WS.dTV.XviD-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.PROPER.German.720p.HDTV.x264-GRP",
+        "Some.Show.S01.PROPER.German.720p.HDTV.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Episode.Title.NORDiC.1080p.WEB.x264-GRP",
+        "Some.Show.S01.NORDiC.1080p.WEB.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.Episode.Title.DD51.1080p.WEB.x264-GRP",
+        "Some.Show.S01.DD51.1080p.WEB.x264-GRP"
+    )]
+    [TestCase(
+        "Some.Show.S01E02.German.1080p.BluRay.x264-GRP 12345678",
+        "Some.Show.S01.German.1080p.BluRay.x264-GRP"
+    )]
+    [TestCase("Some.Show.S01E02.Unknown.Tag-GRP d3a811a5", "Some.Show.S01.Unknown.Tag-GRP")]
+    [TestCase(
+        "Kommissarin.Lund.S02E01.Das.Verbrechen.2.Teil.1.German.720p.BluRay.x264-GTVG",
+        "Kommissarin.Lund.S02.German.720p.BluRay.x264-GTVG"
+    )]
+    [TestCase(
         "Penny.Dreadful.S03E07.Welt.der.Finsternis.German.DL.1080p.BluRay.x264-RSG",
         "Penny.Dreadful.S03.German.DL.1080p.BluRay.x264-RSG"
     )]
@@ -48,8 +113,20 @@ public class ReleaseCollectionDetectionServiceTest
         "Some.Show.S01E01.UNCUT.German.DL.1080p.BluRay.x264-GRP",
         "Some.Show.S01.UNCUT.German.DL.1080p.BluRay.x264-GRP"
     )]
-    [TestCase("Some.Show.S01E02.Episode.Title.XviD-GRP", "Some.Show.S01.Episode.Title.XviD-GRP")]
-    public void Detect_SeriesEpisodePatternWithEpisodeTitle_RemovesEpisodeTitleBeforeReleaseTags(
+    [TestCase(
+        "Some.Show.S01E02.Das.Web.der.Luegen.German.DL.1080p.WEB.x264-GRP",
+        "Some.Show.S01.German.DL.1080p.WEB.x264-GRP"
+    )]
+    [TestCase("Some.Show.S01E02.Episode.Title.XviD-GRP", "Some.Show.S01.XviD-GRP")]
+    [TestCase("Some.Show.S01E02.Episode.Title.H.265-GRP", "Some.Show.S01.H.265-GRP")]
+    [TestCase("Some.Show.S01E02.Episode.Title.DDP5.1.WEB-DL", "Some.Show.S01.DDP5.1.WEB-DL")]
+    [TestCase(
+        "Bad.Banks.S01E03.German.1080p.BluRay.x264-EXCiTED d3a811a5",
+        "Bad.Banks.S01.German.1080p.BluRay.x264-EXCiTED"
+    )]
+    [TestCase("Some.Show.S01E02.x264-GRP 20261212", "Some.Show.S01.x264-GRP 20261212")]
+    [TestCase("Some.Show.S01E02.Unknown.Tag-GRP", "Some.Show.S01.Unknown.Tag-GRP")]
+    public void Detect_SeriesEpisodePattern_PreservesVariantWithOrWithoutEpisodeTitle(
         string releaseName,
         string expectedCollectionName
     )
@@ -57,8 +134,7 @@ public class ReleaseCollectionDetectionServiceTest
         // Arrange
         var releaseTemplate = new ReleaseTemplate
         {
-            ReleaseCollectionDetectionMode =
-                ReleaseCollectionDetectionMode.SeriesEpisodePatternWithEpisodeTitle,
+            ReleaseCollectionDetectionMode = ReleaseCollectionDetectionMode.SeriesEpisodePattern,
         };
 
         // Act
@@ -70,26 +146,62 @@ public class ReleaseCollectionDetectionServiceTest
     }
 
     [Test]
-    public void Detect_SeriesEpisodePattern_EpisodeTitleBeforeReleaseTags_KeepsEpisodeTitle()
+    public void Detect_SeriesEpisodePattern_MixedEpisodeTitles_ReturnSameCollection()
     {
         // Arrange
-        var releaseTemplate = new ReleaseTemplate
+        var template = new ReleaseTemplate
         {
             ReleaseCollectionDetectionMode = ReleaseCollectionDetectionMode.SeriesEpisodePattern,
         };
 
         // Act
-        var result = ReleaseCollectionDetectionService.Detect(
+        var first = ReleaseCollectionDetectionService.Detect(
             "Penny.Dreadful.S03E07.Welt.der.Finsternis.German.DL.1080p.BluRay.x264-RSG",
-            releaseTemplate
+            template
+        );
+        var second = ReleaseCollectionDetectionService.Detect(
+            "Penny.Dreadful.S03E08.German.DL.1080p.BluRay.x264-RSG",
+            template
         );
 
         // Assert
-        result.ShouldNotBeNull();
+        first.ShouldNotBeNull();
+        first.Key.ShouldBe("penny.dreadful.s03.german.dl.1080p.bluray.x264.rsg");
+        second.ShouldBe(first);
+    }
 
-        result.Name.ShouldBe(
-            "Penny.Dreadful.S03.Welt.der.Finsternis.German.DL.1080p.BluRay.x264-RSG"
+    [TestCase("ATVP.1080p.WEB.x264-GRP", "NF.1080p.WEB.x264-GRP")]
+    [TestCase("German.DL.720p.WEB.x264-GRP", "German.DL.1080p.WEB.x264-GRP")]
+    [TestCase("x264-GRP", "x265-GRP")]
+    [TestCase("German.x264-GRP", "German.x264-OTHER")]
+    [TestCase("UNCUT.Special.German.x264-GRP", "German.x264-GRP")]
+    public void Detect_SeriesEpisodePattern_DifferentVariants_ReturnDifferentKeysAndNames(
+        string firstVariant,
+        string secondVariant
+    )
+    {
+        // Arrange
+        var template = new ReleaseTemplate
+        {
+            ReleaseCollectionDetectionMode = ReleaseCollectionDetectionMode.SeriesEpisodePattern,
+        };
+
+        // Act
+        var first = ReleaseCollectionDetectionService.Detect(
+            $"Show.S01E01.Episode.Title.{firstVariant}",
+            template
         );
+        var second = ReleaseCollectionDetectionService.Detect(
+            $"Show.S01E02.{secondVariant}",
+            template
+        );
+
+        // Assert
+        first.ShouldNotBeNull();
+        second.ShouldNotBeNull();
+        first.Name.ShouldBe($"Show.S01.{firstVariant}");
+        second.Name.ShouldBe($"Show.S01.{secondVariant}");
+        first.Key.ShouldNotBe(second.Key);
     }
 
     [Test]

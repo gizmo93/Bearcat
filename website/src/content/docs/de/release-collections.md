@@ -20,8 +20,9 @@ Bearcat prüft den Namen jedes neuen Releases aus diesem Template auf eine passe
 
 Wähle, wie Bearcat Releases gruppiert:
 
-- **Muster für Serienfolgen** liest Namen wie `Show.S01E01` und fasst alles aus derselben
-  Serie und Staffel zusammen.
+- **Muster für Serienfolgen** gruppiert Namen wie `Show.S01E01` nach Serie, Staffel und Releasevariante.
+  Bearcat ignoriert die Folgennummer und erkannte Folgentitel. Releases mit `x264` und `x265` landen
+  in getrennten Collections. Dasselbe gilt für Fassungen mit und ohne `UNCUT`.
 - Mit **Eigenes Regex** beschreibst du ein eigenes Muster, wenn deine Namen nicht dem üblichen
   Serienschema folgen.
 

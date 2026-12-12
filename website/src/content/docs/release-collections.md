@@ -20,8 +20,9 @@ Bearcat checks the name of each new release created from that template for a mat
 
 Choose how Bearcat groups releases:
 
-- **Series episode pattern** reads names like `Show.S01E01` and groups everything from the
-  same show and season together.
+- **Series episode pattern** groups names like `Show.S01E01` by show, season, and release variant.
+  Bearcat ignores episode numbers and any episode titles it recognizes. It keeps `x264` and `x265`
+  releases in separate collections, as well as versions with and without `UNCUT`.
 - **Custom regex** lets you describe your own pattern when your names do not follow the usual
   series layout.
 
