@@ -369,7 +369,7 @@
   <data name="ReleaseResultsSummary" xml:space="preserve"><value>Showing {0}-{1} of {2} releases</value></data>
   <data name="ReleaseContentType" xml:space="preserve"><value>Content type</value></data>
   <data name="EditCollectionSettings" xml:space="preserve"><value>Edit collection settings</value></data>
-  <data name="EditCollectionSettingsDescription" xml:space="preserve"><value>Choose the content type and primary language for this release collection.</value></data>
+  <data name="EditCollectionSettingsDescription" xml:space="preserve"><value>Change the name, content type and primary language of this release collection.</value></data>
   <data name="ReleaseCollectionSettingsUpdated" xml:space="preserve"><value>Collection settings updated</value></data>
   <data name="ReleaseContentType.Movie" xml:space="preserve"><value>Movie</value></data>
   <data name="ReleaseContentType.TvShowEpisode" xml:space="preserve"><value>TV show episode</value></data>
@@ -948,6 +948,9 @@
   <data name="ReleaseCollectionDetectionMode.SeriesEpisodePattern" xml:space="preserve"><value>Series episode pattern</value></data>
   <data name="ReleaseCollectionKeyTemplate" xml:space="preserve"><value>Collection key template</value></data>
   <data name="ReleaseCollectionKeyTemplateRequired" xml:space="preserve"><value>Collection key template is required for custom regex detection.</value></data>
+  <data name="ReleaseCollectionNameAlreadyExists" xml:space="preserve"><value>A collection with this name already exists.</value></data>
+  <data name="ReleaseCollectionNameHelp" xml:space="preserve"><value>Used in forum posts. Posts, containers and folders that already exist keep the old name. New releases are still assigned to this collection.</value></data>
+  <data name="ReleaseCollectionNameRequired" xml:space="preserve"><value>The collection name is required.</value></data>
   <data name="ReleaseCollectionNameTemplate" xml:space="preserve"><value>Collection name template</value></data>
   <data name="ReleaseCollectionNameTemplateRequired" xml:space="preserve"><value>Collection name template is required for custom regex detection.</value></data>
   <data name="ReleaseCollectionPattern" xml:space="preserve"><value>Collection regex pattern</value></data>

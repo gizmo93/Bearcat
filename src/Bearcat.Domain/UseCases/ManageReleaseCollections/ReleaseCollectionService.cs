@@ -50,30 +50,6 @@ public class ReleaseCollectionService(
         return releaseCollection.Id;
     }
 
-    public async Task UpdateAsync(
-        int releaseCollectionId,
-        string name,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var releaseCollection = await writeRepository.GetByIdAsync(
-            releaseCollectionId,
-            cancellationToken
-        );
-
-        var cleanedName = CleanRequired(name, nameof(name));
-
-        await ThrowWhenNameExistsAsync(
-            name: cleanedName,
-            excludedReleaseCollectionId: releaseCollectionId,
-            cancellationToken: cancellationToken
-        );
-
-        releaseCollection.Name = cleanedName;
-
-        await writeRepository.SaveChangesAsync(cancellationToken);
-    }
-
     public async Task UpdateMetadataAsync(
         int releaseCollectionId,
         EditCollectionMetadataData data,
@@ -138,6 +114,7 @@ public class ReleaseCollectionService(
 
     public async Task UpdateSettingsAsync(
         int releaseCollectionId,
+        string name,
         ReleaseContentType releaseContentType,
         string? primaryLanguageCode,
         CancellationToken cancellationToken = default
@@ -147,6 +124,16 @@ public class ReleaseCollectionService(
             releaseCollectionId,
             cancellationToken
         );
+
+        var cleanedName = CleanRequired(name, nameof(name));
+
+        await ThrowWhenNameExistsAsync(
+            name: cleanedName,
+            excludedReleaseCollectionId: releaseCollectionId,
+            cancellationToken: cancellationToken
+        );
+
+        releaseCollection.Name = cleanedName;
         releaseCollection.ReleaseContentType = releaseContentType;
         releaseCollection.PrimaryLanguageCode = primaryLanguageCode
             .TrimOrNullWhenWhitespace()

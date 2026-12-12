@@ -70,6 +70,42 @@ public class ReleaseCollectionAssignmentServiceTest(DatabaseProvider databasePro
     }
 
     [Test]
+    public async Task AssignFromTemplateAsync_CollectionRenamedByUser_AssignsNextEpisodeToRenamedCollection()
+    {
+        // Arrange
+        var releaseGroup = await AddReleaseGroupAsync("Series");
+
+        var template = new ReleaseTemplate
+        {
+            ReleaseGroupId = releaseGroup.Id,
+            ReleaseContentType = ReleaseContentType.TvShowEpisode,
+            ReleaseCollectionDetectionMode = ReleaseCollectionDetectionMode.SeriesEpisodePattern,
+        };
+
+        var firstEpisode = new Release { Name = "Show.S01E01.German.1080p.WEB.x264-GRP" };
+        var secondEpisode = new Release { Name = "Show.S01E02.German.1080p.WEB.x264-GRP" };
+        await assignmentService.AssignFromTemplateAsync(firstEpisode, template, []);
+        await repository.SaveChangesAsync();
+        firstEpisode.ReleaseCollection!.Name = "Show.S01.German.DL.1080p.WEB.x264-GRP";
+        await repository.SaveChangesAsync();
+
+        var assignmentServiceOfNextRun = new ReleaseCollectionAssignmentService(
+            writeRepository: repository,
+            timeProvider: CreateTimeProvider()
+        );
+
+        // Act
+        await assignmentServiceOfNextRun.AssignFromTemplateAsync(secondEpisode, template, []);
+        await repository.SaveChangesAsync();
+
+        // Assert
+        secondEpisode.ReleaseCollection.ShouldNotBeNull();
+        secondEpisode.ReleaseCollection.ShouldBeSameAs(firstEpisode.ReleaseCollection);
+        secondEpisode.ReleaseCollection.Name.ShouldBe("Show.S01.German.DL.1080p.WEB.x264-GRP");
+        (await DbContext.ReleaseCollections.CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
     public async Task AssignFromTemplateAsync_CollectionWithSameNameInSameReleaseGroup_AssignsReleaseToExistingCollection()
     {
         // Arrange
